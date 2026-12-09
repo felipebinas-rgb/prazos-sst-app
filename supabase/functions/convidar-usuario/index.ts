@@ -27,7 +27,8 @@ Deno.serve(async (req) => {
   const url = Deno.env.get("SUPABASE_URL")!;
   const anon = Deno.env.get("SUPABASE_ANON_KEY")!;
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-  const siteUrl = Deno.env.get("SITE_URL") ?? "http://localhost:5173";
+  // Ex.: https://prazos.suaempresa.com.br ou https://usuario.github.io/prazos-sst-app
+  const siteUrl = (Deno.env.get("SITE_URL") ?? "http://localhost:5173").replace(/\/+$/, "");
 
   // 1) Quem está chamando?
   const authHeader = req.headers.get("Authorization") ?? "";
