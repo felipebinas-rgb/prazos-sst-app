@@ -245,8 +245,9 @@ tr.linha-propria td { background: color-mix(in srgb, var(--yel) 12%, transparent
 .avisos-editar legend { font-size: 14px; color: var(--mut); padding: 0 4px }
 
 /* Logo do cliente no topo e em Minha conta */
-.logo-cliente { background: #fff; border-radius: 6px; padding: 6px 10px; display: flex; align-items: center; height: 52px }
-.logo-cliente img { max-height: 40px; max-width: 200px; object-fit: contain; display: block }
+.logo-cliente { background: #fff; border-radius: 6px; padding: 6px 12px; display: flex; align-items: center; height: 68px }
+.logo-cliente img { max-height: 56px; max-width: 280px; object-fit: contain; display: block }
+@media (max-width: 600px) { .logo-cliente { height: 56px; padding: 6px 10px } .logo-cliente img { max-height: 44px; max-width: 200px } }
 .logo-conta { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; margin-bottom: 18px }
 .logo-conta p { margin: 4px 0 10px }
 .logo-previa { width: 180px; height: 90px; border: 1px dashed var(--line); border-radius: 8px; background: #fff; display: flex; align-items: center; justify-content: center; padding: 8px }
