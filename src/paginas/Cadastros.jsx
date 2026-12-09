@@ -4,6 +4,7 @@ import { useAuth } from '../auth'
 import { useDados } from '../dados'
 import { traduzErro } from '../lib'
 import ExcluirComVinculos from '../ExcluirComVinculos'
+import { Dialogo } from '../componentes'
 
 // secao: 'obras' | 'empresas' | 'equipamentos' (cada uma é uma aba do submenu Cadastros)
 export default function Cadastros({ secao }) {
@@ -19,6 +20,7 @@ export default function Cadastros({ secao }) {
   const [erro, setErro] = useState('')
   const [aviso, setAviso] = useState('')
   const [excluindo, setExcluindo] = useState(null) // { tipo: 'obra' | 'empresa', item }
+  const [editandoEquip, setEditandoEquip] = useState(null)
 
   const carregar = useCallback(async () => {
     const r = await Promise.all([
@@ -46,6 +48,28 @@ export default function Cadastros({ secao }) {
   }
 
 
+
+  // Equipamento: os documentos registrados para ele são apagados junto.
+  async function excluirEquipamento(q) {
+    setErro(''); setAviso('')
+    const { count, error: e1 } = await supabase.from('registros').select('id', { count: 'exact', head: true })
+      .eq('alvo', 'equipamento').eq('ref_id', q.id)
+    if (e1) return setErro(traduzErro(e1))
+    if (count && !admin) {
+      return setErro(`"${q.nome}" tem ${count} ${count === 1 ? 'documento registrado' : 'documentos registrados'}. Só o administrador pode excluí-lo; para tirá-lo das listas, use "Baixar".`)
+    }
+    const docs = count ? `\n\n${count} ${count === 1 ? 'documento registrado para ele será apagado' : 'documentos registrados para ele serão apagados'} junto.` : ''
+    if (!window.confirm(`Excluir o equipamento "${q.nome}"?${docs}\n\nIsso não pode ser desfeito. Para só tirá-lo das listas e manter o histórico, use "Baixar".`)) return
+    if (count) {
+      const { error } = await supabase.from('registros').delete().eq('alvo', 'equipamento').eq('ref_id', q.id)
+      if (error) return setErro(traduzErro(error))
+    }
+    const { error } = await supabase.from('equipamentos').delete().eq('id', q.id)
+    if (error) return setErro(traduzErro(error))
+    setAviso(`Equipamento "${q.nome}" excluído.`)
+    await carregar()
+    recarregarDados()
+  }
 
   const temVinculo = (e, o) => vinculos.some((v) => v.empresa_id === e && v.obra_id === o)
   const alternarVinculo = (e, o) =>
@@ -137,13 +161,25 @@ export default function Cadastros({ secao }) {
                   {tiposEquip.map((t) => (
                     <td key={t.id} className="c"><input type="checkbox" aria-label={`${q.nome}: ${t.nome}`} checked={temTipo(q.id, t.id)} onChange={() => alternarTipo(q.id, t.id)} /></td>
                   ))}
-                  <td><button className="sm" onClick={() => executar(supabase.from('equipamentos').update({ ativo: !q.ativo }).eq('id', q.id))}>{q.ativo ? 'Baixar' : 'Reativar'}</button></td>
+                  <td>
+                    <div className="acoes">
+                      <button className="sm" onClick={() => setEditandoEquip(q)}>Editar</button>
+                      <button className="sm" onClick={() => executar(supabase.from('equipamentos').update({ ativo: !q.ativo }).eq('id', q.id))}>{q.ativo ? 'Baixar' : 'Reativar'}</button>
+                      <button className="sm perigo" onClick={() => excluirEquipamento(q)}>Excluir</button>
+                    </div>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       </section>}
+      <EditarEquipamento equipamento={editandoEquip} obras={obras} onFechar={() => setEditandoEquip(null)}
+        onSalvar={async (dados) => {
+          const ok = await executar(supabase.from('equipamentos').update(dados).eq('id', editandoEquip.id))
+          if (ok) { setAviso(`Equipamento "${dados.nome}" atualizado.`); setEditandoEquip(null) }
+          return ok
+        }} />
       <ExcluirComVinculos alvo={excluindo} obras={obras} empresas={empresas}
         onFechar={() => setExcluindo(null)}
         onExcluido={async (msg) => { setAviso(msg); await carregar(); recarregarDados() }} />
@@ -174,5 +210,36 @@ function NovoEquipamento({ obras, onAdicionar }) {
       </select>
       <button className="pri">Adicionar</button>
     </form>
+  )
+}
+
+function EditarEquipamento({ equipamento, obras, onFechar, onSalvar }) {
+  const [nome, setNome] = useState('')
+  const [obra, setObra] = useState('')
+  const [salvando, setSalvando] = useState(false)
+  useEffect(() => {
+    if (equipamento) { setNome(equipamento.nome); setObra(equipamento.obra_id ?? '') }
+  }, [equipamento])
+  // Obras em andamento, mais a obra atual mesmo se estiver encerrada
+  const opcoes = obras.filter((o) => o.ativa || o.id === equipamento?.obra_id)
+  return (
+    <Dialogo aberto={Boolean(equipamento)} onFechar={onFechar} titulo="Editar equipamento">
+      <form className="form" onSubmit={async (e) => {
+        e.preventDefault(); setSalvando(true)
+        await onSalvar({ nome: nome.trim(), obra_id: obra || null })
+        setSalvando(false)
+      }}>
+        <label>Nome<input type="text" required value={nome} onChange={(e) => setNome(e.target.value)} /></label>
+        <label>Obra<select value={obra} onChange={(e) => setObra(e.target.value)}>
+          <option value="">Sem obra</option>
+          {opcoes.map((o) => <option key={o.id} value={o.id}>{o.nome}{o.ativa ? '' : ' (encerrada)'}</option>)}
+        </select></label>
+        <p className="mut peq">Os documentos exigidos são marcados nas colunas da tabela de equipamentos.</p>
+        <div className="acts">
+          <button type="button" onClick={onFechar}>Cancelar</button>
+          <button className="pri" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar'}</button>
+        </div>
+      </form>
+    </Dialogo>
   )
 }
