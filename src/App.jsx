@@ -37,7 +37,11 @@ function Protegida({ papeis }) {
   const { sessao, perfil } = useAuth()
   const { pathname } = useLocation()
   if (sessao === undefined || (sessao && !perfil)) return <Moldura titulo="Carregando…" />
-  if (!sessao) return <Navigate to="/entrar" replace />
+  if (!sessao) {
+    // Volta para cá depois do login (ex.: link de um documento no e-mail de aviso)
+    if (pathname !== '/') try { sessionStorage.setItem('voltarPara', pathname + window.location.search) } catch { /* sem storage */ }
+    return <Navigate to="/entrar" replace />
+  }
   if (!perfil.ativo || !perfil.papel) return <AcessoPendente />
   // Assinatura: teste vencido, inadimplente ou cancelada bloqueia (o admin ainda acessa Minha conta;
   // o dono da plataforma nunca é bloqueado)
@@ -47,6 +51,18 @@ function Protegida({ papeis }) {
   }
   if (papeis && !papeis.includes(perfil.papel)) return <Navigate to="/" replace />
   return <Outlet />
+}
+
+// Link direto para os documentos de um item: /abrir?alvo=colaborador&id=...
+// (usado pelo sininho e pelo e-mail de avisos); abre a aba certa com o popup aberto
+function Abrir() {
+  const { perfil } = useAuth()
+  const p = new URLSearchParams(window.location.search)
+  const alvo = p.get('alvo'), id = p.get('id')
+  const aba = { colaborador: '/cadastros/equipe', obra: '/cadastros/obras', equipamento: '/cadastros/equipamentos', empresa: '/cadastros/empresas' }[alvo]
+  if (!aba || !id) return <Navigate to="/" replace />
+  if (perfil?.papel === 'terceirizada' && alvo === 'empresa') return <Navigate to="/documentos" replace />
+  return <Navigate to={`${aba}?docs=${encodeURIComponent(id)}`} replace />
 }
 
 // Menu Cadastros / Gestão de documentos abre na primeira aba do perfil
@@ -161,6 +177,7 @@ export default function App() {
               <Route path="/" element={<Painel />} />
               <Route path="/documentos" element={<Documentos />} />
               <Route path="/cadastros" element={<PrimeiraAba />} />
+              <Route path="/abrir" element={<Abrir />} />
               <Route path="/cadastros/equipe" element={<Equipe />} />
               <Route path="/equipe" element={<Navigate to="/cadastros/equipe" replace />} />
               <Route element={<Protegida papeis={['admin', 'tecnico']} />}>

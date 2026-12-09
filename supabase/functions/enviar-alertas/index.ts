@@ -24,7 +24,7 @@ function html(nome: string | null, itens: Alerta[], site: string) {
   const linhas = itens.map((i) => `
     <tr>
       <td style="padding:10px 8px;border-top:1px solid #e6e3dc;font-size:14px;line-height:1.4;">
-        <b>${esc(i.tipo_nome)}</b><br><span style="color:#66645e;">${ALVO[i.alvo] ?? i.alvo}: ${esc(i.ref_nome)}${i.obra_nome && i.alvo !== "obra" ? ` · ${esc(i.obra_nome)}` : ""}</span>
+        <a href="${site}/abrir?alvo=${i.alvo}&id=${i.ref_id}" style="color:#1b1c1e;font-weight:bold;text-decoration:underline;">${esc(i.tipo_nome)}</a><br><span style="color:#66645e;">${ALVO[i.alvo] ?? i.alvo}: ${esc(i.ref_nome)}${i.obra_nome && i.alvo !== "obra" ? ` · ${esc(i.obra_nome)}` : ""}</span>
       </td>
       <td style="padding:10px 8px;border-top:1px solid #e6e3dc;font-size:14px;line-height:1.4;text-align:right;white-space:nowrap;">
         <b style="color:${i.dias < 0 ? "#c42619" : i.dias <= 30 ? "#a95300" : "#7a6400"};">${prazo(i.dias)}</b><br><span style="color:#66645e;">${dataBR(i.vencimento)}</span>
@@ -39,7 +39,7 @@ function html(nome: string | null, itens: Alerta[], site: string) {
   <tr><td style="padding:26px 28px 6px;">
     <h1 style="margin:0 0 12px;font-size:22px;line-height:1.25;">Documentos perto do vencimento</h1>
     <p style="margin:0 0 8px;font-size:16px;line-height:1.5;">${nome ? `Olá, ${esc(nome)}!` : "Olá!"}</p>
-    <p style="margin:0 0 8px;font-size:16px;line-height:1.5;">${itens.length} documento${itens.length === 1 ? "" : "s"} ${itens.length === 1 ? "entrou" : "entraram"} no prazo de aviso${vencidos ? `, sendo ${vencidos} já vencido${vencidos === 1 ? "" : "s"}` : ""}:</p>
+    <p style="margin:0 0 8px;font-size:16px;line-height:1.5;">${itens.length} documento${itens.length === 1 ? "" : "s"} ${itens.length === 1 ? "entrou" : "entraram"} no prazo de aviso${vencidos ? `, sendo ${vencidos} já vencido${vencidos === 1 ? "" : "s"}` : ""}. Clique no nome do documento para abrir e renovar:</p>
   </td></tr>
   <tr><td style="padding:4px 20px 8px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${linhas}</table></td></tr>
   <tr><td align="center" style="padding:16px 28px 26px;">
@@ -57,7 +57,7 @@ function html(nome: string | null, itens: Alerta[], site: string) {
 
 function texto(itens: Alerta[], site: string) {
   return "Documentos perto do vencimento:\n\n" +
-    itens.map((i) => `- ${i.tipo_nome} | ${ALVO[i.alvo] ?? i.alvo}: ${i.ref_nome} | ${prazo(i.dias)} (${dataBR(i.vencimento)})`).join("\n") +
+    itens.map((i) => `- ${i.tipo_nome} | ${ALVO[i.alvo] ?? i.alvo}: ${i.ref_nome} | ${prazo(i.dias)} (${dataBR(i.vencimento)})\n  ${site}/abrir?alvo=${i.alvo}&id=${i.ref_id}`).join("\n") +
     `\n\nAbrir: ${site}\n`;
 }
 

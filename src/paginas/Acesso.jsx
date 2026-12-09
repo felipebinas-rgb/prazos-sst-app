@@ -29,7 +29,11 @@ export function Entrar() {
   const [erro, setErro] = useState('')
   const [enviando, setEnviando] = useState(false)
 
-  if (sessao) return <Navigate to="/" replace />
+  if (sessao) {
+    let destino = '/'
+    try { destino = sessionStorage.getItem('voltarPara') || '/'; sessionStorage.removeItem('voltarPara') } catch { /* sem storage */ }
+    return <Navigate to={destino.startsWith('/') ? destino : '/'} replace />
+  }
 
   async function enviar(e) {
     e.preventDefault()

@@ -1,10 +1,8 @@
 import { useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useDados } from './dados'
-import { useAuth } from './auth'
 import { dataBR, quando } from './lib'
 
-const ROTA = { empresa: '/cadastros/empresas', colaborador: '/cadastros/equipe', obra: '/cadastros/obras', equipamento: '/cadastros/equipamentos' }
 const ALVO_TXT = { empresa: 'Empresa', colaborador: 'Colaborador', obra: 'Obra', equipamento: 'Equipamento' }
 
 // Documento em alerta: vencido ou dentro do maior prazo de aviso do tipo
@@ -18,7 +16,6 @@ export function emAlerta(o) {
 // Sininho no topo: documentos vencidos ou que entraram no prazo de aviso
 export default function Avisos() {
   const { obrigacoes } = useDados()
-  const { perfil } = useAuth()
   const navegar = useNavigate()
   const ref = useRef(null)
   const itens = obrigacoes.filter(emAlerta).sort((a, b) => a.dias - b.dias)
@@ -26,8 +23,7 @@ export default function Avisos() {
 
   function abrir(i) {
     if (ref.current) ref.current.open = false
-    const destino = perfil.papel === 'terceirizada' && i.alvo === 'empresa' ? '/documentos' : ROTA[i.alvo]
-    navegar(destino)
+    navegar(`/abrir?alvo=${i.alvo}&id=${i.ref_id}`)
   }
 
   return (

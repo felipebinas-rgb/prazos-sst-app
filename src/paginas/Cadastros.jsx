@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../supabase'
 import { useAuth } from '../auth'
 import { useDados } from '../dados'
@@ -41,6 +41,21 @@ export default function Cadastros({ secao }) {
     setEquips(r[3].data ?? []); setEquipTipos(r[4].data ?? []); setTiposEquip(r[5].data ?? [])
   }, [])
   useEffect(() => { carregar() }, [carregar])
+
+  // Link direto (sininho / e-mail): ?docs=<id> abre os documentos do item
+  const [params, setParams] = useSearchParams()
+  useEffect(() => {
+    const id = params.get('docs')
+    if (!id) return
+    const lista = { obras, empresas, equipamentos: equips }[secao] ?? []
+    if (lista.length === 0) return
+    const item = lista.find((x) => x.id === id)
+    if (item) {
+      if (secao === 'equipamentos') setDocsEquip(item)
+      else setDocsItem({ alvo: secao === 'obras' ? 'obra' : 'empresa', item })
+    }
+    setParams({}, { replace: true })
+  }, [params, secao, obras, empresas, equips, setParams])
 
   async function executar(promessa) {
     setErro('')

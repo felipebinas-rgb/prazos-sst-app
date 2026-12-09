@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { supabase } from '../supabase'
 import { useAuth } from '../auth'
 import { useDados } from '../dados'
@@ -33,6 +34,16 @@ export default function Equipe() {
     setColabs(c.data ?? []); setFuncoes(f.data ?? []); setEmpresas((e.data ?? []).sort((a, b) => Number(b.propria) - Number(a.propria))); setMatriz(m.data ?? []); setTipos(t.data ?? [])
   }, [])
   useEffect(() => { carregar() }, [carregar])
+
+  // Link direto (sininho / e-mail): /cadastros/equipe?docs=<id do colaborador>
+  const [params, setParams] = useSearchParams()
+  useEffect(() => {
+    const id = params.get('docs')
+    if (!id || colabs.length === 0) return
+    const c = colabs.find((x) => x.id === id)
+    if (c) setVendoDocs(c)
+    setParams({}, { replace: true })
+  }, [params, colabs, setParams])
 
   const nome = (lista, id) => lista.find((x) => x.id === id)?.nome ?? '—'
   const visiveis = useMemo(
