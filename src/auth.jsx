@@ -18,7 +18,7 @@ export function AuthProvider({ children }) {
     setCarregandoPerfil(true)
     const { data } = await supabase
       .from('profiles')
-      .select('id, email, nome, papel, empresa_id, ativo, empresas(nome)')
+      .select('id, email, nome, papel, empresa_id, conta_id, ativo, empresas(nome), contas(razao_social, nome_fantasia, situacao)')
       .eq('id', id)
       .maybeSingle()
     setPerfil(data ?? { id, ativo: false })

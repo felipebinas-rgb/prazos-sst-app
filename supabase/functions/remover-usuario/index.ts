@@ -35,8 +35,8 @@ Deno.serve(async (req) => {
 
   const admin = createClient(url, service, { auth: { persistSession: false } });
   const { data: perfil } = await admin
-    .from("profiles").select("papel, ativo").eq("id", quem.user.id).single();
-  if (!perfil || !perfil.ativo || perfil.papel !== "admin") {
+    .from("profiles").select("papel, ativo, conta_id").eq("id", quem.user.id).single();
+  if (!perfil || !perfil.ativo || perfil.papel !== "admin" || !perfil.conta_id) {
     return resposta(403, { erro: "Apenas administradores podem remover usuários." });
   }
 
@@ -47,8 +47,12 @@ Deno.serve(async (req) => {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return resposta(400, { erro: "Usuário inválido." });
   if (id === quem.user.id) return resposta(400, { erro: "Você não pode remover a si mesmo." });
 
+  // Só remove gente da mesma conta (cliente)
+  const { data: alvo } = await admin.from("profiles").select("id").eq("id", id).eq("conta_id", perfil.conta_id).maybeSingle();
+  if (!alvo) return resposta(404, { erro: "Usuário não encontrado." });
+
   // 3) Manter o histórico: documentos registrados por ele ficam sem autor
-  const { error: erroHist } = await admin.from("registros").update({ criado_por: null }).eq("criado_por", id);
+  const { error: erroHist } = await admin.from("registros").update({ criado_por: null }).eq("criado_por", id).eq("conta_id", perfil.conta_id);
   if (erroHist) return resposta(500, { erro: `Não foi possível preservar o histórico: ${erroHist.message}` });
 
   // 4) Apagar o login (o perfil sai junto)

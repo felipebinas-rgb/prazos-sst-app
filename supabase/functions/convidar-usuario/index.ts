@@ -1,6 +1,7 @@
 // Edge Function: convidar-usuario
 // Só um ADMIN ativo pode chamar. Envia o convite por e-mail (o usuário define
-// a própria senha pelo link) e já grava o papel e a empresa no perfil.
+// a própria senha pelo link) e já grava a conta, o papel e a empresa no perfil.
+// O convidado entra na mesma conta (cliente) de quem convidou.
 //
 // Deploy:  supabase functions deploy convidar-usuario
 // Segredo: supabase secrets set SITE_URL=https://seu-dominio.com.br
@@ -38,10 +39,11 @@ Deno.serve(async (req) => {
 
   const admin = createClient(url, service, { auth: { persistSession: false } });
   const { data: perfil } = await admin
-    .from("profiles").select("papel, ativo").eq("id", quem.user.id).single();
-  if (!perfil || !perfil.ativo || perfil.papel !== "admin") {
+    .from("profiles").select("papel, ativo, conta_id").eq("id", quem.user.id).single();
+  if (!perfil || !perfil.ativo || perfil.papel !== "admin" || !perfil.conta_id) {
     return resposta(403, { erro: "Apenas administradores podem convidar usuários." });
   }
+  const contaId = perfil.conta_id as string;
 
   // 2) Validar o pedido
   let corpo: { email?: string; nome?: string; papel?: string; empresa_id?: string | null };
@@ -55,6 +57,10 @@ Deno.serve(async (req) => {
   if (!PAPEIS.includes(papel)) return resposta(400, { erro: "Perfil inválido." });
   if (papel === "terceirizada" && !empresaId) {
     return resposta(400, { erro: "Usuário de contratada precisa estar ligado a uma empresa." });
+  }
+  if (empresaId) {
+    const { data: emp } = await admin.from("empresas").select("id").eq("id", empresaId).eq("conta_id", contaId).maybeSingle();
+    if (!emp) return resposta(400, { erro: "Empresa não encontrada." });
   }
 
   // 3) Convidar (cria o usuário em auth.users e envia o e-mail)
@@ -72,6 +78,7 @@ Deno.serve(async (req) => {
   // 4) Ativar o perfil com o papel escolhido (o gatilho criou-o inativo)
   const { error: erroPerfil } = await admin.from("profiles").upsert({
     id: convite.user.id,
+    conta_id: contaId,
     email,
     nome,
     papel,

@@ -10,6 +10,7 @@ import Equipe from './paginas/Equipe'
 import Cadastros from './paginas/Cadastros'
 import Matriz from './paginas/Matriz'
 import Usuarios from './paginas/Usuarios'
+import Conta from './paginas/Conta'
 
 const MENU = [
   { to: '/', rotulo: 'Painel', papeis: ['admin', 'tecnico', 'terceirizada'], end: true },
@@ -60,7 +61,11 @@ function Moldura2() {
             <div className="quem">
               <b>{perfil.nome || perfil.email}</b>
               <small>{PAPEL[perfil.papel]}{perfil.empresas?.nome ? ` · ${perfil.empresas.nome}` : ''}</small>
+              {(perfil.contas?.nome_fantasia || perfil.contas?.razao_social) && <small>{perfil.contas.nome_fantasia || perfil.contas.razao_social}</small>}
             </div>
+            {perfil.papel === 'admin' && (
+              <NavLink to="/conta" className="link-conta" title="Dados cadastrais e assinatura">Minha conta</NavLink>
+            )}
             <button className="sm escuro" onClick={sair}>Sair</button>
           </div>
         </div>
@@ -127,6 +132,7 @@ export default function App() {
               </Route>
               <Route element={<Protegida papeis={['admin']} />}>
                 <Route path="/matriz" element={<Matriz />} />
+                <Route path="/conta" element={<Conta />} />
                 <Route path="/usuarios" element={<Usuarios />} />
               </Route>
             </Route>

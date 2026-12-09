@@ -42,7 +42,7 @@ h2 { font-size: 30px; margin: 0 0 4px } h3 { margin: 0 0 12px; font-size: 18px }
 
 /* Controles */
 select, input, button { font: inherit; font-size: 16px }
-select, input[type=text], input[type=email], input[type=password], input[type=date], input[type=number], input[type=search], input[type=file] {
+select, input[type=text], input[type=email], input[type=tel], input[type=password], input[type=date], input[type=number], input[type=search], input[type=file] {
   min-height: 44px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); width: 100%
 }
 .tools select, .tools input, .top-dir select, td select { width: auto }
@@ -183,3 +183,14 @@ dialog:has(.doc-item) { width: min(680px, 96vw) }
 .doc-item { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line) }
 .doc-item-sit { display: grid; justify-items: end; gap: 2px; text-align: right }
 @media (max-width: 560px) { .doc-item { grid-template-columns: 1fr } .doc-item-sit { justify-items: start; text-align: left } }
+
+/* Minha conta */
+a.link-conta { color: #f4f2ec; font-weight: 600; font-size: 14px; text-decoration: none; border: 1px solid #55585c; border-radius: 6px; padding: 6px 10px; white-space: nowrap }
+a.link-conta:hover, a.link-conta.active { border-color: var(--yel); color: #fff }
+.assinatura { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 20px }
+.assinatura > div { display: grid; gap: 2px }
+.conta-form fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px 16px; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; background: var(--panel) }
+.conta-form legend { font-weight: 700; padding: 0 6px }
+.conta-form .col-2 { grid-column: span 2 }
+.com-botao { display: flex; gap: 6px } .com-botao input { flex: 1; min-width: 0 }
+@media (max-width: 720px) { .conta-form fieldset { grid-template-columns: 1fr } .conta-form .col-2 { grid-column: auto } }

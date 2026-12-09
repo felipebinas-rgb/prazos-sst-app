@@ -59,7 +59,8 @@ export function RegistroDialogo({ item, onFechar, onSalvo }) {
     if (arquivo) {
       const pasta = item.empresa_id ?? perfil.empresa_id ?? 'interno'
       const ext = (arquivo.name.split('.').pop() || 'pdf').toLowerCase().replace(/[^a-z0-9]/g, '')
-      anexo_path = `${pasta}/${crypto.randomUUID()}.${ext}`
+      // <conta>/<empresa ou interno>/<arquivo>: a pasta da conta isola os anexos de cada cliente
+      anexo_path = `${perfil.conta_id}/${pasta}/${crypto.randomUUID()}.${ext}`
       const up = await supabase.storage.from('anexos').upload(anexo_path, arquivo, { contentType: arquivo.type || undefined })
       if (up.error) {
         setSalvando(false)
