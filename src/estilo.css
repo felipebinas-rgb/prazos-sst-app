@@ -125,3 +125,5 @@ dialog::backdrop { background: #0009 }
   .row { grid-template-columns: 70px minmax(0, 1fr) } .row button { grid-column: 2; justify-self: start }
   .row.duas button { grid-column: auto }
 }
+
+.acoes-usuario { display: inline-flex; gap: 8px; flex-wrap: wrap }

@@ -37,10 +37,24 @@ export default function Usuarios() {
     await carregar()
   }
 
+  async function remover(u) {
+    setErro(''); setAviso('')
+    const quem = u.nome ? `${u.nome} (${u.email})` : u.email
+    if (!window.confirm(`Remover ${quem}?\n\nA pessoa perde o acesso e o login é apagado. Os documentos que ela registrou continuam no sistema, sem o nome dela como autor.\n\nIsso não pode ser desfeito. Para só bloquear o acesso, use "Desativar".`)) return
+    const { data, error } = await supabase.functions.invoke('remover-usuario', { body: { id: u.id } })
+    if (error) {
+      let msg = error.message
+      try { msg = (await error.context.json()).erro || msg } catch { /* mantém a mensagem padrão */ }
+      setErro(msg)
+    } else if (data?.erro) setErro(data.erro)
+    else setAviso(`${u.email} foi removido.`)
+    await carregar()
+  }
+
   return (
     <>
       <h2>Usuários</h2>
-      <p className="sub">O acesso é só por convite. Quem é desativado perde o acesso na hora, mas o histórico do que ele registrou continua.</p>
+      <p className="sub">O acesso é só por convite. Quem é desativado perde o acesso na hora e pode ser reativado. Quem é removido tem o login apagado; o histórico do que registrou continua.</p>
       <div className="tools"><button className="pri" onClick={() => setConvidando(true)}>Convidar usuário</button></div>
       {erro && <p className="erro" role="alert">{erro}</p>}
       {aviso && <p className="ok-msg" role="status">{aviso}</p>}
@@ -69,7 +83,10 @@ export default function Usuarios() {
                 </td>
                 <td data-l="Acesso">
                   {souEu ? <span className="mut">Ativo</span> : (
-                    <button className="sm" onClick={() => alterar(u, { ativo: !u.ativo })}>{u.ativo ? 'Desativar' : 'Ativar'}</button>
+                    <span className="acoes-usuario">
+                      <button className="sm" onClick={() => alterar(u, { ativo: !u.ativo })}>{u.ativo ? 'Desativar' : 'Ativar'}</button>
+                      <button className="sm perigo" onClick={() => remover(u)}>Remover</button>
+                    </span>
                   )}
                 </td>
               </tr>
