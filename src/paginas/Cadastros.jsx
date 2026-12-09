@@ -24,6 +24,7 @@ export default function Cadastros({ secao }) {
   const [editandoEquip, setEditandoEquip] = useState(null)
   const [docsObra, setDocsObra] = useState(null)
   const [docsEquip, setDocsEquip] = useState(null)
+  const [docsItem, setDocsItem] = useState(null) // { alvo: 'obra' | 'empresa', item }
 
   const carregar = useCallback(async () => {
     const r = await Promise.all([
@@ -89,34 +90,56 @@ export default function Cadastros({ secao }) {
     <>
       <h2>{{ obras: 'Obras', empresas: 'Empresas', equipamentos: 'Equipamentos' }[secao]}</h2>
       <p className="sub">{{
-        obras: 'Obras em andamento e encerradas.',
-        empresas: 'Empresas contratadas e as obras em que cada uma atua.',
+        obras: admin ? 'Obras em andamento e encerradas.' : 'Clique na obra (ou em Documentos) para registrar e renovar os documentos dela.',
+        empresas: admin ? 'Empresas contratadas e as obras em que cada uma atua.' : 'Clique na empresa (ou em Documentos) para registrar e renovar os documentos dela.',
         equipamentos: 'Equipamentos das obras e os documentos que cada um exige.',
       }[secao]}</p>
       {erro && <p className="erro" role="alert">{erro}</p>}
       {aviso && <p className="ok-msg" role="status">{aviso}</p>}
 
-      {admin && secao === 'obras' && (
+      {secao === 'obras' && (
         <section className="secao">
-          <Adicionar rotulo="Nome da obra" onAdicionar={(nome) => executar(supabase.from('obras').insert({ nome }))} />
+          {admin && <Adicionar rotulo="Nome da obra" onAdicionar={(nome) => executar(supabase.from('obras').insert({ nome }))} />}
           <table className="stack">
             <thead><tr><th>Obra</th><th>Situação</th><th></th></tr></thead>
             <tbody>
               {obras.map((o) => (
                 <tr key={o.id} className={o.ativa ? '' : 'desligado'}>
-                  <td data-l="Obra"><b>{o.nome}</b></td>
+                  <td data-l="Obra"><button type="button" className="link-nome" title="Ver os documentos" onClick={() => setDocsItem({ alvo: 'obra', item: o })}>{o.nome}</button></td>
                   <td data-l="Situação">{o.ativa ? 'Em andamento' : 'Encerrada'}</td>
                   <td data-l="">
                     <div className="acoes">
-                      <button className="sm" onClick={() => setDocsObra(o)}>Documentos</button>
-                      <button className="sm" onClick={() => executar(supabase.from('obras').update({ ativa: !o.ativa }).eq('id', o.id))}>{o.ativa ? 'Encerrar' : 'Reabrir'}</button>
-                      <button className="sm perigo" onClick={() => { setErro(''); setAviso(''); setExcluindo({ tipo: 'obra', item: o }) }}>Excluir</button>
+                      <button className="sm" onClick={() => setDocsItem({ alvo: 'obra', item: o })}>Documentos</button>
+                      {admin && <>
+                        <button className="sm" onClick={() => setDocsObra(o)}>Exigências</button>
+                        <button className="sm" onClick={() => executar(supabase.from('obras').update({ ativa: !o.ativa }).eq('id', o.id))}>{o.ativa ? 'Encerrar' : 'Reabrir'}</button>
+                        <button className="sm perigo" onClick={() => { setErro(''); setAviso(''); setExcluindo({ tipo: 'obra', item: o }) }}>Excluir</button>
+                      </>}
                     </div>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
+        </section>
+      )}
+
+      {!admin && secao === 'empresas' && (
+        <section className="secao">
+          <table className="stack">
+            <thead><tr><th>Empresa</th><th>CNPJ</th><th>Situação</th><th></th></tr></thead>
+            <tbody>
+              {empresas.filter((e) => !e.propria).map((e) => (
+                <tr key={e.id} className={e.ativa ? '' : 'desligado'}>
+                  <td data-l="Empresa"><button type="button" className="link-nome" title="Ver os documentos" onClick={() => setDocsItem({ alvo: 'empresa', item: e })}>{e.nome}</button></td>
+                  <td data-l="CNPJ">{e.cnpj || '—'}</td>
+                  <td data-l="Situação">{e.ativa ? 'Ativa' : 'Inativa'}</td>
+                  <td data-l=""><button className="sm" onClick={() => setDocsItem({ alvo: 'empresa', item: e })}>Documentos</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {!empresas.some((e) => !e.propria) && <p className="vazio card">Nenhuma empresa contratada cadastrada.</p>}
         </section>
       )}
 
@@ -130,7 +153,7 @@ export default function Cadastros({ secao }) {
               <tbody>
                 {empresas.map((e) => (
                   <tr key={e.id} className={e.ativa ? '' : 'desligado'}>
-                    <td><b>{e.nome}</b>{e.propria && <span className="mut peq"> · própria</span>}{e.cnpj && <><br /><span className="mut peq">{e.cnpj}</span></>}</td>
+                    <td>{e.propria ? <b>{e.nome}</b> : <button type="button" className="link-nome" title="Ver os documentos" onClick={() => setDocsItem({ alvo: 'empresa', item: e })}>{e.nome}</button>}{e.propria && <span className="mut peq"> · própria</span>}{e.cnpj && <><br /><span className="mut peq">{e.cnpj}</span></>}</td>
                     {obras.filter((o) => o.ativa).map((o) => (
                       <td key={o.id} className="c">
                         <input type="checkbox" aria-label={`${e.nome} atua em ${o.nome}`} checked={e.propria || temVinculo(e.id, o.id)} disabled={e.propria} onChange={() => alternarVinculo(e.id, o.id)} />
@@ -139,6 +162,7 @@ export default function Cadastros({ secao }) {
                     <td>
                       {!e.propria && (
                         <div className="acoes">
+                          <button className="sm" onClick={() => setDocsItem({ alvo: 'empresa', item: e })}>Documentos</button>
                           <button className="sm" onClick={() => executar(supabase.from('empresas').update({ ativa: !e.ativa }).eq('id', e.id))}>{e.ativa ? 'Inativar' : 'Reativar'}</button>
                           <button className="sm perigo" onClick={() => { setErro(''); setAviso(''); setExcluindo({ tipo: 'empresa', item: e }) }}>Excluir</button>
                         </div>
@@ -180,6 +204,7 @@ export default function Cadastros({ secao }) {
         </div>
       </section>}
       <DocumentosDoItem alvo="equipamento" item={docsEquip} onFechar={() => setDocsEquip(null)} />
+      <DocumentosDoItem alvo={docsItem?.alvo} item={docsItem?.item ?? null} onFechar={() => setDocsItem(null)} />
       <DocumentosObra obra={docsObra} obrigacoes={obrigacoes} onFechar={() => setDocsObra(null)} onMudou={recarregarDados} />
       <EditarEquipamento equipamento={editandoEquip} obras={obras} onFechar={() => setEditandoEquip(null)}
         onSalvar={async (dados) => {

@@ -22,8 +22,8 @@ const MENU = [
 // Abas do submenu Cadastros
 const SUBMENU_CADASTROS = [
   { to: '/cadastros/equipe', rotulo: 'Equipe', papeis: ['admin', 'tecnico', 'terceirizada'] },
-  { to: '/cadastros/obras', rotulo: 'Obras', papeis: ['admin'] },
-  { to: '/cadastros/empresas', rotulo: 'Empresas', papeis: ['admin'] },
+  { to: '/cadastros/obras', rotulo: 'Obras', papeis: ['admin', 'tecnico'] },
+  { to: '/cadastros/empresas', rotulo: 'Empresas', papeis: ['admin', 'tecnico'] },
   { to: '/cadastros/equipamentos', rotulo: 'Equipamentos', papeis: ['admin', 'tecnico'] },
 ]
 
@@ -115,8 +115,7 @@ export default function App() {
               <Route path="/equipe" element={<Navigate to="/cadastros/equipe" replace />} />
               <Route element={<Protegida papeis={['admin', 'tecnico']} />}>
                 <Route path="/cadastros/equipamentos" element={<Cadastros secao="equipamentos" />} />
-              </Route>
-              <Route element={<Protegida papeis={['admin']} />}>
+                {/* Técnico vê obras e empresas só para atualizar documentos; criar/editar é do admin */}
                 <Route path="/cadastros/obras" element={<Cadastros secao="obras" />} />
                 <Route path="/cadastros/empresas" element={<Cadastros secao="empresas" />} />
               </Route>

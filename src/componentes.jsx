@@ -126,7 +126,14 @@ export async function abrirAnexo(caminho) {
   else window.location.href = data.signedUrl
 }
 
-// Documentos de um único colaborador ou equipamento, com registrar / renovar / anexo
+const VAZIO = {
+  colaborador: (i) => (i.ativo === false ? 'Colaborador desligado: não há documentos exigidos.' : 'A função deste colaborador não tem exigências na matriz.'),
+  equipamento: (i) => (i.ativo === false ? 'Equipamento baixado: não há documentos exigidos.' : 'Nenhum documento marcado para este equipamento.'),
+  obra: (i) => (i.ativa === false ? 'Obra encerrada: não há documentos exigidos.' : 'Nenhum documento exigido para esta obra (veja a matriz obra × documentos).'),
+  empresa: (i) => (i.ativa === false ? 'Empresa inativa: não há documentos exigidos.' : 'Nenhum documento de empresa ativo.'),
+}
+
+// Documentos de um único colaborador, equipamento, obra ou empresa, com registrar / renovar / anexo
 export function DocumentosDoItem({ alvo, item, onFechar }) {
   const { obrigacoes, recarregar } = useDados()
   const [editando, setEditando] = useState(null)
@@ -140,9 +147,7 @@ export function DocumentosDoItem({ alvo, item, onFechar }) {
         {item && (
           <div className="form">
             {docs.length === 0 && (
-              <p className="vazio">{item.ativo === false
-                ? (alvo === 'equipamento' ? 'Equipamento baixado: não há documentos exigidos.' : 'Colaborador desligado: não há documentos exigidos.')
-                : (alvo === 'equipamento' ? 'Nenhum documento marcado para este equipamento.' : 'A função deste colaborador não tem exigências na matriz.')}</p>
+              <p className="vazio">{VAZIO[alvo]?.(item) ?? 'Nenhum documento exigido.'}</p>
             )}
             <div className="docs-obra">
               {docs.map((i) => (
