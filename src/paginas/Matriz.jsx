@@ -60,7 +60,22 @@ export default function Matriz({ secao = 'funcao' }) {
   }
 
   const porNome = (x, y) => x.nome.localeCompare(y.nome)
-  const tiposColab = tipos.filter((t) => t.alvo === 'colaborador' && t.ativo).sort(porNome)
+  const porOrdem = (x, y) => (x.ordem ?? 1000) - (y.ordem ?? 1000) || porNome(x, y)
+  const tiposColab = tipos.filter((t) => t.alvo === 'colaborador' && t.ativo).sort(porOrdem)
+
+  // Move uma exigência uma posição para a esquerda (-1) ou direita (+1) e renumera a lista
+  async function moverColuna(t, passo) {
+    const lista = tipos.filter((x) => x.alvo === 'colaborador').sort((a, b) => (b.ativo - a.ativo) || porOrdem(a, b))
+    const i = lista.findIndex((x) => x.id === t.id), j = i + passo
+    if (i < 0 || j < 0 || j >= lista.length) return
+    ;[lista[i], lista[j]] = [lista[j], lista[i]]
+    const mudancas = lista.map((x, n) => ({ x, n: n + 1 })).filter(({ x, n }) => x.ordem !== n)
+    setErro('')
+    setTipos((atual) => atual.map((x) => { const m = mudancas.find((c) => c.x.id === x.id); return m ? { ...x, ordem: m.n } : x }))
+    const res = await Promise.all(mudancas.map(({ x, n }) => supabase.from('tipos_documento').update({ ordem: n }).eq('id', x.id)))
+    const falha = res.find((r) => r.error)
+    if (falha) { setErro(traduzErro(falha.error)); carregar() }
+  }
   const marcado = (f, t) => matriz.some((m) => m.funcao_id === f && m.tipo_id === t)
   const alternar = (f, t) =>
     executar(marcado(f, t)
@@ -86,8 +101,14 @@ export default function Matriz({ secao = 'funcao' }) {
   }
   const excluirDoc = (t, ondeSai) => excluir(`Excluir "${t.nome}"?\n\nEle sai de ${ondeSai}.`, () => supabase.from('tipos_documento').delete().eq('id', t.id),
     `já existem registros de "${t.nome}". Use "Desativar" na tabela de periodicidade para tirá-lo das exigências e manter o histórico.`)
-  const cabecalho = (t, ondeSai) => (
+  const cabecalho = (t, ondeSai, mover) => (
     <th key={t.id} className="c cab-doc">
+      {mover && (
+        <div className="cab-doc-mover">
+          <button className="sm" aria-label={`Mover ${t.nome} para a esquerda`} title="Mover para a esquerda" disabled={mover.primeiro} onClick={() => moverColuna(t, -1)}>←</button>
+          <button className="sm" aria-label={`Mover ${t.nome} para a direita`} title="Mover para a direita" disabled={mover.ultimo} onClick={() => moverColuna(t, 1)}>→</button>
+        </div>
+      )}
       {t.base_legal || '—'}<br /><span className="normal">{t.nome}</span><br />
       <span className="mut peq">{t.meses} {t.meses === 1 ? 'mês' : 'meses'}</span>
       <div className="cab-doc-acoes">
@@ -124,7 +145,7 @@ export default function Matriz({ secao = 'funcao' }) {
       <div className="scroll">
         <table>
           <thead>
-            <tr><th>Função</th>{tiposColab.map((t) => cabecalho(t, 'todas as funções'))}</tr>
+            <tr><th>Função</th>{tiposColab.map((t, n) => cabecalho(t, 'todas as funções', { primeiro: n === 0, ultimo: n === tiposColab.length - 1 }))}</tr>
           </thead>
           <tbody>
             {funcoes.map((f) => (
@@ -182,7 +203,7 @@ export default function Matriz({ secao = 'funcao' }) {
       <p className="sub">Avisos: quantos dias antes do vencimento todos os usuários recebem e-mail e veem o alerta no sininho (até 3 por documento; deixe vazio para não usar). Padrões editáveis. Onde a NR não fixa prazo (NR-11, NR-12 e outras), vale o que a empresa definir no PGR. Valide com o SESMT e o médico coordenador.</p>
       {GRUPOS.map(([alvo, titulo]) => {
         // Mesma ordem das colunas da matriz; os desativados vão para o fim
-        const lista = tipos.filter((t) => t.alvo === alvo).sort((x, y) => (y.ativo - x.ativo) || x.nome.localeCompare(y.nome))
+        const lista = tipos.filter((t) => t.alvo === alvo).sort((x, y) => (y.ativo - x.ativo) || (alvo === 'colaborador' ? porOrdem(x, y) : x.nome.localeCompare(y.nome)))
         if (!lista.length) return null
         return (
           <section key={alvo} className="grupo-periodicidade">

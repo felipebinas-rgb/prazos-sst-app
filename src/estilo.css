@@ -302,3 +302,4 @@ button.link { all: unset; cursor: pointer; text-decoration: underline; color: va
 .form label.linha-painel { display: flex; flex-direction: row; align-items: center; gap: 10px; color: var(--ink); font-size: 15px }
 .form label.linha-painel input { width: auto; margin: 0 }
 .painel-topo > button { margin-bottom: 14px }
+.cab-doc-mover { display: flex; justify-content: center; gap: 4px; margin-bottom: 6px } .cab-doc-mover button { min-width: 34px; padding: 2px 8px } .cab-doc-mover button:disabled { opacity: .35; cursor: default }
