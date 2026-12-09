@@ -48,7 +48,7 @@ function html(nome: string | null, itens: Alerta[], site: string) {
     </td></tr></table>
   </td></tr>
   <tr><td style="padding:16px 28px;border-top:1px solid #dcd9d1;font-size:12px;line-height:1.5;color:#8a8780;text-align:center;">
-    Você recebe este aviso porque tem acesso a esta conta no DocUpdate. Os prazos dos avisos são definidos em Matriz e prazos.<br><br>
+    Você recebe este aviso porque tem acesso a esta conta no DocUpdate. Os prazos dos avisos são definidos em Matrizes e prazos.<br><br>
     <span style="vertical-align:middle;">Desenvolvido por</span>
     <img src="${site}/logo-docupdate.png" alt="DocUpdate" width="82" height="30" style="vertical-align:middle;border:0;display:inline-block;margin-left:6px;">
   </td></tr>
