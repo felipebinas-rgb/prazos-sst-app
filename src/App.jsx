@@ -79,7 +79,13 @@ function Moldura2() {
         {erro && <p className="erro" role="alert">Falha ao carregar dados: {erro}</p>}
         <Outlet />
       </main>
-      <footer className="rodape">Desenvolvido por DoCupdate</footer>
+      <footer className="rodape">
+        <span>Desenvolvido por</span>
+        <picture>
+          <source srcSet={`${import.meta.env.BASE_URL}logo-docupdate-escuro.png`} media="(prefers-color-scheme: dark)" />
+          <img src={`${import.meta.env.BASE_URL}logo-docupdate.png`} alt="DocUpdate" height="22" />
+        </picture>
+      </footer>
     </>
   )
 }

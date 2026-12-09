@@ -13,7 +13,10 @@ function Moldura({ titulo, children }) {
         <h1>{titulo}</h1>
         {children}
       </div>
-      <footer className="rodape">Desenvolvido por DoCupdate</footer>
+      <footer className="rodape">
+        <span>Desenvolvido por</span>
+        <img src={`${import.meta.env.BASE_URL}logo-docupdate-escuro.png`} alt="DocUpdate" height="22" />
+      </footer>
     </div>
   )
 }
