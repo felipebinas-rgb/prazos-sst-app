@@ -55,7 +55,7 @@ export default function ExcluirComVinculos({ alvo, obras, empresas, onFechar, on
   const outrasContratadas = outrasEmpresas.filter((e) => !e.propria)
 
   // Quem precisa de uma escolha: na obra, só os ativos (desligados ficam sem obra);
-  // na empresa, todos os colaboradores (a empresa é obrigatória) e os usuários.
+  // na empresa, todos os colaboradores e os usuários.
   const linhas = [
     ...colabs.map((c) => ({ chave: `c:${c.id}`, ...c, grupo: 'colab', precisa: tipo === 'empresa' || c.ativo })),
     ...equips.map((q) => ({ chave: `q:${q.id}`, ...q, grupo: 'equip', precisa: q.ativo })),
@@ -76,7 +76,7 @@ export default function ExcluirComVinculos({ alvo, obras, empresas, onFechar, on
     if (tipo === 'obra' && l.grupo === 'equip') return [
       ...outrasObras.map((o) => [o.id, `Mover para ${o.nome}`]), ['sem', 'Deixar sem obra'], ['baixar', 'Baixar'],
     ]
-    if (l.grupo === 'colab') return outrasEmpresas.map((e) => [e.id, `Mover para ${e.nome}`])
+    if (l.grupo === 'colab') return [...outrasEmpresas.map((e) => [e.id, `Mover para ${e.nome}`]), ['sem', 'Deixar sem empresa']]
     return [...outrasContratadas.map((e) => [e.id, `Mover para ${e.nome}`]), ['desativar', 'Desativar o acesso']]
   }
 
@@ -94,9 +94,10 @@ export default function ExcluirComVinculos({ alvo, obras, empresas, onFechar, on
           const mud = v === 'baixar' ? { obra_id: null, ativo: false } : { obra_id: v && v !== 'sem' ? v : null }
           res = await supabase.from('equipamentos').update(mud).eq('id', l.id)
         } else if (l.grupo === 'colab') {
-          res = await supabase.from('colaboradores').update({ empresa_id: v }).eq('id', l.id)
-          // Os documentos do colaborador passam para a nova empresa (o gatilho recalcula)
-          if (!res.error) res = await supabase.from('registros').update({ empresa_id: v }).eq('alvo', 'colaborador').eq('ref_id', l.id)
+          const nova = v === 'sem' ? null : v
+          res = await supabase.from('colaboradores').update({ empresa_id: nova }).eq('id', l.id)
+          // Os documentos do colaborador acompanham a empresa dele (o gatilho recalcula)
+          if (!res.error) res = await supabase.from('registros').update({ empresa_id: nova }).eq('alvo', 'colaborador').eq('ref_id', l.id)
         } else if (l.grupo === 'usuario') {
           const mud = v === 'desativar' ? { empresa_id: null, ativo: false } : { empresa_id: v }
           res = await supabase.from('profiles').update(mud).eq('id', l.id)
@@ -164,8 +165,7 @@ export default function ExcluirComVinculos({ alvo, obras, empresas, onFechar, on
 
           {desligadosObra > 0 && <p className="mut peq">{desligadosObra} {desligadosObra === 1 ? 'item desligado/baixado vai ficar' : 'itens desligados/baixados vão ficar'} sem obra; o histórico continua.</p>}
           {docsEmpresa > 0 && <p className="erro">{docsEmpresa} {docsEmpresa === 1 ? 'documento da própria empresa será apagado' : 'documentos da própria empresa serão apagados'} junto com ela.</p>}
-          {tipo === 'empresa' && colabs.length > 0 && outrasEmpresas.length === 0 && <p className="erro">Não há outra empresa ativa para receber os colaboradores. Cadastre ou reative uma antes.</p>}
-          {tipo === 'empresa' && colabs.length > 0 && <p className="mut peq">Os documentos dos colaboradores vão junto para a nova empresa.</p>}
+          {tipo === 'empresa' && colabs.length > 0 && <p className="mut peq">Os documentos dos colaboradores acompanham a escolha: vão para a nova empresa ou ficam sem empresa.</p>}
 
           {erro && <p className="erro" role="alert">{erro}</p>}
           <p className="mut peq">A exclusão não pode ser desfeita. Para só tirar das listas e manter o histórico, use "{tipo === 'obra' ? 'Encerrar' : 'Inativar'}".</p>

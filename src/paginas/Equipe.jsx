@@ -156,7 +156,7 @@ function FormColaborador({ aberto, colaborador, onFechar, onSalvo, funcoes, empr
     setErro('')
     setSalvando(true)
     const dados = {
-      nome: form.nome.trim(), cpf: form.cpf.trim() || null, funcao_id: form.funcao_id, empresa_id: form.empresa_id, obra_id: form.obra_id || null,
+      nome: form.nome.trim(), cpf: form.cpf.trim() || null, funcao_id: form.funcao_id, empresa_id: form.empresa_id || null, obra_id: form.obra_id || null,
     }
     const { error } = editar
       ? await supabase.from('colaboradores').update(dados).eq('id', colaborador.id)
@@ -172,7 +172,10 @@ function FormColaborador({ aberto, colaborador, onFechar, onSalvo, funcoes, empr
         <label>Nome completo<input type="text" required {...campo('nome')} /></label>
         <label>CPF (opcional)<input type="text" inputMode="numeric" {...campo('cpf')} /></label>
         <label>Função<select required {...campo('funcao_id')}>{funcoes.map((f) => <option key={f.id} value={f.id}>{f.nome}</option>)}</select></label>
-        <label>Empresa<select required {...campo('empresa_id')}>{empresas.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}</select></label>
+        <label>Empresa<select required={!editar} {...campo('empresa_id')}>
+          {editar && <option value="">Sem empresa</option>}
+          {empresas.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}
+        </select></label>
         <label>Obra<select {...campo('obra_id')}>
           {editar && <option value="">Sem obra</option>}
           {opcoesObra.map((o) => <option key={o.id} value={o.id}>{o.nome}</option>)}
