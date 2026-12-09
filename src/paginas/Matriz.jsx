@@ -20,7 +20,7 @@ export default function Matriz({ secao = 'funcao' }) {
   const { recarregar, obras } = useDados()
   const [funcoes, setFuncoes] = useState([])
   const [tipos, setTipos] = useState([])
-  // Teste: matriz de função em tabela ou em cartões (escolha guardada no navegador)
+  // Matriz de função em tabela ou em cartões (escolha guardada no navegador)
   const [modo, setModo] = useState(() => { try { return localStorage.getItem('matriz-modo') || 'tabela' } catch { return 'tabela' } })
   const mudarModo = (m) => { setModo(m); try { localStorage.setItem('matriz-modo', m) } catch { /* sem storage */ } }
   const [colabsPorFuncao, setColabsPorFuncao] = useState({})
@@ -156,7 +156,7 @@ export default function Matriz({ secao = 'funcao' }) {
       <div className="alternar-modo" role="group" aria-label="Forma de ver a matriz">
         <span className="mut peq">Ver como:</span>
         <button className={`sm${modo === 'tabela' ? ' ativo' : ''}`} aria-pressed={modo === 'tabela'} onClick={() => mudarModo('tabela')}>Tabela</button>
-        <button className={`sm${modo === 'cartoes' ? ' ativo' : ''}`} aria-pressed={modo === 'cartoes'} onClick={() => mudarModo('cartoes')}>Cartões (teste)</button>
+        <button className={`sm${modo === 'cartoes' ? ' ativo' : ''}`} aria-pressed={modo === 'cartoes'} onClick={() => mudarModo('cartoes')}>Cartões</button>
       </div>
       {modo === 'cartoes' ? (
         <div className="matriz-cartoes">

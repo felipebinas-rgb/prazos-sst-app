@@ -305,7 +305,7 @@ button.link { all: unset; cursor: pointer; text-decoration: underline; color: va
 .painel-topo > button { margin-bottom: 14px }
 .cab-doc-mover { display: flex; justify-content: center; gap: 4px; margin-bottom: 6px } .cab-doc-mover button { min-width: 34px; padding: 2px 8px } .cab-doc-mover button:disabled { opacity: .35; cursor: default }
 
-/* Matriz de função em cartões (teste) */
+/* Matriz de função em cartões */
 .alternar-modo { display: flex; align-items: center; gap: 6px; margin: 4px 0 14px }
 .alternar-modo button.ativo { background: var(--asf); color: #fff; border-color: var(--asf) }
 .matriz-cartoes { display: grid; gap: 16px }
