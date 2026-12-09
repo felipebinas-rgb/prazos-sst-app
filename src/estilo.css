@@ -155,3 +155,7 @@ dialog:has(.vinculos) { width: min(640px, 96vw) }
 .vinculo select.falta { border-color: var(--org) }
 button.perigo-pri { background: var(--red); border-color: var(--red); color: #fff }
 @media (max-width: 520px) { .vinculo { grid-template-columns: 1fr } }
+
+/* Submenu (abas de Cadastros) */
+nav.subnav { background: #2a2c2f; max-width: none; margin: 0; padding: 0 max(calc((100vw - 1280px) / 2 + max(4vw, 16px)), max(4vw, 16px)) }
+nav.subnav a { padding: 8px 14px; min-height: 40px; font-weight: 500; font-size: 15px; border-bottom-width: 3px }

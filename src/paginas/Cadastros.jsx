@@ -5,7 +5,8 @@ import { useDados } from '../dados'
 import { traduzErro } from '../lib'
 import ExcluirComVinculos from '../ExcluirComVinculos'
 
-export default function Cadastros() {
+// secao: 'obras' | 'empresas' | 'equipamentos' (cada uma é uma aba do submenu Cadastros)
+export default function Cadastros({ secao }) {
   const { perfil } = useAuth()
   const { recarregar: recarregarDados } = useDados()
   const admin = perfil.papel === 'admin'
@@ -59,14 +60,17 @@ export default function Cadastros() {
 
   return (
     <>
-      <h2>Cadastros</h2>
-      <p className="sub">{admin ? 'Obras, empresas contratadas e equipamentos.' : 'Equipamentos das obras. Obras e empresas são cadastradas pelo administrador.'}</p>
+      <h2>{{ obras: 'Obras', empresas: 'Empresas', equipamentos: 'Equipamentos' }[secao]}</h2>
+      <p className="sub">{{
+        obras: 'Obras em andamento e encerradas.',
+        empresas: 'Empresas contratadas e as obras em que cada uma atua.',
+        equipamentos: 'Equipamentos das obras e os documentos que cada um exige.',
+      }[secao]}</p>
       {erro && <p className="erro" role="alert">{erro}</p>}
       {aviso && <p className="ok-msg" role="status">{aviso}</p>}
 
-      {admin && (
+      {admin && secao === 'obras' && (
         <section className="secao">
-          <h3>Obras</h3>
           <Adicionar rotulo="Nome da obra" onAdicionar={(nome) => executar(supabase.from('obras').insert({ nome }))} />
           <table className="stack">
             <thead><tr><th>Obra</th><th>Situação</th><th></th></tr></thead>
@@ -88,9 +92,8 @@ export default function Cadastros() {
         </section>
       )}
 
-      {admin && (
+      {admin && secao === 'empresas' && (
         <section className="secao">
-          <h3>Empresas</h3>
           <Adicionar rotulo="Nome da contratada" extra="CNPJ (opcional)" onAdicionar={(nome, cnpj) => executar(supabase.from('empresas').insert({ nome, cnpj: cnpj || null }))} />
           <p className="mut peq">Marque as obras em que cada contratada atua: os usuários dela só enxergam essas obras.</p>
           <div className="scroll">
@@ -121,8 +124,7 @@ export default function Cadastros() {
         </section>
       )}
 
-      <section className="secao">
-        <h3>Equipamentos</h3>
+      {secao === 'equipamentos' && <section className="secao">
         <NovoEquipamento obras={obras.filter((o) => o.ativa)} onAdicionar={(nome, obra_id) => executar(supabase.from('equipamentos').insert({ nome, obra_id }))} />
         <div className="scroll">
           <table>
@@ -141,7 +143,7 @@ export default function Cadastros() {
             </tbody>
           </table>
         </div>
-      </section>
+      </section>}
       <ExcluirComVinculos alvo={excluindo} obras={obras} empresas={empresas}
         onFechar={() => setExcluindo(null)}
         onExcluido={async (msg) => { setAviso(msg); await carregar(); recarregarDados() }} />

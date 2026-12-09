@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, NavLink, Outlet, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, NavLink, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './auth'
 import { DadosProvider, useDados } from './dados'
 import { configurado } from './supabase'
@@ -14,10 +14,17 @@ import Usuarios from './paginas/Usuarios'
 const MENU = [
   { to: '/', rotulo: 'Painel', papeis: ['admin', 'tecnico', 'terceirizada'], end: true },
   { to: '/documentos', rotulo: 'Documentos', papeis: ['admin', 'tecnico', 'terceirizada'] },
-  { to: '/equipe', rotulo: 'Equipe', papeis: ['admin', 'tecnico', 'terceirizada'] },
-  { to: '/cadastros', rotulo: 'Cadastros', papeis: ['admin', 'tecnico'] },
+  { to: '/cadastros', rotulo: 'Cadastros', papeis: ['admin', 'tecnico', 'terceirizada'] },
   { to: '/matriz', rotulo: 'Matriz e prazos', papeis: ['admin'] },
   { to: '/usuarios', rotulo: 'Usuários', papeis: ['admin'] },
+]
+
+// Abas do submenu Cadastros
+const SUBMENU_CADASTROS = [
+  { to: '/cadastros/equipe', rotulo: 'Equipe', papeis: ['admin', 'tecnico', 'terceirizada'] },
+  { to: '/cadastros/obras', rotulo: 'Obras', papeis: ['admin'] },
+  { to: '/cadastros/empresas', rotulo: 'Empresas', papeis: ['admin'] },
+  { to: '/cadastros/equipamentos', rotulo: 'Equipamentos', papeis: ['admin', 'tecnico'] },
 ]
 
 // Barreira: exige login + perfil ativo (+ papel, quando informado)
@@ -33,6 +40,9 @@ function Protegida({ papeis }) {
 function Moldura2() {
   const { perfil, sair } = useAuth()
   const { obras, obraSel, setObraSel, erro } = useDados()
+  const { pathname } = useLocation()
+  const abas = SUBMENU_CADASTROS.filter((m) => m.papeis.includes(perfil.papel))
+  const emCadastros = pathname.startsWith('/cadastros')
   return (
     <>
       <header>
@@ -59,6 +69,11 @@ function Moldura2() {
             <NavLink key={m.to} to={m.to} end={m.end}>{m.rotulo}</NavLink>
           ))}
         </nav>
+        {emCadastros && abas.length > 1 && (
+          <nav className="subnav" aria-label="Cadastros">
+            {abas.map((m) => <NavLink key={m.to} to={m.to}>{m.rotulo}</NavLink>)}
+          </nav>
+        )}
       </header>
       <main>
         {erro && <p className="erro" role="alert">Falha ao carregar dados: {erro}</p>}
@@ -94,9 +109,15 @@ export default function App() {
             <Route element={<AreaLogada />}>
               <Route path="/" element={<Painel />} />
               <Route path="/documentos" element={<Documentos />} />
-              <Route path="/equipe" element={<Equipe />} />
+              <Route path="/cadastros" element={<Navigate to="/cadastros/equipe" replace />} />
+              <Route path="/cadastros/equipe" element={<Equipe />} />
+              <Route path="/equipe" element={<Navigate to="/cadastros/equipe" replace />} />
               <Route element={<Protegida papeis={['admin', 'tecnico']} />}>
-                <Route path="/cadastros" element={<Cadastros />} />
+                <Route path="/cadastros/equipamentos" element={<Cadastros secao="equipamentos" />} />
+              </Route>
+              <Route element={<Protegida papeis={['admin']} />}>
+                <Route path="/cadastros/obras" element={<Cadastros secao="obras" />} />
+                <Route path="/cadastros/empresas" element={<Cadastros secao="empresas" />} />
               </Route>
               <Route element={<Protegida papeis={['admin']} />}>
                 <Route path="/matriz" element={<Matriz />} />
