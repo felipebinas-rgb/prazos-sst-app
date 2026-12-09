@@ -14,6 +14,7 @@ export default function Matriz() {
   const [erro, setErro] = useState('')
   const [novaFuncao, setNovaFuncao] = useState('')
   const [novoTipo, setNovoTipo] = useState({ nome: '', base_legal: '', alvo: 'colaborador', meses: 12 })
+  const [novoDocObra, setNovoDocObra] = useState({ nome: '', base_legal: '', meses: 12 })
 
   const carregar = useCallback(async () => {
     const [f, t, m, ot] = await Promise.all([
@@ -105,12 +106,31 @@ export default function Matriz() {
       </div>
 
       <h2 className="espaco">Matriz obra × documentos</h2>
-      <p className="sub">Documentos que cada obra precisa ter (PCMSO, PGR e outros). Uma obra nova já entra com todos marcados; desmarque o que não se aplica. Novos documentos de obra são criados em "Novo tipo de documento", com "Aplica-se a: Obra".</p>
+      <p className="sub">Documentos que cada obra precisa ter (PCMSO, PGR e outros). Uma obra nova já entra com todos marcados; desmarque o que não se aplica. Um documento novo entra marcado em todas as obras.</p>
+      <form className="tools" onSubmit={async (e) => {
+        e.preventDefault()
+        const id = slug(novoDocObra.nome)
+        if (!id) return
+        if (tipos.some((t) => t.id === id)) return setErro(`Já existe um documento com esse nome ("${novoDocObra.nome}").`)
+        if (await executar(supabase.from('tipos_documento').insert({ id, nome: novoDocObra.nome.trim(), base_legal: novoDocObra.base_legal.trim() || null, alvo: 'obra', meses: Number(novoDocObra.meses) })))
+          setNovoDocObra({ nome: '', base_legal: '', meses: 12 })
+      }}>
+        <input type="text" required placeholder="Novo documento (ex.: Alvará de execução)" aria-label="Nome do documento de obra" value={novoDocObra.nome} onChange={(e) => setNovoDocObra({ ...novoDocObra, nome: e.target.value })} />
+        <input type="text" placeholder="Base legal (ex.: NR-18)" aria-label="Base legal do documento de obra" value={novoDocObra.base_legal} onChange={(e) => setNovoDocObra({ ...novoDocObra, base_legal: e.target.value })} />
+        <label className="check">Validade <input type="number" min="1" max="120" required className="curto" aria-label="Validade em meses do documento de obra" value={novoDocObra.meses} onChange={(e) => setNovoDocObra({ ...novoDocObra, meses: e.target.value })} /> meses</label>
+        <button className="pri">Adicionar documento</button>
+      </form>
       {tiposObra.length === 0 ? <p className="vazio card">Nenhum tipo de documento de obra ativo.</p> : obras.length === 0 ? <p className="vazio card">Nenhuma obra cadastrada.</p> : (
         <div className="scroll">
           <table>
             <thead>
-              <tr><th>Obra</th>{tiposObra.map((t) => <th key={t.id} className="c">{t.base_legal}<br /><span className="normal">{t.nome}</span></th>)}</tr>
+              <tr><th>Obra</th>{tiposObra.map((t) => (
+                <th key={t.id} className="c">
+                  {t.base_legal}<br /><span className="normal">{t.nome}</span><br />
+                  <button className="sm perigo" aria-label={`Excluir o documento ${t.nome}`} onClick={() => excluir(`Excluir o documento de obra "${t.nome}"?\n\nEle sai de todas as obras.`, () => supabase.from('tipos_documento').delete().eq('id', t.id),
+                    `já existem registros de "${t.nome}". Use "Desativar" na tabela de periodicidade para tirá-lo das exigências e manter o histórico.`)}>Excluir</button>
+                </th>
+              ))}</tr>
             </thead>
             <tbody>
               {obrasOrdenadas.map((o) => (
