@@ -52,6 +52,40 @@ export default function Cadastros() {
     recarregarDados()
   }
 
+  // Obra: só exclui se nenhum colaborador ou equipamento ativo estiver ligado a ela.
+  // Os já desligados/baixados ficam sem obra; o histórico deles continua.
+  async function excluirObra(o) {
+    setErro('')
+    const [c, q] = await Promise.all([
+      supabase.from('colaboradores').select('id, nome, ativo').eq('obra_id', o.id).order('nome'),
+      supabase.from('equipamentos').select('id, nome, ativo').eq('obra_id', o.id).order('nome'),
+    ])
+    if (c.error || q.error) return setErro(traduzErro(c.error || q.error))
+    const colabAtivos = c.data.filter((x) => x.ativo)
+    const equipAtivos = q.data.filter((x) => x.ativo)
+    if (colabAtivos.length || equipAtivos.length) {
+      const partes = []
+      if (colabAtivos.length) partes.push(`${colabAtivos.length === 1 ? 'colaborador' : 'colaboradores'}: ${colabAtivos.map((x) => x.nome).join(', ')} (desligue em Equipe)`)
+      if (equipAtivos.length) partes.push(`${equipAtivos.length === 1 ? 'equipamento' : 'equipamentos'}: ${equipAtivos.map((x) => x.nome).join(', ')} (clique em Baixar, aqui embaixo)`)
+      return setErro(`Não é possível excluir a obra "${o.nome}" porque ainda há itens ativos ligados a ela. ${partes.join('; ')}. Depois tente de novo, ou use "Encerrar" para manter a obra no histórico.`)
+    }
+    const soltos = c.data.length + q.data.length
+    const aviso = soltos ? `\n\n${soltos} ${soltos === 1 ? 'item desligado/baixado ficará' : 'itens desligados/baixados ficarão'} sem obra (o histórico continua).` : ''
+    if (!window.confirm(`Excluir a obra "${o.nome}"?${aviso}\n\nIsso não pode ser desfeito.`)) return
+    if (c.data.length) {
+      const { error } = await supabase.from('colaboradores').update({ obra_id: null }).eq('obra_id', o.id)
+      if (error) return setErro(traduzErro(error))
+    }
+    if (q.data.length) {
+      const { error } = await supabase.from('equipamentos').update({ obra_id: null }).eq('obra_id', o.id)
+      if (error) return setErro(traduzErro(error))
+    }
+    const { error } = await supabase.from('obras').delete().eq('id', o.id)
+    if (error) setErro(error.code === '23503' ? `Não foi possível excluir a obra "${o.nome}": ainda há itens ligados a ela.` : traduzErro(error))
+    await carregar()
+    recarregarDados()
+  }
+
   const temVinculo = (e, o) => vinculos.some((v) => v.empresa_id === e && v.obra_id === o)
   const alternarVinculo = (e, o) =>
     executar(temVinculo(e, o)
@@ -83,8 +117,7 @@ export default function Cadastros() {
                   <td data-l="">
                     <div className="acoes">
                       <button className="sm" onClick={() => executar(supabase.from('obras').update({ ativa: !o.ativa }).eq('id', o.id))}>{o.ativa ? 'Encerrar' : 'Reabrir'}</button>
-                      <button className="sm perigo" onClick={() => excluir(`Excluir a obra "${o.nome}"?`, () => supabase.from('obras').delete().eq('id', o.id),
-                        'ainda há colaboradores ou equipamentos ligados a esta obra. Use "Encerrar" para tirá-la das listas sem perder o histórico.')}>Excluir</button>
+                      <button className="sm perigo" onClick={() => excluirObra(o)}>Excluir</button>
                     </div>
                   </td>
                 </tr>
