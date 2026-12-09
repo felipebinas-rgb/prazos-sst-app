@@ -19,7 +19,7 @@ export function AuthProvider({ children }) {
     const [{ data }, { data: dono }] = await Promise.all([
       supabase
         .from('profiles')
-        .select('id, email, nome, papel, empresa_id, conta_id, ativo, empresas(nome), contas(razao_social, nome_fantasia, situacao, teste_ate, plano, logo_path)')
+        .select('id, email, nome, papel, empresa_id, conta_id, ativo, painel, empresas(nome), contas(razao_social, nome_fantasia, situacao, teste_ate, plano, logo_path)')
         .eq('id', id)
         .maybeSingle(),
       supabase.rpc('eh_dono_plataforma'),

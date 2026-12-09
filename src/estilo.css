@@ -274,3 +274,31 @@ a.kpi.kb:focus-visible { outline: 3px solid var(--yel); outline-offset: 2px }
 .kpi.kb.azul { --kb: var(--azul) } .kpi.kb.azul .num { color: var(--ink) }
 .kpi.kb.r { --kb: var(--red) } .kpi.kb.o { --kb: var(--org) } .kpi.kb.n { --kb: var(--mut) }
 @media (max-width: 760px) { .kpis.kpis-b { grid-template-columns: repeat(2, minmax(0, 1fr)) } .kpis.kpis-b .kpi:last-child { grid-column: auto } }
+
+/* Painel: cabeçalho com Personalizar e blocos coloridos pela situação */
+.painel-topo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 10px }
+.painel-topo button { display: inline-flex; align-items: center; gap: 6px }
+.blocos { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; align-items: start }
+.bloco { border-left: 5px solid var(--bc, var(--line)); border-radius: 0 8px 8px 0 }
+.bloco h3 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap }
+.bloco h3 svg { color: var(--bc) }
+.b-r { --bc: var(--red) } .b-o { --bc: var(--org) } .b-p { --bc: var(--pend) } .b-g { --bc: var(--ok) }
+.linhas { list-style: none; margin: 0; padding: 0 }
+.linhas li { border-top: 1px solid var(--line); display: flex; align-items: center; gap: 8px }
+.linhas li:first-child { border-top: 0 }
+.linhas li > button:not(.sm) { all: unset; box-sizing: border-box; cursor: pointer; flex: 1; display: flex; justify-content: space-between; gap: 12px; padding: 9px 4px; font-size: 14px; line-height: 1.35; min-width: 0 }
+.linhas li > button:not(.sm):hover { background: color-mix(in srgb, var(--yel) 10%, transparent) }
+.linhas li > button:not(.sm):focus-visible { outline: 3px solid var(--yel) }
+.linhas .dir-txt { text-align: right; white-space: nowrap; font-size: 13px }
+.linhas li[class^="l-"] { border-left: 3px solid var(--lc); padding-left: 6px }
+.l-r { --lc: var(--red) } .l-o { --lc: var(--org) } .l-p { --lc: var(--pend) } .l-g { --lc: var(--ok) }
+.contagem { display: inline-flex; flex-wrap: wrap; gap: 2px 10px; font-size: 13px }
+.ver-todos { margin: 8px 0 0; font-size: 14px }
+button.link { all: unset; cursor: pointer; text-decoration: underline; color: var(--ink) }
+.linhas li > button > span:first-child { min-width: 0; overflow-wrap: anywhere }
+.linhas .dir-txt { flex: none }
+.resumo-bloco { margin: -4px 0 8px; font-size: 13px; font-weight: 600 }
+.b-txt-r { color: var(--red) } .b-txt-o { color: var(--org) } .b-txt-p { color: var(--pend) } .b-txt-g { color: var(--ok) }
+.form label.linha-painel { display: flex; flex-direction: row; align-items: center; gap: 10px; color: var(--ink); font-size: 15px }
+.form label.linha-painel input { width: auto; margin: 0 }
+.painel-topo > button { margin-bottom: 14px }
