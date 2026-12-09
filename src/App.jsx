@@ -18,12 +18,13 @@ import { IconLayoutDashboard, IconFiles, IconFolders, IconTable, IconUsers, Icon
 
 const MENU = [
   { to: '/', icone: IconLayoutDashboard, rotulo: 'Painel', papeis: ['admin', 'tecnico', 'operador', 'terceirizada'], end: true },
-  { to: '/documentos', icone: IconFiles, rotulo: 'Documentos', papeis: ['admin', 'terceirizada'] }, // técnico vê os documentos por Cadastros › Equipe / Equipamentos
   { to: '/cadastros', icone: IconFolders, rotulo: 'Cadastros', papeis: ['admin'] },
   // Técnico e contratada usam as mesmas telas só para cuidar dos documentos
   { to: '/cadastros', icone: IconFolders, rotulo: 'Gestão de documentos', papeis: ['tecnico', 'operador', 'terceirizada'] },
   { to: '/matriz', icone: IconTable, rotulo: 'Matrizes e prazos', papeis: ['admin', 'tecnico'] },
   { to: '/usuarios', icone: IconUsers, rotulo: 'Usuários', papeis: ['admin'] },
+  // Lista geral de documentos (técnico e operador consultam por Gestão de documentos)
+  { to: '/documentos', icone: IconFiles, rotulo: 'Consulta documentos', papeis: ['admin', 'terceirizada'] },
 ]
 
 // Abas do submenu Matrizes e prazos
