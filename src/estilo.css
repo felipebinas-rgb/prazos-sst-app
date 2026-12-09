@@ -91,7 +91,7 @@ input[type=checkbox] { width: 20px; height: 20px; accent-color: #d9ad00 }
 .vazio { padding: 24px; text-align: center; color: var(--mut) }
 
 .pill { display: inline-block; white-space: nowrap; font-size: 13px; font-weight: 600; padding: 3px 9px; border-radius: 99px; border: 1px solid currentColor; margin: 2px 6px 2px 0 }
-.venc { color: var(--red) } .crit { color: var(--org) } .aten { color: var(--amb) } .ok { color: var(--ok) } .pend { color: var(--pend) }
+.venc { color: var(--red) } .crit { color: var(--org) } .aten { color: var(--amb) } .ok { color: var(--ok) } .pend { color: var(--pend) } .na { color: var(--mut) } .pill.na { border-style: dashed }
 
 /* Tabelas */
 .tools { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; align-items: center }

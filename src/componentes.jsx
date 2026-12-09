@@ -136,12 +136,24 @@ const VAZIO = {
 
 // Documentos de um único colaborador, equipamento, obra ou empresa, com registrar / renovar / anexo
 export function DocumentosDoItem({ alvo, item, onFechar }) {
-  const { obrigacoes, recarregar } = useDados()
+  const { obrigacoesTodas, recarregar } = useDados()
+  const { perfil } = useAuth()
+  const interna = ['admin', 'tecnico'].includes(perfil?.papel)
   const [editando, setEditando] = useState(null)
+  const [erroNa, setErroNa] = useState('')
   const docs = item
-    ? obrigacoes.filter((i) => i.alvo === alvo && i.ref_id === item.id)
+    ? obrigacoesTodas.filter((i) => i.alvo === alvo && i.ref_id === item.id)
       .sort((a, b) => ORDEM[a.situacao] - ORDEM[b.situacao] || (a.dias ?? 0) - (b.dias ?? 0))
     : []
+  async function marcarNa(i, marcar) {
+    setErroNa('')
+    const { error } = marcar
+      ? await supabase.from('nao_aplica').insert({ tipo_id: i.tipo_id, ref_id: i.ref_id })
+      : await supabase.from('nao_aplica').delete().eq('tipo_id', i.tipo_id).eq('ref_id', i.ref_id)
+    if (error) return setErroNa(traduzErro(error))
+    recarregar()
+  }
+
   return (
     <>
       <Dialogo aberto={Boolean(item) && !editando} onFechar={onFechar} titulo={item ? `Documentos · ${item.nome}` : ''}>
@@ -159,12 +171,18 @@ export function DocumentosDoItem({ alvo, item, onFechar }) {
                     {i.vencimento && <span className="mut peq">{i.situacao === 'venc' ? 'venceu em' : 'até'} {dataBR(i.vencimento)} · {quando(i.dias)}</span>}
                   </span>
                   <span className="acoes">
-                    {i.anexo_path && <button className="sm" onClick={() => abrirAnexo(i.anexo_path)}>Anexo</button>}
-                    <button className="sm" onClick={() => setEditando(i)}>{i.situacao === 'pend' ? 'Registrar' : 'Renovar'}</button>
+                    {i.situacao === 'na' ? (
+                      interna && <button className="sm" onClick={() => marcarNa(i, false)} title="Volta a ser exigido e a contar nos avisos">Voltar a exigir</button>
+                    ) : <>
+                      {i.anexo_path && <button className="sm" onClick={() => abrirAnexo(i.anexo_path)}>Anexo</button>}
+                      <button className="sm" onClick={() => setEditando(i)}>{i.situacao === 'pend' ? 'Registrar' : 'Renovar'}</button>
+                      {interna && <button className="sm" onClick={() => marcarNa(i, true)} title="Este documento não se aplica: sai das pendências e dos avisos">N/A</button>}
+                    </>}
                   </span>
                 </div>
               ))}
             </div>
+            {erroNa && <p className="erro" role="alert">{erroNa}</p>}
             <div className="acts"><button className="pri" type="button" onClick={onFechar}>Fechar</button></div>
           </div>
         )}

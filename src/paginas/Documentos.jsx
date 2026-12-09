@@ -39,7 +39,7 @@ export default function Documentos() {
         <input type="search" placeholder="Buscar documento, pessoa, equipamento ou NR" aria-label="Buscar" value={q} onChange={(e) => mudar('q', e.target.value)} />
         <select aria-label="Situação" value={fs} onChange={(e) => mudar('situacao', e.target.value)}>
           <option value="">Todas as situações</option>
-          {Object.entries(SITUACAO).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          {Object.entries(SITUACAO).filter(([k]) => k !== 'na').map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
         <select aria-label="Vínculo" value={fa} onChange={(e) => mudar('alvo', e.target.value)}>
           <option value="">Todos os vínculos</option>

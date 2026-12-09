@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, useCallback } from 'react'
+import { createContext, useMemo, useContext, useEffect, useState, useCallback } from 'react'
 import { supabase } from './supabase'
 
 // Carrega o que todas as telas usam: obrigações (view com situação já calculada),
@@ -17,7 +17,9 @@ async function buscarTudo(consulta, pagina = 1000) {
 }
 
 export function DadosProvider({ children }) {
-  const [obrigacoes, setObrigacoes] = useState([])
+  // obrigacoesTodas inclui as marcadas "Não se aplica"; o resto do app usa só as exigidas
+  const [obrigacoesTodas, setTodas] = useState([])
+  const obrigacoes = useMemo(() => obrigacoesTodas.filter((i) => i.situacao !== 'na'), [obrigacoesTodas])
   const [obras, setObras] = useState([])
   const [empresaObras, setEmpresaObras] = useState([])
   const [carregando, setCarregando] = useState(true)
@@ -33,7 +35,7 @@ export function DadosProvider({ children }) {
     ])
     const falha = o.error || ob.error || eo.error
     if (falha) setErro(falha.message)
-    setObrigacoes(o.data ?? [])
+    setTodas(o.data ?? [])
     setObras(ob.data ?? [])
     setEmpresaObras(eo.data ?? [])
     setCarregando(false)
@@ -59,7 +61,7 @@ export function DadosProvider({ children }) {
   )
 
   return (
-    <DadosCtx.Provider value={{ obrigacoes, obras, empresaObras, carregando, erro, recarregar, obraSel, setObraSel, naObra, nomeObra }}>
+    <DadosCtx.Provider value={{ obrigacoes, obrigacoesTodas, obras, empresaObras, carregando, erro, recarregar, obraSel, setObraSel, naObra, nomeObra }}>
       {children}
     </DadosCtx.Provider>
   )

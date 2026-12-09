@@ -4,8 +4,9 @@ export const SITUACAO = {
   aten: 'Vence em até 90 dias',
   ok: 'Vigente',
   pend: 'Sem registro',
+  na: 'Não se aplica',
 }
-export const ORDEM = { venc: 0, pend: 1, crit: 2, aten: 3, ok: 4 }
+export const ORDEM = { venc: 0, pend: 1, crit: 2, aten: 3, ok: 4, na: 5 }
 export const ALVO = { colaborador: 'Colaborador', obra: 'Obra', equipamento: 'Equipamento', empresa: 'Contratada' }
 export const PAPEL = { admin: 'Administrador', tecnico: 'Técnico de segurança', terceirizada: 'Contratada' }
 

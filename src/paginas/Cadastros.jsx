@@ -10,7 +10,7 @@ import { BarraStatus, Dialogo, DocumentosDoItem, Pill } from '../componentes'
 // secao: 'obras' | 'empresas' | 'equipamentos' (cada uma é uma aba do submenu Cadastros)
 export default function Cadastros({ secao }) {
   const { perfil } = useAuth()
-  const { recarregar: recarregarDados, obrigacoes } = useDados()
+  const { recarregar: recarregarDados, obrigacoes, obrigacoesTodas } = useDados()
   const admin = perfil.papel === 'admin'
   const [obras, setObras] = useState([])
   const [empresas, setEmpresas] = useState([])
@@ -208,7 +208,7 @@ export default function Cadastros({ secao }) {
       </section>}
       <DocumentosDoItem alvo="equipamento" item={docsEquip} onFechar={() => setDocsEquip(null)} />
       <DocumentosDoItem alvo={docsItem?.alvo} item={docsItem?.item ?? null} onFechar={() => setDocsItem(null)} />
-      <DocumentosObra obra={docsObra} obrigacoes={obrigacoes} onFechar={() => setDocsObra(null)} onMudou={recarregarDados} />
+      <DocumentosObra obra={docsObra} obrigacoes={obrigacoesTodas} onFechar={() => setDocsObra(null)} onMudou={recarregarDados} />
       <EditarEquipamento equipamento={editandoEquip} obras={obras} onFechar={() => setEditandoEquip(null)}
         onSalvar={async (dados) => {
           const ok = await executar(supabase.from('equipamentos').update(dados).eq('id', editandoEquip.id))
