@@ -1,4 +1,4 @@
-/* Prazos SST · Obras — quadro de avisos do canteiro:
+/* DocUpdate — quadro de avisos do canteiro:
    concreto claro, asfalto, amarelo de segurança; Barlow Condensed + Barlow */
 :root {
   color-scheme: light dark;
@@ -242,3 +242,15 @@ tr.linha-propria td { background: color-mix(in srgb, var(--yel) 12%, transparent
 .avisos-campos { display: flex; gap: 6px } input.mini { width: 4.2em; padding-inline: 6px; text-align: center }
 .avisos-editar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px }
 .avisos-editar legend { font-size: 14px; color: var(--mut); padding: 0 4px }
+
+/* Logo do cliente no topo e em Minha conta */
+.logo-cliente { background: #fff; border-radius: 6px; padding: 6px 10px; display: flex; align-items: center; height: 52px }
+.logo-cliente img { max-height: 40px; max-width: 200px; object-fit: contain; display: block }
+.logo-conta { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; margin-bottom: 18px }
+.logo-conta p { margin: 4px 0 10px }
+.logo-previa { width: 180px; height: 90px; border: 1px dashed var(--line); border-radius: 8px; background: #fff; display: flex; align-items: center; justify-content: center; padding: 8px }
+.logo-previa img { max-width: 100%; max-height: 100%; object-fit: contain }
+.botao-arquivo { display: inline-block; cursor: pointer; font-weight: 600; font-size: 14px; padding: 7px 12px; border-radius: 6px; background: var(--yel); color: #111 }
+.botao-arquivo input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden }
+.botao-arquivo:focus-within { outline: 3px solid var(--ink); outline-offset: 2px }
+.botao-arquivo.desativado { opacity: .6; cursor: progress }

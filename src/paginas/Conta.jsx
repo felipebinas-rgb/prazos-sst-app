@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../supabase'
 import { useAuth } from '../auth'
-import { traduzErro, digitos, mascara, cnpjValido, cpfValido, UFS } from '../lib'
+import { traduzErro, digitos, mascara, cnpjValido, cpfValido, UFS, urlLogo } from '../lib'
 
 const CAMPOS = ['razao_social', 'nome_fantasia', 'cnpj', 'inscricao_estadual', 'inscricao_municipal',
   'cep', 'logradouro', 'numero', 'complemento', 'bairro', 'cidade', 'uf', 'telefone', 'email_financeiro',
@@ -96,6 +96,8 @@ export default function Conta() {
         <span className="mut peq">O pagamento por cartão será liberado em breve nesta página.</span>
       </section>
 
+      <LogoDaConta conta={conta} onMudou={(logo_path) => { setConta((c) => ({ ...c, logo_path })); recarregarPerfil() }} />
+
       <form className="form conta-form" onSubmit={salvar}>
         <fieldset>
           <legend>Empresa</legend>
@@ -148,5 +150,57 @@ export default function Conta() {
         <div className="acts"><button className="pri" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar dados'}</button></div>
       </form>
     </>
+  )
+}
+
+// Logo da empresa: aparece no canto superior esquerdo do app para todos os usuários da conta
+function LogoDaConta({ conta, onMudou }) {
+  const [erro, setErro] = useState('')
+  const [enviando, setEnviando] = useState(false)
+  const atual = urlLogo(conta.logo_path)
+
+  async function enviar(e) {
+    const arq = e.target.files?.[0]
+    e.target.value = ''
+    if (!arq) return
+    setErro('')
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(arq.type)) return setErro('Use uma imagem PNG, JPG ou WEBP.')
+    if (arq.size > 1024 * 1024) return setErro('O logo pode ter no máximo 1 MB.')
+    setEnviando(true)
+    const ext = arq.type === 'image/png' ? 'png' : arq.type === 'image/webp' ? 'webp' : 'jpg'
+    const caminho = `${conta.id}/logo-${Date.now()}.${ext}`
+    const up = await supabase.storage.from('logos').upload(caminho, arq, { contentType: arq.type, cacheControl: '31536000' })
+    if (up.error) { setEnviando(false); return setErro('Falha ao enviar o logo: ' + traduzErro(up.error)) }
+    const { error } = await supabase.from('contas').update({ logo_path: caminho }).eq('id', conta.id)
+    if (error) { setEnviando(false); return setErro(traduzErro(error)) }
+    if (conta.logo_path) await supabase.storage.from('logos').remove([conta.logo_path])
+    setEnviando(false)
+    onMudou(caminho)
+  }
+
+  async function remover() {
+    setErro('')
+    const { error } = await supabase.from('contas').update({ logo_path: null }).eq('id', conta.id)
+    if (error) return setErro(traduzErro(error))
+    await supabase.storage.from('logos').remove([conta.logo_path])
+    onMudou(null)
+  }
+
+  return (
+    <section className="card logo-conta">
+      <div className="logo-previa">{atual ? <img src={atual} alt="Logo atual da empresa" /> : <span className="mut peq">Sem logo</span>}</div>
+      <div>
+        <b>Logo da empresa</b>
+        <p className="mut peq">Aparece no canto superior esquerdo do app para todos os usuários da sua conta. PNG, JPG ou WEBP de até 1 MB; de preferência horizontal e com fundo transparente.</p>
+        <div className="acoes">
+          <label className={`botao-arquivo${enviando ? ' desativado' : ''}`}>
+            {enviando ? 'Enviando…' : atual ? 'Trocar logo' : 'Enviar logo'}
+            <input type="file" accept="image/png,image/jpeg,image/webp" onChange={enviar} disabled={enviando} />
+          </label>
+          {atual && !enviando && <button type="button" className="sm perigo" onClick={remover}>Remover</button>}
+        </div>
+        {erro && <p className="erro" role="alert">{erro}</p>}
+      </div>
+    </section>
   )
 }

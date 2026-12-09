@@ -9,7 +9,7 @@ function Moldura({ titulo, children }) {
     <div className="acesso">
       <div className="zebra" />
       <div className="acesso-caixa">
-        <p className="marca">Prazos <span>SST</span> · Obras</p>
+        <p className="marca">Doc<span>Update</span></p>
         <h1>{titulo}</h1>
         {children}
       </div>

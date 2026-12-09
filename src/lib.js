@@ -103,3 +103,7 @@ export function diasRestantes(dataISO) {
   const hoje = new Date(); hoje.setHours(0, 0, 0, 0)
   return Math.round((fim - hoje) / 86400000)
 }
+
+// Endereço público do logo da conta (bucket 'logos')
+export const urlLogo = (caminho) =>
+  caminho ? `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/logos/${caminho}` : null

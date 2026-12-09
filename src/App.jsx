@@ -2,7 +2,7 @@ import { BrowserRouter, Navigate, NavLink, Outlet, Route, Routes, useLocation } 
 import { AuthProvider, useAuth } from './auth'
 import { DadosProvider, useDados } from './dados'
 import { configurado } from './supabase'
-import { PAPEL, bloqueioDaConta, diasRestantes } from './lib'
+import { PAPEL, bloqueioDaConta, diasRestantes, urlLogo } from './lib'
 import { Entrar, EsqueciSenha, DefinirSenha, AcessoPendente, Moldura, CriarConta, AssinaturaBloqueada } from './paginas/Acesso'
 import Painel from './paginas/Painel'
 import Documentos from './paginas/Documentos'
@@ -73,7 +73,9 @@ function Moldura2() {
       <header>
         <div className="zebra" />
         <div className="top">
-          <p className="marca grande">Prazos <span>SST</span> · Obras</p>
+          {perfil.contas?.logo_path
+            ? <div className="logo-cliente"><img src={urlLogo(perfil.contas.logo_path)} alt={perfil.contas.nome_fantasia || perfil.contas.razao_social || 'Logo da empresa'} /></div>
+            : <p className="marca grande">Doc<span>Update</span></p>}
           <div className="top-dir">
             <label>
               Obra

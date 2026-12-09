@@ -1,6 +1,6 @@
 {
-  "name": "Prazos SST · Obras",
-  "short_name": "Prazos SST",
+  "name": "DocUpdate · Gestão de documentos de SST",
+  "short_name": "DocUpdate",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#efede8",
