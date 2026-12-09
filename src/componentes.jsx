@@ -138,7 +138,7 @@ const VAZIO = {
 export function DocumentosDoItem({ alvo, item, onFechar }) {
   const { obrigacoesTodas, recarregar } = useDados()
   const { perfil } = useAuth()
-  const interna = ['admin', 'tecnico'].includes(perfil?.papel)
+  const interna = ['admin', 'tecnico', 'operador'].includes(perfil?.papel)
   const [editando, setEditando] = useState(null)
   const [erroNa, setErroNa] = useState('')
   const docs = item

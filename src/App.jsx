@@ -17,12 +17,12 @@ import { useTema } from './tema'
 import { IconLayoutDashboard, IconFiles, IconFolders, IconTable, IconUsers, IconBuilding, IconIdBadge2, IconBuildingSkyscraper, IconCrane, IconWorld, IconBriefcase, IconCalendarTime } from '@tabler/icons-react'
 
 const MENU = [
-  { to: '/', icone: IconLayoutDashboard, rotulo: 'Painel', papeis: ['admin', 'tecnico', 'terceirizada'], end: true },
+  { to: '/', icone: IconLayoutDashboard, rotulo: 'Painel', papeis: ['admin', 'tecnico', 'operador', 'terceirizada'], end: true },
   { to: '/documentos', icone: IconFiles, rotulo: 'Documentos', papeis: ['admin', 'terceirizada'] }, // técnico vê os documentos por Cadastros › Equipe / Equipamentos
   { to: '/cadastros', icone: IconFolders, rotulo: 'Cadastros', papeis: ['admin'] },
   // Técnico e contratada usam as mesmas telas só para cuidar dos documentos
-  { to: '/cadastros', icone: IconFolders, rotulo: 'Gestão de documentos', papeis: ['tecnico', 'terceirizada'] },
-  { to: '/matriz', icone: IconTable, rotulo: 'Matrizes e prazos', papeis: ['admin'] },
+  { to: '/cadastros', icone: IconFolders, rotulo: 'Gestão de documentos', papeis: ['tecnico', 'operador', 'terceirizada'] },
+  { to: '/matriz', icone: IconTable, rotulo: 'Matrizes e prazos', papeis: ['admin', 'tecnico'] },
   { to: '/usuarios', icone: IconUsers, rotulo: 'Usuários', papeis: ['admin'] },
 ]
 
@@ -35,10 +35,10 @@ const SUBMENU_MATRIZ = [
 
 // Abas do submenu Cadastros
 const SUBMENU_CADASTROS = [
-  { to: '/cadastros/empresas', icone: IconBuilding, rotulo: 'Empresas', papeis: ['admin', 'tecnico'] },
-  { to: '/cadastros/equipe', icone: IconIdBadge2, rotulo: 'Equipe', papeis: ['admin', 'tecnico', 'terceirizada'] },
-  { to: '/cadastros/obras', icone: IconBuildingSkyscraper, rotulo: 'Obras', papeis: ['admin', 'tecnico'] },
-  { to: '/cadastros/equipamentos', icone: IconCrane, rotulo: 'Equipamentos', papeis: ['admin', 'tecnico'] },
+  { to: '/cadastros/empresas', icone: IconBuilding, rotulo: 'Empresas', papeis: ['admin', 'tecnico', 'operador'] },
+  { to: '/cadastros/equipe', icone: IconIdBadge2, rotulo: 'Equipe', papeis: ['admin', 'tecnico', 'operador', 'terceirizada'] },
+  { to: '/cadastros/obras', icone: IconBuildingSkyscraper, rotulo: 'Obras', papeis: ['admin', 'tecnico', 'operador'] },
+  { to: '/cadastros/equipamentos', icone: IconCrane, rotulo: 'Equipamentos', papeis: ['admin', 'tecnico', 'operador'] },
 ]
 
 // Barreira: exige login + perfil ativo (+ papel, quando informado)
@@ -200,17 +200,19 @@ export default function App() {
               <Route path="/abrir" element={<Abrir />} />
               <Route path="/cadastros/equipe" element={<Equipe />} />
               <Route path="/equipe" element={<Navigate to="/cadastros/equipe" replace />} />
-              <Route element={<Protegida papeis={['admin', 'tecnico']} />}>
+              <Route element={<Protegida papeis={['admin', 'tecnico', 'operador']} />}>
                 <Route path="/cadastros/equipamentos" element={<Cadastros secao="equipamentos" />} />
-                {/* Técnico vê obras e empresas só para atualizar documentos; criar/editar é do admin */}
+                {/* Técnico e operador veem obras e empresas só para atualizar documentos; criar/editar é do admin */}
                 <Route path="/cadastros/obras" element={<Cadastros secao="obras" />} />
                 <Route path="/cadastros/empresas" element={<Cadastros secao="empresas" />} />
               </Route>
-              <Route element={<Protegida papeis={['admin']} />}>
+              <Route element={<Protegida papeis={['admin', 'tecnico']} />}>
                 <Route path="/matriz" element={<Navigate to="/matriz/funcao" replace />} />
                 <Route path="/matriz/funcao" element={<Matriz secao="funcao" />} />
                 <Route path="/matriz/obra" element={<Matriz secao="obra" />} />
                 <Route path="/matriz/prazos" element={<Matriz secao="prazos" />} />
+              </Route>
+              <Route element={<Protegida papeis={['admin']} />}>
                 <Route path="/conta" element={<Conta />} />
                 <Route path="/usuarios" element={<Usuarios />} />
               </Route>

@@ -12,7 +12,7 @@ const CORS = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
-const PAPEIS = ["admin", "tecnico", "terceirizada"];
+const PAPEIS = ["admin", "tecnico", "operador", "terceirizada"];
 
 function resposta(status: number, corpo: unknown) {
   return new Response(JSON.stringify(corpo), {

@@ -102,7 +102,7 @@ export default function Usuarios() {
 }
 
 function Convite({ aberto, empresas, onFechar, onEnviado }) {
-  const vazio = { nome: '', email: '', papel: 'tecnico', empresa_id: '' }
+  const vazio = { nome: '', email: '', papel: 'operador', empresa_id: '' }
   const [form, setForm] = useState(vazio)
   const [erro, setErro] = useState('')
   const [enviando, setEnviando] = useState(false)
@@ -137,9 +137,10 @@ function Convite({ aberto, empresas, onFechar, onEnviado }) {
         <label>E-mail<input type="email" required {...campo('email')} /></label>
         <label>Perfil
           <select {...campo('papel')}>
-            <option value="tecnico">Técnico de segurança — registra e renova documentos</option>
+            <option value="operador">Operador de documentos — registra e renova documentos, cadastra equipe e equipamentos</option>
+            <option value="tecnico">Técnico de segurança — o mesmo do operador, mais matrizes e prazos</option>
             <option value="terceirizada">Contratada — só os documentos da própria empresa</option>
-            <option value="admin">Administrador — tudo, inclusive usuários e matriz</option>
+            <option value="admin">Administrador — tudo, inclusive usuários e Minha conta</option>
           </select>
         </label>
         {form.papel === 'terceirizada' && (

@@ -70,7 +70,7 @@ export default function Painel() {
   }, [obrigacoes])
 
   const contratada = perfil?.papel === 'terceirizada'
-  const verLista = perfil?.papel !== 'tecnico' // técnico não tem a tela Documentos
+  const verLista = !['tecnico', 'operador'].includes(perfil?.papel) // técnico e operador não têm a tela Documentos
   const ocultos = perfil?.painel?.ocultos ?? []
   const disponiveis = PAINEIS.filter((p) => !(p.interna && contratada))
   const mostrar = (id) => disponiveis.some((p) => p.id === id) && !ocultos.includes(id)
