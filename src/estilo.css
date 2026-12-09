@@ -167,3 +167,4 @@ nav.subnav a { padding: 8px 14px; min-height: 40px; font-weight: 500; font-size:
 .doc-obra-sit { text-align: right; white-space: nowrap }
 @media (max-width: 520px) { .doc-obra { grid-template-columns: auto minmax(0, 1fr) } .doc-obra-sit { grid-column: 2; text-align: left } }
 .grupo-periodicidade { margin-bottom: 24px } .grupo-periodicidade h3 { margin-bottom: 8px }
+.cab-doc { vertical-align: bottom } .cab-doc-acoes { display: flex; gap: 4px; justify-content: center; margin-top: 6px }

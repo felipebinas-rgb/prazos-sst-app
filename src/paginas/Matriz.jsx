@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../supabase'
 import { useDados } from '../dados'
 import { ALVO, traduzErro } from '../lib'
+import { Dialogo } from '../componentes'
 
 const slug = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30)
 
@@ -22,7 +23,7 @@ export default function Matriz() {
   const [erro, setErro] = useState('')
   const [novaFuncao, setNovaFuncao] = useState('')
   const [novoTipo, setNovoTipo] = useState({ nome: '', base_legal: '', alvo: 'colaborador', meses: 12 })
-  const [novoDocObra, setNovoDocObra] = useState({ nome: '', base_legal: '', meses: 12 })
+  const [editandoDoc, setEditandoDoc] = useState(null)
 
   const carregar = useCallback(async () => {
     const [f, t, m, ot] = await Promise.all([
@@ -73,6 +74,28 @@ export default function Matriz() {
       : supabase.from('obra_tipos').insert({ obra_id: o, tipo_id: t }))
   const obrasOrdenadas = [...obras].sort((a, b) => (b.ativa - a.ativa) || a.nome.localeCompare(b.nome))
 
+  // Exigência / documento: criar, editar e excluir (mesmo padrão nas duas matrizes)
+  async function adicionarDoc(alvo, dados) {
+    const id = slug(dados.nome)
+    if (!id) return false
+    if (tipos.some((t) => t.id === id)) { setErro(`Já existe um documento com esse nome ("${dados.nome.trim()}").`); return false }
+    return executar(supabase.from('tipos_documento').insert({
+      id, alvo, nome: dados.nome.trim(), base_legal: dados.base_legal.trim() || null, meses: Number(dados.meses),
+    }))
+  }
+  const excluirDoc = (t, ondeSai) => excluir(`Excluir "${t.nome}"?\n\nEle sai de ${ondeSai}.`, () => supabase.from('tipos_documento').delete().eq('id', t.id),
+    `já existem registros de "${t.nome}". Use "Desativar" na tabela de periodicidade para tirá-lo das exigências e manter o histórico.`)
+  const cabecalho = (t, ondeSai) => (
+    <th key={t.id} className="c cab-doc">
+      {t.base_legal || '—'}<br /><span className="normal">{t.nome}</span><br />
+      <span className="mut peq">{t.meses} {t.meses === 1 ? 'mês' : 'meses'}</span>
+      <div className="cab-doc-acoes">
+        <button className="sm" aria-label={`Editar ${t.nome}`} onClick={() => setEditandoDoc(t)}>Editar</button>
+        <button className="sm perigo" aria-label={`Excluir ${t.nome}`} onClick={() => excluirDoc(t, ondeSai)}>Excluir</button>
+      </div>
+    </th>
+  )
+
   async function salvarMeses(t, valor) {
     const m = parseInt(valor, 10)
     if (!m || m < 1 || m > 120 || m === t.meses) return
@@ -88,10 +111,11 @@ export default function Matriz() {
         <input type="text" required placeholder="Nova função (ex.: Pintor)" aria-label="Nova função" value={novaFuncao} onChange={(e) => setNovaFuncao(e.target.value)} />
         <button className="pri">Adicionar função</button>
       </form>
+      <NovoDocumento rotulo="Adicionar exigência" exemplo="Nova exigência (ex.: NR-18 Andaimes)" onAdicionar={(d) => adicionarDoc('colaborador', d)} />
       <div className="scroll">
         <table>
           <thead>
-            <tr><th>Função</th>{tiposColab.map((t) => <th key={t.id} className="c">{t.base_legal}<br /><span className="normal">{t.nome}</span></th>)}</tr>
+            <tr><th>Função</th>{tiposColab.map((t) => cabecalho(t, 'todas as funções'))}</tr>
           </thead>
           <tbody>
             {funcoes.map((f) => (
@@ -116,30 +140,12 @@ export default function Matriz() {
 
       <h2 className="espaco">Matriz obra × documentos</h2>
       <p className="sub">Documentos que cada obra precisa ter (PCMSO, PGR e outros). Uma obra nova já entra com todos marcados; desmarque o que não se aplica. Um documento novo entra marcado em todas as obras.</p>
-      <form className="tools" onSubmit={async (e) => {
-        e.preventDefault()
-        const id = slug(novoDocObra.nome)
-        if (!id) return
-        if (tipos.some((t) => t.id === id)) return setErro(`Já existe um documento com esse nome ("${novoDocObra.nome}").`)
-        if (await executar(supabase.from('tipos_documento').insert({ id, nome: novoDocObra.nome.trim(), base_legal: novoDocObra.base_legal.trim() || null, alvo: 'obra', meses: Number(novoDocObra.meses) })))
-          setNovoDocObra({ nome: '', base_legal: '', meses: 12 })
-      }}>
-        <input type="text" required placeholder="Novo documento (ex.: Alvará de execução)" aria-label="Nome do documento de obra" value={novoDocObra.nome} onChange={(e) => setNovoDocObra({ ...novoDocObra, nome: e.target.value })} />
-        <input type="text" placeholder="Base legal (ex.: NR-18)" aria-label="Base legal do documento de obra" value={novoDocObra.base_legal} onChange={(e) => setNovoDocObra({ ...novoDocObra, base_legal: e.target.value })} />
-        <label className="check">Validade <input type="number" min="1" max="120" required className="curto" aria-label="Validade em meses do documento de obra" value={novoDocObra.meses} onChange={(e) => setNovoDocObra({ ...novoDocObra, meses: e.target.value })} /> meses</label>
-        <button className="pri">Adicionar documento</button>
-      </form>
+      <NovoDocumento rotulo="Adicionar documento" exemplo="Novo documento (ex.: Alvará de execução)" onAdicionar={(d) => adicionarDoc('obra', d)} />
       {tiposObra.length === 0 ? <p className="vazio card">Nenhum tipo de documento de obra ativo.</p> : obras.length === 0 ? <p className="vazio card">Nenhuma obra cadastrada.</p> : (
         <div className="scroll">
           <table>
             <thead>
-              <tr><th>Obra</th>{tiposObra.map((t) => (
-                <th key={t.id} className="c">
-                  {t.base_legal}<br /><span className="normal">{t.nome}</span><br />
-                  <button className="sm perigo" aria-label={`Excluir o documento ${t.nome}`} onClick={() => excluir(`Excluir o documento de obra "${t.nome}"?\n\nEle sai de todas as obras.`, () => supabase.from('tipos_documento').delete().eq('id', t.id),
-                    `já existem registros de "${t.nome}". Use "Desativar" na tabela de periodicidade para tirá-lo das exigências e manter o histórico.`)}>Excluir</button>
-                </th>
-              ))}</tr>
+              <tr><th>Obra</th>{tiposObra.map((t) => cabecalho(t, 'todas as obras'))}</tr>
             </thead>
             <tbody>
               {obrasOrdenadas.map((o) => (
@@ -208,6 +214,48 @@ export default function Matriz() {
         <input type="number" min="1" max="120" className="curto" aria-label="Validade em meses" value={novoTipo.meses} onChange={(e) => setNovoTipo({ ...novoTipo, meses: e.target.value })} />
         <button className="pri">Adicionar</button>
       </form>
+      <EditarDocumento tipo={editandoDoc} onFechar={() => setEditandoDoc(null)}
+        onSalvar={async (d) => {
+          const ok = await executar(supabase.from('tipos_documento').update({
+            nome: d.nome.trim(), base_legal: d.base_legal.trim() || null, meses: Number(d.meses),
+          }).eq('id', editandoDoc.id))
+          if (ok) setEditandoDoc(null)
+        }} />
     </>
+  )
+}
+
+// Formulário de nova exigência / novo documento (nome, base legal, validade)
+function NovoDocumento({ rotulo, exemplo, onAdicionar }) {
+  const vazio = { nome: '', base_legal: '', meses: 12 }
+  const [d, setD] = useState(vazio)
+  return (
+    <form className="tools" onSubmit={async (e) => { e.preventDefault(); if (await onAdicionar(d)) setD(vazio) }}>
+      <input type="text" required placeholder={exemplo} aria-label={`${rotulo}: nome`} value={d.nome} onChange={(e) => setD({ ...d, nome: e.target.value })} />
+      <input type="text" placeholder="Base legal (ex.: NR-18)" aria-label={`${rotulo}: base legal`} value={d.base_legal} onChange={(e) => setD({ ...d, base_legal: e.target.value })} />
+      <label className="check">Validade <input type="number" min="1" max="120" required className="curto" aria-label={`${rotulo}: validade em meses`} value={d.meses} onChange={(e) => setD({ ...d, meses: e.target.value })} /> meses</label>
+      <button className="pri">{rotulo}</button>
+    </form>
+  )
+}
+
+// Popup para editar nome, base legal e validade de uma exigência / documento
+function EditarDocumento({ tipo, onFechar, onSalvar }) {
+  const [d, setD] = useState({ nome: '', base_legal: '', meses: 12 })
+  const [salvando, setSalvando] = useState(false)
+  useEffect(() => { if (tipo) setD({ nome: tipo.nome, base_legal: tipo.base_legal ?? '', meses: tipo.meses }) }, [tipo])
+  return (
+    <Dialogo aberto={Boolean(tipo)} onFechar={onFechar} titulo={tipo?.alvo === 'obra' ? 'Editar documento de obra' : 'Editar exigência'}>
+      <form className="form" onSubmit={async (e) => { e.preventDefault(); setSalvando(true); await onSalvar(d); setSalvando(false) }}>
+        <label>Nome<input type="text" required value={d.nome} onChange={(e) => setD({ ...d, nome: e.target.value })} /></label>
+        <label>Base legal<input type="text" placeholder="Ex.: NR-18" value={d.base_legal} onChange={(e) => setD({ ...d, base_legal: e.target.value })} /></label>
+        <label>Validade (meses)<input type="number" min="1" max="120" required value={d.meses} onChange={(e) => setD({ ...d, meses: e.target.value })} /></label>
+        <p className="mut peq">Mudar a validade vale para os próximos registros. Os vencimentos já lançados não mudam.</p>
+        <div className="acts">
+          <button type="button" onClick={onFechar}>Cancelar</button>
+          <button className="pri" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar'}</button>
+        </div>
+      </form>
+    </Dialogo>
   )
 }
