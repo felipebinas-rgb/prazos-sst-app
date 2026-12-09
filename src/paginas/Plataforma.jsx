@@ -13,6 +13,7 @@ export default function Plataforma() {
   const [contas, setContas] = useState([])
   const [planos, setPlanos] = useState([])
   const [diasTeste, setDiasTeste] = useState(7)
+  const [modelo, setModelo] = useState('')
   const [erro, setErro] = useState('')
   const [aviso, setAviso] = useState('')
   const [editandoPlano, setEditandoPlano] = useState(null) // null | {} (novo) | plano
@@ -22,11 +23,11 @@ export default function Plataforma() {
     const [c, p, cfg] = await Promise.all([
       supabase.rpc('plataforma_contas'),
       supabase.from('planos').select('*').order('ordem').order('preco_centavos'),
-      supabase.from('plataforma_config').select('dias_teste').maybeSingle(),
+      supabase.from('plataforma_config').select('dias_teste, conta_modelo').maybeSingle(),
     ])
     const falha = c.error || p.error || cfg.error
     if (falha) setErro(traduzErro(falha))
-    setContas(c.data ?? []); setPlanos(p.data ?? []); setDiasTeste(cfg.data?.dias_teste ?? 7)
+    setContas(c.data ?? []); setPlanos(p.data ?? []); setDiasTeste(cfg.data?.dias_teste ?? 7); setModelo(cfg.data?.conta_modelo ?? '')
   }, [])
   useEffect(() => { carregar() }, [carregar])
 
@@ -35,6 +36,15 @@ export default function Plataforma() {
     const { error } = await supabase.from('contas').update(mudancas).eq('id', id)
     if (error) return setErro(traduzErro(error))
     if (msg) setAviso(msg)
+    carregar()
+  }
+
+  async function salvarModelo(id) {
+    setErro(''); setAviso('')
+    const { error } = await supabase.from('plataforma_config').update({ conta_modelo: id || null }).eq('id', true)
+    if (error) return setErro(traduzErro(error))
+    const c = contas.find((x) => x.id === id)
+    setAviso(id ? `Clientes novos vão começar com as matrizes de ${c?.nome_fantasia || c?.razao_social}.` : 'Clientes novos vão começar com a lista padrão do app.')
     carregar()
   }
 
@@ -130,6 +140,17 @@ export default function Plataforma() {
           <input type="number" min="0" max="90" className="curto" defaultValue={diasTeste} key={diasTeste} aria-label="Dias de teste grátis" onBlur={(e) => salvarDiasTeste(e.target.value)} />
           dias de teste grátis.</label>
         <p className="mut peq">Vale para quem se cadastrar daqui em diante. Para um cliente específico, ajuste a data "Teste até" na tabela acima.</p>
+      </section>
+
+      <section className="secao">
+        <h3>Modelo de matrizes para clientes novos</h3>
+        <label className="check">Cliente novo começa com as matrizes da conta
+          <select value={modelo} onChange={(e) => salvarModelo(e.target.value)} aria-label="Conta modelo">
+            <option value="">Nenhuma (lista padrão do app)</option>
+            {contas.map((c) => <option key={c.id} value={c.id}>{c.nome_fantasia || c.razao_social}</option>)}
+          </select>
+        </label>
+        <p className="mut peq">Copia, no momento do cadastro, os tipos de documento (validade, avisos e ordem), as funções e a matriz função × exigências dessa conta. Não copia colaboradores, obras, empresas nem documentos. Quem já é cliente não muda.</p>
       </section>
 
       <FormPlano plano={editandoPlano} existentes={planos} onFechar={() => setEditandoPlano(null)}
