@@ -2,12 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '../supabase'
 import { useAuth } from '../auth'
 import { useDados } from '../dados'
-import { Dialogo, DocumentosDoItem, Pill } from '../componentes'
+import { BarraStatus, Dialogo, DocumentosDoItem, Pill } from '../componentes'
 import { traduzErro } from '../lib'
 
 export default function Equipe() {
   const { perfil } = useAuth()
-  const { obrigacoes, obras, obraSel, recarregar } = useDados()
+  const { obrigacoes, obras, obraSel, recarregar, naObra } = useDados()
   const contratada = perfil.papel === 'terceirizada'
   const [colabs, setColabs] = useState([])
   const [funcoes, setFuncoes] = useState([])
@@ -50,6 +50,7 @@ export default function Equipe() {
     <>
       <h2>{contratada ? 'Meus colaboradores' : 'Equipe e terceiros'}</h2>
       <p className="sub">Ao cadastrar alguém numa função, o app gera os ASOs e treinamentos exigidos pela matriz.</p>
+      <BarraStatus alvo="colaborador" itens={obrigacoes.filter(naObra)} />
       <div className="tools">
         <button className="pri" onClick={() => setNovo(true)}>Novo colaborador</button>
         <label className="check"><input type="checkbox" checked={mostrarDesligados} onChange={(e) => setMostrarDesligados(e.target.checked)} /> Mostrar desligados</label>

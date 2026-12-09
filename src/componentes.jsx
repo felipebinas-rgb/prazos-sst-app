@@ -173,3 +173,34 @@ export function DocumentosDoItem({ alvo, item, onFechar }) {
     </>
   )
 }
+
+// Barra de status dos documentos de uma categoria (empresa, colaborador, obra, equipamento)
+const ORDEM_BARRA = ['venc', 'crit', 'aten', 'ok', 'pend']
+const TITULO_BARRA = { empresa: 'empresas', colaborador: 'equipe', obra: 'obras', equipamento: 'equipamentos' }
+export function BarraStatus({ alvo, itens }) {
+  const docs = itens.filter((i) => i.alvo === alvo)
+  const total = docs.length
+  const conta = Object.fromEntries(ORDEM_BARRA.map((k) => [k, docs.filter((i) => i.situacao === k).length]))
+  const pct = (n) => (total ? Math.round((n / total) * 100) : 0)
+  const resumo = `Documentos de ${TITULO_BARRA[alvo]}: ${total}. ` + ORDEM_BARRA.map((k) => `${SITUACAO[k]}: ${conta[k]}`).join(', ')
+  return (
+    <section className="barra-status card" aria-label={`Situação dos documentos de ${TITULO_BARRA[alvo]}`}>
+      <div className="barra-topo">
+        <b>Documentos de {TITULO_BARRA[alvo]}</b>
+        <span className="mut peq">{total === 0 ? 'nenhum exigido' : `${conta.ok} de ${total} vigentes (${pct(conta.ok)}%)`}</span>
+      </div>
+      {total > 0 && (
+        <div className="barra-trilho" role="img" aria-label={resumo}>
+          {ORDEM_BARRA.filter((k) => conta[k] > 0).map((k) => (
+            <span key={k} className={`barra-seg s-${k}`} style={{ flexGrow: conta[k] }} title={`${SITUACAO[k]}: ${conta[k]} (${pct(conta[k])}%)`} />
+          ))}
+        </div>
+      )}
+      <ul className="barra-legenda">
+        {ORDEM_BARRA.map((k) => (
+          <li key={k} className={conta[k] ? '' : 'zero'}><i className={`s-${k}`} aria-hidden="true" />{SITUACAO[k]} <b>{conta[k]}</b></li>
+        ))}
+      </ul>
+    </section>
+  )
+}

@@ -5,7 +5,7 @@ import { useAuth } from '../auth'
 import { useDados } from '../dados'
 import { dataBR, traduzErro } from '../lib'
 import ExcluirComVinculos from '../ExcluirComVinculos'
-import { Dialogo, DocumentosDoItem, Pill } from '../componentes'
+import { BarraStatus, Dialogo, DocumentosDoItem, Pill } from '../componentes'
 
 // secao: 'obras' | 'empresas' | 'equipamentos' (cada uma é uma aba do submenu Cadastros)
 export default function Cadastros({ secao }) {
@@ -94,6 +94,7 @@ export default function Cadastros({ secao }) {
         empresas: admin ? 'A sua empresa e as contratadas: documentos de cada uma e as obras em que as contratadas atuam.' : 'Clique na empresa (ou em Documentos) para registrar e renovar os documentos dela.',
         equipamentos: 'Equipamentos das obras e os documentos que cada um exige.',
       }[secao]}</p>
+      <BarraStatus alvo={{ obras: 'obra', empresas: 'empresa', equipamentos: 'equipamento' }[secao]} itens={obrigacoes} />
       {erro && <p className="erro" role="alert">{erro}</p>}
       {aviso && <p className="ok-msg" role="status">{aviso}</p>}
 

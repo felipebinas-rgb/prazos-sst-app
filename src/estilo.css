@@ -208,3 +208,17 @@ a.botao-link { display: inline-block; background: var(--yel); color: #111; font-
 .acts.esq { justify-content: flex-start }
 nav a.nav-plataforma { margin-left: auto; color: var(--yel) }
 tr.linha-propria td { background: color-mix(in srgb, var(--yel) 12%, transparent) }
+
+/* Barra de status por categoria (Gestão de documentos) */
+.barra-status { padding: 14px 16px; margin-bottom: 16px }
+.barra-topo { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin-bottom: 10px }
+.barra-trilho { display: flex; gap: 2px; height: 14px; border-radius: 4px; overflow: hidden; background: var(--panel) }
+.barra-seg { min-width: 4px; flex-basis: 0 }
+.s-venc { background: var(--red) }
+.s-crit { background: repeating-linear-gradient(135deg, var(--org) 0 3px, color-mix(in srgb, var(--org) 45%, var(--panel)) 3px 6px) } .s-aten { background: var(--amb) } .s-ok { background: var(--ok) }
+.s-pend { background: repeating-linear-gradient(45deg, var(--pend) 0 3px, color-mix(in srgb, var(--pend) 45%, var(--panel)) 3px 6px) }
+.barra-legenda { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 10px 0 0; padding: 0; font-size: 14px }
+.barra-legenda li { display: flex; align-items: center; gap: 6px }
+.barra-legenda li.zero { color: var(--mut) }
+.barra-legenda i { width: 10px; height: 10px; border-radius: 2px; display: inline-block }
+.barra-legenda b { font-variant-numeric: tabular-nums }
