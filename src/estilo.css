@@ -138,10 +138,11 @@ dialog::backdrop { background: #0009 }
 .efetivo .ponto { stroke: var(--panel); stroke-width: 2 }
 .legenda { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 8px; padding: 0; font-size: 14px; color: var(--mut) }
 .legenda li, .dica div { display: flex; align-items: center; gap: 6px }
-.legenda i, .dica i { width: 12px; height: 3px; border-radius: 2px; flex: none }
+.legenda i, .dica i { width: 10px; height: 10px; border-radius: 2px; flex: none }
 .dica { position: absolute; top: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px;
   padding: 6px 10px; font-size: 13px; pointer-events: none; box-shadow: 0 4px 14px #0002; min-width: 140px; white-space: nowrap }
 .dica span { margin-left: auto; padding-left: 12px; font-variant-numeric: tabular-nums; font-weight: 600 }
 .tabela-dados { margin-top: 8px; font-size: 14px } .tabela-dados summary { cursor: pointer; color: var(--mut) }
 .kpi.n .num { color: var(--ink) }
 .dica.dir { transform: translateX(12px) } .dica.esq { transform: translateX(calc(-100% - 12px)) }
+.efetivo .faixa { fill: var(--line); opacity: .45 } .efetivo .eixo-base { stroke: var(--mut); stroke-width: 1 }

@@ -56,26 +56,37 @@ export default function GraficoEfetivo({ meses, obras, obraSel = 'todas' }) {
 
   if (series.length === 0) return <p className="vazio">Nenhum colaborador ativo ligado a obras nos últimos 12 meses.</p>
 
-  const L = 640, A = 240, m = { e: 34, d: series.length <= 4 ? 138 : 16, t: 12, b: 28 }
+  const L = 640, A = 240, m = { e: 34, d: 8, t: 12, b: 28 }
   const larg = L - m.e - m.d, alt = A - m.t - m.b
   const maximo = Math.max(1, ...series.flatMap((s) => s.valores))
   const passo = Math.max(1, Math.ceil(maximo / 4))
   const topo = passo * Math.ceil(maximo / passo)
-  const x = (i) => m.e + (meses.length === 1 ? larg / 2 : (i * larg) / (meses.length - 1))
+  const banda = larg / meses.length                 // largura de cada mês
+  const grupo = banda * 0.72                         // espaço das barras dentro do mês
+  const gap = 2                                      // folga entre barras vizinhas
+  const barra = Math.max(2, (grupo - gap * (series.length - 1)) / series.length)
+  const xMes = (i) => m.e + i * banda + (banda - grupo) / 2
+  const xBarra = (i, k) => xMes(i) + k * (barra + gap)
+  const centro = (i) => m.e + i * banda + banda / 2
   const y = (v) => m.t + alt - (v / topo) * alt
+  const base = m.t + alt
   const marcas = []
   for (let v = 0; v <= topo; v += passo) marcas.push(v)
+  const raio = Math.min(4, barra / 2)
 
-  // Rótulos diretos no fim das linhas (até 4 séries), afastados para não colidir.
-  const fins = series.map((s) => ({ s, y: y(s.valores.at(-1)) })).sort((a, b) => a.y - b.y)
-  for (let i = 1; i < fins.length; i++) if (fins[i].y - fins[i - 1].y < 14) fins[i].y = fins[i - 1].y + 14
+  // Barra com topo arredondado e base reta, apoiada no eixo.
+  const caminho = (x0, v) => {
+    const h = base - y(v)
+    if (h <= 0) return ''
+    const r = Math.min(raio, h)
+    return `M${x0},${base}V${base - h + r}Q${x0},${base - h} ${x0 + r},${base - h}H${x0 + barra - r}Q${x0 + barra},${base - h} ${x0 + barra},${base - h + r}V${base}Z`
+  }
 
   function mover(ev) {
     const r = svgRef.current.getBoundingClientRect()
     const px = ((ev.clientX - r.left) / r.width) * L
-    let i = Math.round(((px - m.e) / larg) * (meses.length - 1))
-    i = Math.min(meses.length - 1, Math.max(0, i))
-    setFoco(i)
+    const i = Math.floor((px - m.e) / banda)
+    setFoco(i >= 0 && i < meses.length ? i : null)
   }
 
   return (
@@ -89,31 +100,24 @@ export default function GraficoEfetivo({ meses, obras, obraSel = 'todas' }) {
         <svg ref={svgRef} viewBox={`0 0 ${L} ${A}`} role="img"
           aria-label={`Colaboradores ativos por obra nos últimos ${meses.length} meses`}
           onPointerMove={mover} onPointerLeave={() => setFoco(null)}>
+          {foco !== null && <rect x={m.e + foco * banda} y={m.t} width={banda} height={alt} className="faixa" />}
           {marcas.map((v) => (
             <g key={v}>
               <line x1={m.e} x2={L - m.d} y1={y(v)} y2={y(v)} className="grade" />
               <text x={m.e - 8} y={y(v)} className="eixo" textAnchor="end" dominantBaseline="middle">{v}</text>
             </g>
           ))}
-          {meses.map((mm, i) => (i % 2 === (meses.length - 1) % 2) && (
-            <text key={mm.rotulo} x={x(i)} y={A - 8} className="eixo" textAnchor="middle">{mm.rotulo}</text>
+          {meses.map((mm, i) => (meses.length <= 6 || i % 2 === (meses.length - 1) % 2) && (
+            <text key={mm.rotulo} x={centro(i)} y={A - 8} className="eixo" textAnchor="middle">{mm.rotulo}</text>
           ))}
-          {foco !== null && <line x1={x(foco)} x2={x(foco)} y1={m.t} y2={m.t + alt} className="mira" />}
-          {series.map((s) => (
-            <g key={s.id}>
-              <polyline fill="none" stroke={s.cor} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round"
-                points={s.valores.map((v, i) => `${x(i)},${y(v)}`).join(' ')} />
-              {foco !== null && <circle cx={x(foco)} cy={y(s.valores[foco])} r="4.5" fill={s.cor} className="ponto" />}
-            </g>
-          ))}
-          {series.length <= 4 && fins.map(({ s, y: yy }) => (
-            <text key={s.id} x={L - m.d + 8} y={yy} className="rotulo" dominantBaseline="middle">
-              {s.nome.length > 13 ? s.nome.slice(0, 12) + '…' : s.nome} · {s.valores.at(-1)}
-            </text>
-          ))}
+          {meses.map((mm, i) => series.map((s, k) => {
+            const d = caminho(xBarra(i, k), s.valores[i])
+            return d && <path key={`${i}-${s.id}`} d={d} fill={s.cor} opacity={foco === null || foco === i ? 1 : 0.45} />
+          }))}
+          <line x1={m.e} x2={L - m.d} y1={base} y2={base} className="eixo-base" />
         </svg>
-        {foco !== null && (
-          <div className={`dica ${x(foco) > L / 2 ? 'esq' : 'dir'}`} style={{ left: `${(x(foco) / L) * 100}%` }}>
+      {foco !== null && (
+          <div className={`dica ${centro(foco) > L / 2 ? 'esq' : 'dir'}`} style={{ left: `${(centro(foco) / L) * 100}%` }}>
             <b>{meses[foco].rotulo}</b>
             {series.map((s) => (
               <div key={s.id}><i style={{ background: s.cor }} />{s.nome}<span>{s.valores[foco]}</span></div>
