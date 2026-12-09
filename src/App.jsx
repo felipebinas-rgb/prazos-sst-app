@@ -83,7 +83,7 @@ function Moldura2() {
         <span>Desenvolvido por</span>
         <picture>
           <source srcSet={`${import.meta.env.BASE_URL}logo-docupdate-escuro.png`} media="(prefers-color-scheme: dark)" />
-          <img src={`${import.meta.env.BASE_URL}logo-docupdate.png`} alt="DocUpdate" height="22" />
+          <img src={`${import.meta.env.BASE_URL}logo-docupdate.png`} alt="DocUpdate" height="36" />
         </picture>
       </footer>
     </>

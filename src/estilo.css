@@ -171,8 +171,8 @@ nav.subnav a { padding: 8px 14px; min-height: 40px; font-weight: 500; font-size:
 .cab-doc { vertical-align: bottom } .cab-doc-acoes { display: flex; gap: 4px; justify-content: center; margin-top: 6px }
 
 /* Rodapé de todas as páginas */
-.rodape { display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 13px; color: var(--mut); padding: 16px; border-top: 1px solid var(--line) }
-.rodape img { height: 22px; width: auto; display: block }
+.rodape { display: flex; justify-content: center; align-items: center; gap: 10px; font-size: 14px; color: var(--mut); padding: 16px; border-top: 1px solid var(--line) }
+.rodape img { height: 36px; width: auto; display: block }
 .acesso .rodape { color: #8f8c84; border-color: #33363a }
 
 /* Nome clicável (abre os documentos) e lista de documentos de um item */
