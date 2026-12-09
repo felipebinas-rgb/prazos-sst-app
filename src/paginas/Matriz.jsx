@@ -160,20 +160,6 @@ export default function Matriz({ secao = 'funcao' }) {
       </div>
       {modo === 'cartoes' ? (
         <div className="matriz-cartoes">
-          <section className="card">
-            <h3>Exigências <span className="mut peq normal">· a ordem vale para os cartões e para a aba Prazos e avisos</span></h3>
-            <ul className="lista-exig">
-              {tiposColab.map((t, n) => (
-                <li key={t.id}>
-                  <button className="sm" aria-label={`Subir ${t.nome}`} title="Subir" disabled={n === 0} onClick={() => moverColuna(t, -1)}>↑</button>
-                  <button className="sm" aria-label={`Descer ${t.nome}`} title="Descer" disabled={n === tiposColab.length - 1} onClick={() => moverColuna(t, 1)}>↓</button>
-                  <span className="lista-exig-nome"><b>{t.nome}</b> <span className="mut peq">{t.base_legal || '—'} · {t.meses} {t.meses === 1 ? 'mês' : 'meses'} · {funcoes.filter((f) => marcado(f.id, t.id)).length} de {funcoes.length} funções</span></span>
-                  <button className="sm icone" aria-label={`Editar ${t.nome}`} title="Editar" onClick={() => setEditandoDoc(t)}><IconPencil size={17} stroke={1.75} aria-hidden="true" /></button>
-                  <button className="sm perigo icone" aria-label={`Excluir ${t.nome}`} title="Excluir" onClick={() => excluirDoc(t, 'todas as funções')}><IconTrash size={17} stroke={1.75} aria-hidden="true" /></button>
-                </li>
-              ))}
-            </ul>
-          </section>
           <div className="cartoes-funcao">
             {funcoes.map((f) => {
               const n = tiposColab.filter((t) => marcado(f.id, t.id)).length
@@ -199,6 +185,20 @@ export default function Matriz({ secao = 'funcao' }) {
               )
             })}
           </div>
+          <section className="card">
+            <h3>Exigências <span className="mut peq normal">· a ordem vale para os cartões e para a aba Prazos e avisos</span></h3>
+            <ul className="lista-exig">
+              {tiposColab.map((t, n) => (
+                <li key={t.id}>
+                  <button className="sm" aria-label={`Subir ${t.nome}`} title="Subir" disabled={n === 0} onClick={() => moverColuna(t, -1)}>↑</button>
+                  <button className="sm" aria-label={`Descer ${t.nome}`} title="Descer" disabled={n === tiposColab.length - 1} onClick={() => moverColuna(t, 1)}>↓</button>
+                  <span className="lista-exig-nome"><b>{t.nome}</b> <span className="mut peq">{t.base_legal || '—'} · {t.meses} {t.meses === 1 ? 'mês' : 'meses'} · {funcoes.filter((f) => marcado(f.id, t.id)).length} de {funcoes.length} funções</span></span>
+                  <button className="sm icone" aria-label={`Editar ${t.nome}`} title="Editar" onClick={() => setEditandoDoc(t)}><IconPencil size={17} stroke={1.75} aria-hidden="true" /></button>
+                  <button className="sm perigo icone" aria-label={`Excluir ${t.nome}`} title="Excluir" onClick={() => excluirDoc(t, 'todas as funções')}><IconTrash size={17} stroke={1.75} aria-hidden="true" /></button>
+                </li>
+              ))}
+            </ul>
+          </section>
         </div>
       ) : (
       <div className="scroll">
