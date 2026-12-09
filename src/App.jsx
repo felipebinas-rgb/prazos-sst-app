@@ -12,6 +12,7 @@ import Matriz from './paginas/Matriz'
 import Usuarios from './paginas/Usuarios'
 import Conta from './paginas/Conta'
 import Plataforma from './paginas/Plataforma'
+import Avisos from './Avisos'
 
 const MENU = [
   { to: '/', rotulo: 'Painel', papeis: ['admin', 'tecnico', 'terceirizada'], end: true },
@@ -81,6 +82,7 @@ function Moldura2() {
                 {obras.map((o) => <option key={o.id} value={o.id}>{o.nome}</option>)}
               </select>
             </label>
+            <Avisos />
             <div className="quem">
               <b>{perfil.nome || perfil.email}</b>
               <small>{PAPEL[perfil.papel]}{perfil.empresas?.nome ? ` · ${perfil.empresas.nome}` : ''}</small>

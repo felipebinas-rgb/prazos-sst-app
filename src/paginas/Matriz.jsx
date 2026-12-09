@@ -96,6 +96,13 @@ export default function Matriz() {
     </th>
   )
 
+  async function salvarAviso(t, campo, valor) {
+    const v = valor === '' ? null : parseInt(valor, 10)
+    if (v !== null && (!v || v < 1 || v > 365)) return setErro('Aviso: use de 1 a 365 dias antes do vencimento (ou deixe vazio).')
+    if (v === (t[campo] ?? null)) return
+    await executar(supabase.from('tipos_documento').update({ [campo]: v }).eq('id', t.id))
+  }
+
   async function salvarMeses(t, valor) {
     const m = parseInt(valor, 10)
     if (!m || m < 1 || m > 120 || m === t.meses) return
@@ -164,7 +171,7 @@ export default function Matriz() {
       )}
 
       <h2 className="espaco">Periodicidade de cada documento</h2>
-      <p className="sub">Padrões editáveis. Onde a NR não fixa prazo (NR-11, NR-12 e outras), vale o que a empresa definir no PGR. Valide com o SESMT e o médico coordenador.</p>
+      <p className="sub">Avisos: quantos dias antes do vencimento todos os usuários recebem e-mail e veem o alerta no sininho (até 3 por documento; deixe vazio para não usar). Padrões editáveis. Onde a NR não fixa prazo (NR-11, NR-12 e outras), vale o que a empresa definir no PGR. Valide com o SESMT e o médico coordenador.</p>
       {GRUPOS.map(([alvo, titulo]) => {
         // Mesma ordem das colunas da matriz; os desativados vão para o fim
         const lista = tipos.filter((t) => t.alvo === alvo).sort((x, y) => (y.ativo - x.ativo) || x.nome.localeCompare(y.nome))
@@ -173,7 +180,7 @@ export default function Matriz() {
           <section key={alvo} className="grupo-periodicidade">
             <h3>{titulo}</h3>
             <table className="stack">
-              <thead><tr><th>Documento</th><th>Base</th><th>Validade (meses)</th><th></th></tr></thead>
+              <thead><tr><th>Documento</th><th>Base</th><th>Validade (meses)</th><th>Avisos (dias antes)</th><th></th></tr></thead>
               <tbody>
                 {lista.map((t) => (
                   <tr key={t.id} className={t.ativo ? '' : 'desligado'}>
@@ -182,6 +189,15 @@ export default function Matriz() {
                     <td data-l="Validade (meses)">
                       <input type="number" min="1" max="120" className="curto" defaultValue={t.meses} key={t.meses}
                         aria-label={`Validade em meses de ${t.nome}`} onBlur={(e) => salvarMeses(t, e.target.value)} />
+                    </td>
+                    <td data-l="Avisos (dias antes)">
+                      <div className="avisos-campos">
+                        {['aviso1', 'aviso2', 'aviso3'].map((k, n) => (
+                          <input key={k + (t[k] ?? '')} type="number" min="1" max="365" className="mini" placeholder="—" defaultValue={t[k] ?? ''}
+                            aria-label={`${n + 1}º aviso de ${t.nome}, em dias antes do vencimento`} title={`${n + 1}º aviso`}
+                            onBlur={(e) => salvarAviso(t, k, e.target.value)} />
+                        ))}
+                      </div>
                     </td>
                     <td data-l="">
                       <div className="acoes">
@@ -218,6 +234,7 @@ export default function Matriz() {
         onSalvar={async (d) => {
           const ok = await executar(supabase.from('tipos_documento').update({
             nome: d.nome.trim(), base_legal: d.base_legal.trim() || null, meses: Number(d.meses),
+            aviso1: d.aviso1 === '' ? null : Number(d.aviso1), aviso2: d.aviso2 === '' ? null : Number(d.aviso2), aviso3: d.aviso3 === '' ? null : Number(d.aviso3),
           }).eq('id', editandoDoc.id))
           if (ok) setEditandoDoc(null)
         }} />
@@ -241,15 +258,20 @@ function NovoDocumento({ rotulo, exemplo, onAdicionar }) {
 
 // Popup para editar nome, base legal e validade de uma exigência / documento
 function EditarDocumento({ tipo, onFechar, onSalvar }) {
-  const [d, setD] = useState({ nome: '', base_legal: '', meses: 12 })
+  const [d, setD] = useState({ nome: '', base_legal: '', meses: 12, aviso1: '', aviso2: '', aviso3: '' })
   const [salvando, setSalvando] = useState(false)
-  useEffect(() => { if (tipo) setD({ nome: tipo.nome, base_legal: tipo.base_legal ?? '', meses: tipo.meses }) }, [tipo])
+  useEffect(() => { if (tipo) setD({ nome: tipo.nome, base_legal: tipo.base_legal ?? '', meses: tipo.meses, aviso1: tipo.aviso1 ?? '', aviso2: tipo.aviso2 ?? '', aviso3: tipo.aviso3 ?? '' }) }, [tipo])
   return (
     <Dialogo aberto={Boolean(tipo)} onFechar={onFechar} titulo={tipo?.alvo === 'obra' ? 'Editar documento de obra' : 'Editar exigência'}>
       <form className="form" onSubmit={async (e) => { e.preventDefault(); setSalvando(true); await onSalvar(d); setSalvando(false) }}>
         <label>Nome<input type="text" required value={d.nome} onChange={(e) => setD({ ...d, nome: e.target.value })} /></label>
         <label>Base legal<input type="text" placeholder="Ex.: NR-18" value={d.base_legal} onChange={(e) => setD({ ...d, base_legal: e.target.value })} /></label>
         <label>Validade (meses)<input type="number" min="1" max="120" required value={d.meses} onChange={(e) => setD({ ...d, meses: e.target.value })} /></label>
+        <fieldset className="avisos-editar"><legend>Avisos antes do vencimento (dias)</legend>
+          {['aviso1', 'aviso2', 'aviso3'].map((k, n) => (
+            <label key={k}>{n + 1}º aviso<input type="number" min="1" max="365" placeholder="sem aviso" value={d[k]} onChange={(e) => setD({ ...d, [k]: e.target.value })} /></label>
+          ))}
+        </fieldset>
         <p className="mut peq">Mudar a validade vale para os próximos registros. Os vencimentos já lançados não mudam.</p>
         <div className="acts">
           <button type="button" onClick={onFechar}>Cancelar</button>
