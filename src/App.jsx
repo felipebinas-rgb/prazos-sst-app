@@ -1,0 +1,112 @@
+import { BrowserRouter, Navigate, NavLink, Outlet, Route, Routes } from 'react-router-dom'
+import { AuthProvider, useAuth } from './auth'
+import { DadosProvider, useDados } from './dados'
+import { configurado } from './supabase'
+import { PAPEL } from './lib'
+import { Entrar, EsqueciSenha, DefinirSenha, AcessoPendente, Moldura } from './paginas/Acesso'
+import Painel from './paginas/Painel'
+import Documentos from './paginas/Documentos'
+import Equipe from './paginas/Equipe'
+import Cadastros from './paginas/Cadastros'
+import Matriz from './paginas/Matriz'
+import Usuarios from './paginas/Usuarios'
+
+const MENU = [
+  { to: '/', rotulo: 'Painel', papeis: ['admin', 'tecnico', 'terceirizada'], end: true },
+  { to: '/documentos', rotulo: 'Documentos', papeis: ['admin', 'tecnico', 'terceirizada'] },
+  { to: '/equipe', rotulo: 'Equipe', papeis: ['admin', 'tecnico', 'terceirizada'] },
+  { to: '/cadastros', rotulo: 'Cadastros', papeis: ['admin', 'tecnico'] },
+  { to: '/matriz', rotulo: 'Matriz e prazos', papeis: ['admin'] },
+  { to: '/usuarios', rotulo: 'Usuários', papeis: ['admin'] },
+]
+
+// Barreira: exige login + perfil ativo (+ papel, quando informado)
+function Protegida({ papeis }) {
+  const { sessao, perfil } = useAuth()
+  if (sessao === undefined || (sessao && !perfil)) return <Moldura titulo="Carregando…" />
+  if (!sessao) return <Navigate to="/entrar" replace />
+  if (!perfil.ativo || !perfil.papel) return <AcessoPendente />
+  if (papeis && !papeis.includes(perfil.papel)) return <Navigate to="/" replace />
+  return <Outlet />
+}
+
+function Moldura2() {
+  const { perfil, sair } = useAuth()
+  const { obras, obraSel, setObraSel, erro } = useDados()
+  return (
+    <>
+      <header>
+        <div className="zebra" />
+        <div className="top">
+          <p className="marca grande">Prazos <span>SST</span> · Obras</p>
+          <div className="top-dir">
+            <label>
+              Obra
+              <select value={obraSel} onChange={(e) => setObraSel(e.target.value)}>
+                <option value="todas">Todas as obras</option>
+                {obras.map((o) => <option key={o.id} value={o.id}>{o.nome}</option>)}
+              </select>
+            </label>
+            <div className="quem">
+              <b>{perfil.nome || perfil.email}</b>
+              <small>{PAPEL[perfil.papel]}{perfil.empresas?.nome ? ` · ${perfil.empresas.nome}` : ''}</small>
+            </div>
+            <button className="sm escuro" onClick={sair}>Sair</button>
+          </div>
+        </div>
+        <nav>
+          {MENU.filter((m) => m.papeis.includes(perfil.papel)).map((m) => (
+            <NavLink key={m.to} to={m.to} end={m.end}>{m.rotulo}</NavLink>
+          ))}
+        </nav>
+      </header>
+      <main>
+        {erro && <p className="erro" role="alert">Falha ao carregar dados: {erro}</p>}
+        <Outlet />
+      </main>
+    </>
+  )
+}
+
+function AreaLogada() {
+  return (
+    <DadosProvider>
+      <Moldura2 />
+    </DadosProvider>
+  )
+}
+
+export default function App() {
+  if (!configurado)
+    return (
+      <Moldura titulo="Falta configurar o Supabase">
+        <p>Crie o arquivo <code>.env</code> a partir de <code>.env.example</code> com a URL e a chave anon do seu projeto e reinicie o app.</p>
+      </Moldura>
+    )
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/entrar" element={<Entrar />} />
+          <Route path="/esqueci-senha" element={<EsqueciSenha />} />
+          <Route path="/definir-senha" element={<DefinirSenha />} />
+          <Route element={<Protegida />}>
+            <Route element={<AreaLogada />}>
+              <Route path="/" element={<Painel />} />
+              <Route path="/documentos" element={<Documentos />} />
+              <Route path="/equipe" element={<Equipe />} />
+              <Route element={<Protegida papeis={['admin', 'tecnico']} />}>
+                <Route path="/cadastros" element={<Cadastros />} />
+              </Route>
+              <Route element={<Protegida papeis={['admin']} />}>
+                <Route path="/matriz" element={<Matriz />} />
+                <Route path="/usuarios" element={<Usuarios />} />
+              </Route>
+            </Route>
+          </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
+  )
+}

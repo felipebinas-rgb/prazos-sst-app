@@ -1,0 +1,118 @@
+import { useCallback, useEffect, useState } from 'react'
+import { supabase } from '../supabase'
+import { useDados } from '../dados'
+import { ALVO, traduzErro } from '../lib'
+
+const slug = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30)
+
+export default function Matriz() {
+  const { recarregar } = useDados()
+  const [funcoes, setFuncoes] = useState([])
+  const [tipos, setTipos] = useState([])
+  const [matriz, setMatriz] = useState([])
+  const [erro, setErro] = useState('')
+  const [novaFuncao, setNovaFuncao] = useState('')
+  const [novoTipo, setNovoTipo] = useState({ nome: '', base_legal: '', alvo: 'colaborador', meses: 12 })
+
+  const carregar = useCallback(async () => {
+    const [f, t, m] = await Promise.all([
+      supabase.from('funcoes').select('*').order('nome'),
+      supabase.from('tipos_documento').select('*').order('alvo').order('nome'),
+      supabase.from('matriz').select('*'),
+    ])
+    const falha = f.error || t.error || m.error
+    if (falha) setErro(traduzErro(falha))
+    setFuncoes(f.data ?? []); setTipos(t.data ?? []); setMatriz(m.data ?? [])
+  }, [])
+  useEffect(() => { carregar() }, [carregar])
+
+  async function executar(promessa) {
+    setErro('')
+    const { error } = await promessa
+    if (error) setErro(traduzErro(error))
+    await carregar()
+    recarregar()
+    return !error
+  }
+
+  const tiposColab = tipos.filter((t) => t.alvo === 'colaborador' && t.ativo)
+  const marcado = (f, t) => matriz.some((m) => m.funcao_id === f && m.tipo_id === t)
+  const alternar = (f, t) =>
+    executar(marcado(f, t)
+      ? supabase.from('matriz').delete().eq('funcao_id', f).eq('tipo_id', t)
+      : supabase.from('matriz').insert({ funcao_id: f, tipo_id: t }))
+
+  async function salvarMeses(t, valor) {
+    const m = parseInt(valor, 10)
+    if (!m || m < 1 || m > 120 || m === t.meses) return
+    await executar(supabase.from('tipos_documento').update({ meses: m }).eq('id', t.id))
+  }
+
+  return (
+    <>
+      <h2>Matriz função × exigências</h2>
+      <p className="sub">Marque o que cada função precisa. As obrigações dos colaboradores são recalculadas na hora.</p>
+      {erro && <p className="erro" role="alert">{erro}</p>}
+      <form className="tools" onSubmit={async (e) => { e.preventDefault(); if (await executar(supabase.from('funcoes').insert({ nome: novaFuncao.trim() }))) setNovaFuncao('') }}>
+        <input type="text" required placeholder="Nova função (ex.: Pintor)" aria-label="Nova função" value={novaFuncao} onChange={(e) => setNovaFuncao(e.target.value)} />
+        <button className="pri">Adicionar função</button>
+      </form>
+      <div className="scroll">
+        <table>
+          <thead>
+            <tr><th>Função</th>{tiposColab.map((t) => <th key={t.id} className="c">{t.base_legal}<br /><span className="normal">{t.nome}</span></th>)}</tr>
+          </thead>
+          <tbody>
+            {funcoes.map((f) => (
+              <tr key={f.id}>
+                <td><b>{f.nome}</b></td>
+                {tiposColab.map((t) => (
+                  <td key={t.id} className="c">
+                    <input type="checkbox" aria-label={`${f.nome}: ${t.nome}`} checked={marcado(f.id, t.id)} onChange={() => alternar(f.id, t.id)} />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <h2 className="espaco">Periodicidade de cada documento</h2>
+      <p className="sub">Padrões editáveis. Onde a NR não fixa prazo (NR-11, NR-12 e outras), vale o que a empresa definir no PGR. Valide com o SESMT e o médico coordenador.</p>
+      <table className="stack">
+        <thead><tr><th>Documento</th><th>Base</th><th>Aplica-se a</th><th>Validade (meses)</th><th></th></tr></thead>
+        <tbody>
+          {tipos.map((t) => (
+            <tr key={t.id} className={t.ativo ? '' : 'desligado'}>
+              <td data-l="Documento"><b>{t.nome}</b></td>
+              <td data-l="Base">{t.base_legal}</td>
+              <td data-l="Aplica-se a">{ALVO[t.alvo]}</td>
+              <td data-l="Validade (meses)">
+                <input type="number" min="1" max="120" className="curto" defaultValue={t.meses} key={t.meses}
+                  aria-label={`Validade em meses de ${t.nome}`} onBlur={(e) => salvarMeses(t, e.target.value)} />
+              </td>
+              <td data-l=""><button className="sm" onClick={() => executar(supabase.from('tipos_documento').update({ ativo: !t.ativo }).eq('id', t.id))}>{t.ativo ? 'Desativar' : 'Ativar'}</button></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <h3 className="espaco">Novo tipo de documento</h3>
+      <form className="tools" onSubmit={async (e) => {
+        e.preventDefault()
+        const id = slug(novoTipo.nome)
+        if (!id) return
+        if (await executar(supabase.from('tipos_documento').insert({ ...novoTipo, id, meses: Number(novoTipo.meses) })))
+          setNovoTipo({ nome: '', base_legal: '', alvo: 'colaborador', meses: 12 })
+      }}>
+        <input type="text" required placeholder="Nome (ex.: NR-18 Andaimes)" aria-label="Nome do documento" value={novoTipo.nome} onChange={(e) => setNovoTipo({ ...novoTipo, nome: e.target.value })} />
+        <input type="text" placeholder="Base legal (ex.: NR-18)" aria-label="Base legal" value={novoTipo.base_legal} onChange={(e) => setNovoTipo({ ...novoTipo, base_legal: e.target.value })} />
+        <select aria-label="Aplica-se a" value={novoTipo.alvo} onChange={(e) => setNovoTipo({ ...novoTipo, alvo: e.target.value })}>
+          {Object.entries(ALVO).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </select>
+        <input type="number" min="1" max="120" className="curto" aria-label="Validade em meses" value={novoTipo.meses} onChange={(e) => setNovoTipo({ ...novoTipo, meses: e.target.value })} />
+        <button className="pri">Adicionar</button>
+      </form>
+    </>
+  )
+}

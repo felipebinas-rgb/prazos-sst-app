@@ -1,0 +1,126 @@
+import { useEffect, useRef, useState } from 'react'
+import { supabase } from './supabase'
+import { useAuth } from './auth'
+import { SITUACAO, hojeISO, somarMeses, mesesTxt, traduzErro } from './lib'
+
+export const Pill = ({ s, children }) => <span className={`pill ${s}`}>{children ?? SITUACAO[s]}</span>
+
+export function Dialogo({ aberto, onFechar, titulo, children }) {
+  const ref = useRef(null)
+  useEffect(() => {
+    const d = ref.current
+    if (!d) return
+    if (aberto && !d.open) d.showModal()
+    if (!aberto && d.open) d.close()
+  }, [aberto])
+  return (
+    <dialog ref={ref} onClose={onFechar} onCancel={onFechar}>
+      {aberto && (
+        <div className="dlg">
+          <h3>{titulo}</h3>
+          {children}
+        </div>
+      )}
+    </dialog>
+  )
+}
+
+// Registrar / renovar um documento, com anexo opcional
+export function RegistroDialogo({ item, onFechar, onSalvo }) {
+  const { perfil } = useAuth()
+  const hoje = hojeISO()
+  const [emissao, setEmissao] = useState(hoje)
+  const [vencimento, setVencimento] = useState(item ? somarMeses(hoje, item.meses) : hoje)
+  const [responsavel, setResponsavel] = useState(perfil?.nome ?? '')
+  const [observacao, setObservacao] = useState('')
+  const [arquivo, setArquivo] = useState(null)
+  const [erro, setErro] = useState('')
+  const [salvando, setSalvando] = useState(false)
+
+  useEffect(() => {
+    if (!item) return
+    setEmissao(hoje)
+    setVencimento(somarMeses(hoje, item.meses))
+    setObservacao('')
+    setArquivo(null)
+    setErro('')
+  }, [item, hoje])
+
+  if (!item) return null
+
+  async function salvar(e) {
+    e.preventDefault()
+    setErro('')
+    if (vencimento < emissao) return setErro('O vencimento não pode ser antes da emissão.')
+    if (arquivo && arquivo.size > 10 * 1024 * 1024) return setErro('O anexo pode ter no máximo 10 MB.')
+    setSalvando(true)
+    let anexo_path = null
+    if (arquivo) {
+      const pasta = item.empresa_id ?? perfil.empresa_id ?? 'interno'
+      const ext = (arquivo.name.split('.').pop() || 'pdf').toLowerCase().replace(/[^a-z0-9]/g, '')
+      anexo_path = `${pasta}/${crypto.randomUUID()}.${ext}`
+      const up = await supabase.storage.from('anexos').upload(anexo_path, arquivo, { contentType: arquivo.type || undefined })
+      if (up.error) {
+        setSalvando(false)
+        return setErro('Falha ao enviar o anexo: ' + traduzErro(up.error))
+      }
+    }
+    const { error } = await supabase.from('registros').insert({
+      tipo_id: item.tipo_id,
+      alvo: item.alvo,
+      ref_id: item.ref_id,
+      emissao,
+      vencimento,
+      responsavel: responsavel || null,
+      observacao: observacao || null,
+      anexo_path,
+    })
+    setSalvando(false)
+    if (error) return setErro(traduzErro(error))
+    onSalvo?.()
+    onFechar()
+  }
+
+  return (
+    <Dialogo aberto={Boolean(item)} onFechar={onFechar} titulo={item.situacao === 'pend' ? 'Registrar documento' : 'Renovar documento'}>
+      <form onSubmit={salvar} className="form">
+        <div>
+          <b>{item.tipo_nome}</b> <span className="mut">· {item.base_legal}</span>
+          <br />
+          {item.ref_nome}
+        </div>
+        <label>
+          Data de emissão / realização
+          <input type="date" required value={emissao} max={hoje}
+            onChange={(e) => { setEmissao(e.target.value); if (e.target.value) setVencimento(somarMeses(e.target.value, item.meses)) }} />
+        </label>
+        <label>
+          Vencimento (padrão: {mesesTxt(item.meses)})
+          <input type="date" required value={vencimento} onChange={(e) => setVencimento(e.target.value)} />
+        </label>
+        <label>Responsável<input type="text" value={responsavel} onChange={(e) => setResponsavel(e.target.value)} /></label>
+        <label>Anexo (certificado, ASO, laudo · PDF ou foto, até 10 MB)
+          <input type="file" accept=".pdf,image/*" onChange={(e) => setArquivo(e.target.files?.[0] ?? null)} />
+        </label>
+        <label>Observação<input type="text" value={observacao} onChange={(e) => setObservacao(e.target.value)} /></label>
+        {erro && <p className="erro" role="alert">{erro}</p>}
+        <div className="acts">
+          <button type="button" onClick={onFechar}>Cancelar</button>
+          <button className="pri" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar'}</button>
+        </div>
+      </form>
+    </Dialogo>
+  )
+}
+
+export async function abrirAnexo(caminho) {
+  // Abre a aba antes do await para o celular não bloquear como pop-up
+  const aba = window.open('about:blank', '_blank')
+  const { data, error } = await supabase.storage.from('anexos').createSignedUrl(caminho, 300)
+  if (error) {
+    aba?.close()
+    return window.alert('Não foi possível abrir o anexo: ' + traduzErro(error))
+  }
+  if (aba) aba.location.href = data.signedUrl
+  else window.location.href = data.signedUrl
+}

@@ -1,0 +1,43 @@
+import { createContext, useContext, useEffect, useState, useCallback } from 'react'
+import { supabase } from './supabase'
+
+const AuthCtx = createContext(null)
+
+export function AuthProvider({ children }) {
+  const [sessao, setSessao] = useState(undefined) // undefined = ainda carregando
+  const [perfil, setPerfil] = useState(null)
+  const [carregandoPerfil, setCarregandoPerfil] = useState(false)
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setSessao(data.session ?? null))
+    const { data } = supabase.auth.onAuthStateChange((_evento, s) => setSessao(s ?? null))
+    return () => data.subscription.unsubscribe()
+  }, [])
+
+  const carregarPerfil = useCallback(async (id) => {
+    setCarregandoPerfil(true)
+    const { data } = await supabase
+      .from('profiles')
+      .select('id, email, nome, papel, empresa_id, ativo, empresas(nome)')
+      .eq('id', id)
+      .maybeSingle()
+    setPerfil(data ?? { id, ativo: false })
+    setCarregandoPerfil(false)
+  }, [])
+
+  const uid = sessao?.user?.id
+  useEffect(() => {
+    if (uid) carregarPerfil(uid)
+    else setPerfil(null)
+  }, [uid, carregarPerfil])
+
+  const sair = () => supabase.auth.signOut()
+
+  return (
+    <AuthCtx.Provider value={{ sessao, perfil, carregandoPerfil, sair, recarregarPerfil: () => uid && carregarPerfil(uid) }}>
+      {children}
+    </AuthCtx.Provider>
+  )
+}
+
+export const useAuth = () => useContext(AuthCtx)

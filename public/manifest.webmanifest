@@ -1,0 +1,10 @@
+{
+  "name": "Prazos SST · Obras",
+  "short_name": "Prazos SST",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#efede8",
+  "theme_color": "#1d1f21",
+  "lang": "pt-BR",
+  "icons": [{ "src": "/icone.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

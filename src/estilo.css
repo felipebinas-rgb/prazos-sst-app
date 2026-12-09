@@ -1,0 +1,125 @@
+/* Prazos SST · Obras — quadro de avisos do canteiro:
+   concreto claro, asfalto, amarelo de segurança; Barlow Condensed + Barlow */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#efede8, #161719);
+  --panel: light-dark(#fff, #212326);
+  --ink: light-dark(#1b1c1e, #ecebe7);
+  --mut: light-dark(#66645e, #a6a49e);
+  --line: light-dark(#dcd9d1, #35373b);
+  --asf: #1d1f21;
+  --yel: #f5c400;
+  --red: light-dark(#c42619, #ff6e60);
+  --org: light-dark(#a95300, #ffa24a);
+  --amb: light-dark(#7a6400, #f5d75a);
+  --ok: light-dark(#2d6a4f, #74d39c);
+  --pend: light-dark(#4f5390, #a9adf0);
+}
+* { box-sizing: border-box; min-width: 0 }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 Barlow, system-ui, sans-serif; overflow-x: clip }
+h1, h2, .num, .big, .marca { font-family: "Barlow Condensed", Barlow, sans-serif; font-weight: 700; line-height: 1.05 }
+a { color: inherit }
+code { background: var(--line); padding: 1px 5px; border-radius: 4px }
+
+/* Cabeçalho */
+header { background: var(--asf); color: #f4f2ec }
+.zebra { height: 10px; background: repeating-linear-gradient(-45deg, var(--yel) 0 14px, #111 14px 28px) }
+.top { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; padding: 14px max(4vw, 16px) 8px; max-width: 1280px; margin: auto }
+.marca { margin: 0; font-size: 22px } .marca span { color: var(--yel) } .marca.grande { font-size: clamp(26px, 4vw, 36px) }
+.top-dir { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center }
+.top-dir label { font-size: 14px; color: #c9c6bd; display: flex; gap: 8px; align-items: center }
+.top-dir select { background: #2b2e31; color: #fff; border-color: #45484c }
+.quem { display: grid; line-height: 1.2 } .quem small { color: #c9c6bd }
+nav { display: flex; gap: 4px; overflow-x: auto; padding: 0 max(4vw, 16px); max-width: 1280px; margin: auto }
+nav a { flex: none; color: #d9d6cd; text-decoration: none; padding: 12px 16px; font-weight: 600; border-bottom: 4px solid transparent; min-height: 44px }
+nav a.active { color: #fff; border-color: var(--yel) }
+
+main { max-width: 1280px; margin: auto; padding: 24px max(4vw, 16px) 48px }
+h2 { font-size: 30px; margin: 0 0 4px } h3 { margin: 0 0 12px; font-size: 18px }
+.sub { color: var(--mut); margin: 0 0 18px }
+.mut { color: var(--mut) } .peq { font-size: 13px } .normal { font-weight: 400 }
+.espaco { margin-top: 32px } .secao { margin-bottom: 36px }
+
+/* Controles */
+select, input, button { font: inherit; font-size: 16px }
+select, input[type=text], input[type=email], input[type=password], input[type=date], input[type=number], input[type=search], input[type=file] {
+  min-height: 44px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); width: 100%
+}
+.tools select, .tools input, .top-dir select, td select { width: auto }
+input.curto { width: 96px }
+button { min-height: 44px; padding: 8px 16px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; font-weight: 600 }
+button:disabled { opacity: .6; cursor: progress }
+button.pri { background: var(--yel); border-color: var(--yel); color: #111 }
+button.sm { min-height: 36px; padding: 4px 12px; font-size: 14px }
+button.escuro { background: transparent; color: #fff; border-color: #55585c }
+:focus-visible { outline: 3px solid var(--yel); outline-offset: 2px }
+input[type=checkbox] { width: 20px; height: 20px; accent-color: #d9ad00 }
+.check { display: flex; gap: 8px; align-items: center; min-height: 44px }
+.erro { color: var(--red); font-weight: 600; margin: 0 0 12px }
+.ok-msg { color: var(--ok); font-weight: 600; margin: 0 0 12px }
+
+/* Tela de acesso */
+.acesso { min-height: 100vh; background: var(--asf); color: #f4f2ec }
+.acesso-caixa { max-width: 420px; margin: 0 auto; padding: 48px 20px }
+.acesso-caixa h1 { font-size: 40px; margin: 18px 0 20px }
+.acesso-caixa .mut { color: #b9b6ad }
+.acesso .form label { color: #c9c6bd }
+.acesso input { background: #2b2e31; color: #fff; border-color: #45484c }
+.acesso button:not(.pri) { background: transparent; color: #fff; border-color: #55585c }
+.acesso .erro { color: #ff8a7e }
+.form { display: grid; gap: 14px }
+.form label { display: grid; gap: 4px; font-size: 14px; color: var(--mut) }
+
+/* Painel */
+.kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 22px }
+.kpi { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px }
+.kpi .num { font-size: clamp(34px, 4.5vw, 50px) } .kpi small { display: block; color: var(--mut); font-size: 14px }
+.kpi.r .num { color: var(--red) } .kpi.o .num { color: var(--org) } .kpi.p .num { color: var(--pend) } .kpi.g .num { color: var(--ok) }
+.grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 20px }
+.coluna { display: grid; gap: 20px; align-content: start }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 18px }
+.row { display: grid; grid-template-columns: 86px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line) }
+.row.duas { grid-template-columns: minmax(0, 1fr) auto }
+.card h3 + .row { border-top: 0 }
+.big { font-size: 30px; white-space: nowrap } .big small { display: block; font: 500 13px Barlow, sans-serif; color: var(--mut) }
+.row b { display: block } .row span { color: var(--mut); font-size: 14px }
+.dir { float: right }
+.bar { height: 12px; background: var(--line); border-radius: 99px; overflow: hidden; margin: 6px 0 14px } .bar i { display: block; height: 100%; background: var(--ok) }
+.vazio { padding: 24px; text-align: center; color: var(--mut) }
+
+.pill { display: inline-block; white-space: nowrap; font-size: 13px; font-weight: 600; padding: 3px 9px; border-radius: 99px; border: 1px solid currentColor; margin: 2px 6px 2px 0 }
+.venc { color: var(--red) } .crit { color: var(--org) } .aten { color: var(--amb) } .ok { color: var(--ok) } .pend { color: var(--pend) }
+
+/* Tabelas */
+.tools { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; align-items: center }
+.tools input[type=search], .tools input[type=text] { flex: 1 1 220px }
+table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: 8px }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: middle }
+th { font-size: 14px; color: var(--mut); font-weight: 600 }
+td.c, th.c { text-align: center }
+tr.desligado td { opacity: .55 }
+.scroll { overflow-x: auto }
+.acoes { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end }
+
+/* Diálogo */
+dialog { border: 0; border-radius: 10px; padding: 0; width: min(520px, 94vw); background: var(--panel); color: var(--ink) }
+dialog::backdrop { background: #0009 }
+.dlg { padding: 20px }
+.dlg h3 { margin: 0 0 12px; font: 700 26px "Barlow Condensed", sans-serif }
+.acts { display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px }
+
+@media (max-width: 900px) {
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) } .kpis .kpi:last-child { grid-column: span 2 }
+  .grid { grid-template-columns: minmax(0, 1fr) }
+}
+@media (max-width: 600px) {
+  table { font-size: 13px }
+  .stack thead { display: none }
+  .stack tr { display: grid; padding-block: 10px; border-bottom: 1px solid var(--line) }
+  .stack td { display: flow-root; border: 0; padding: 3px 12px; padding-inline-start: calc(8em + 12px); text-align: start }
+  .stack td::before { content: attr(data-l); float: inline-start; width: 7.5em; margin-inline-start: -8em; color: var(--mut) }
+  .stack td:empty { display: none }
+  .acoes { justify-content: flex-start }
+  .row { grid-template-columns: 70px minmax(0, 1fr) } .row button { grid-column: 2; justify-self: start }
+  .row.duas button { grid-column: auto }
+}
