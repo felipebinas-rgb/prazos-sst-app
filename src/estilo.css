@@ -378,3 +378,10 @@ button.icone { display: inline-flex; align-items: center; justify-content: cente
   .rel-resumo { grid-template-columns: repeat(6, 1fr); break-inside: avoid }
   * { print-color-adjust: exact; -webkit-print-color-adjust: exact }
 }
+
+/* Histórico de alterações */
+.tools input[type=date] { width: auto }
+.hist-tab td { vertical-align: top; font-size: 15px }
+.hist-tab td:first-child { white-space: nowrap }
+.mudancas { margin: 0; padding-left: 18px } .mudancas li { margin: 1px 0 }
+.acao-incluiu { color: var(--ok); font-weight: 600 } .acao-alterou { color: var(--azul); font-weight: 600 } .acao-excluiu { color: var(--red); font-weight: 600 }

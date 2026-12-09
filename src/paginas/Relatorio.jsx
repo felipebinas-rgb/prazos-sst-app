@@ -4,7 +4,7 @@ import { supabase } from '../supabase'
 import { useAuth } from '../auth'
 import { useDados, buscarTudo } from '../dados'
 import { Pill } from '../componentes'
-import { ALVO, SITUACAO, dataBR, hojeISO, mesesTxt, urlLogo } from '../lib'
+import { ALVO, SITUACAO, baixarCSV, dataBR, hojeISO, mesesTxt, urlLogo } from '../lib'
 
 // Relatório para fiscalização e auditoria: resumo + detalhe por empresa.
 // "Gerar PDF" usa a impressão do navegador (estilos @media print em estilo.css);
@@ -132,18 +132,13 @@ export default function Relatorio() {
         i.situacao === 'na' || i.dias == null ? '' : i.dias, SITUACAO[i.situacao],
         i.situacao === 'na' ? extra.motivo.get(i.tipo_id + i.ref_id) ?? '' : '']
     }))
-    const cel = (v) => { const s = String(v ?? ''); return /[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s }
-    const csv = '﻿' + [cab, ...linhas].map((l) => l.map(cel).join(';')).join('\r\n')
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
-    const a = Object.assign(document.createElement('a'), { href: url, download: `relatorio-sst-${hojeISO()}.csv` })
-    document.body.append(a); a.click(); a.remove()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    baixarCSV(`relatorio-sst-${hojeISO()}.csv`, [cab, ...linhas])
   }
 
   return (
     <>
       <div className="nao-imprimir">
-        <h2>Relatórios</h2>
+        <h2>Relatório para fiscalização</h2>
         <p className="sub">Relatório para fiscalização e auditoria: situação de cada documento exigido, com resumo de conformidade.</p>
         <div className="tools">
           <select aria-label="Obra" value={obra} onChange={(e) => setObra(e.target.value)}>

@@ -13,9 +13,10 @@ import Usuarios from './paginas/Usuarios'
 import Conta from './paginas/Conta'
 import Plataforma from './paginas/Plataforma'
 import Relatorio from './paginas/Relatorio'
+import Historico from './paginas/Historico'
 import Avisos from './Avisos'
 import { useTema } from './tema'
-import { IconLayoutDashboard, IconFiles, IconFolders, IconTable, IconUsers, IconBuilding, IconIdBadge2, IconBuildingSkyscraper, IconCrane, IconWorld, IconBriefcase, IconCalendarTime, IconReportAnalytics } from '@tabler/icons-react'
+import { IconLayoutDashboard, IconFiles, IconFolders, IconTable, IconUsers, IconBuilding, IconIdBadge2, IconBuildingSkyscraper, IconCrane, IconWorld, IconBriefcase, IconCalendarTime, IconReportAnalytics, IconHistory, IconClipboardList } from '@tabler/icons-react'
 
 const MENU = [
   { to: '/', icone: IconLayoutDashboard, rotulo: 'Painel', papeis: ['admin', 'tecnico', 'operador', 'terceirizada'], end: true },
@@ -34,6 +35,12 @@ const SUBMENU_MATRIZ = [
   { to: '/matriz/funcao', icone: IconBriefcase, rotulo: 'Função' },
   { to: '/matriz/obra', icone: IconBuildingSkyscraper, rotulo: 'Documentos de obra' },
   { to: '/matriz/prazos', icone: IconCalendarTime, rotulo: 'Prazos e avisos' },
+]
+
+// Abas do submenu Relatórios (histórico: só administrador e técnico)
+const SUBMENU_RELATORIOS = [
+  { to: '/relatorios', icone: IconClipboardList, rotulo: 'Fiscalização e auditoria', end: true },
+  { to: '/relatorios/historico', icone: IconHistory, rotulo: 'Histórico de alterações' },
 ]
 
 // Abas do submenu Cadastros
@@ -144,6 +151,11 @@ function Moldura2() {
             {SUBMENU_MATRIZ.map((m) => <NavLink key={m.to} to={m.to}><m.icone size={17} stroke={1.75} aria-hidden="true" />{m.rotulo}</NavLink>)}
           </nav>
         )}
+        {pathname.startsWith('/relatorios') && ['admin', 'tecnico'].includes(perfil.papel) && (
+          <nav className="subnav" aria-label="Relatórios">
+            {SUBMENU_RELATORIOS.map((m) => <NavLink key={m.to} to={m.to} end={m.end}><m.icone size={17} stroke={1.75} aria-hidden="true" />{m.rotulo}</NavLink>)}
+          </nav>
+        )}
         {emCadastros && abas.length > 1 && (
           <nav className="subnav" aria-label={perfil.papel === 'admin' ? 'Cadastros' : 'Gestão de documentos'}>
             {abas.map((m) => <NavLink key={m.to} to={m.to}><m.icone size={17} stroke={1.75} aria-hidden="true" />{m.rotulo}</NavLink>)}
@@ -211,6 +223,7 @@ export default function App() {
                 <Route path="/cadastros/empresas" element={<Cadastros secao="empresas" />} />
               </Route>
               <Route element={<Protegida papeis={['admin', 'tecnico']} />}>
+                <Route path="/relatorios/historico" element={<Historico />} />
                 <Route path="/matriz" element={<Navigate to="/matriz/funcao" replace />} />
                 <Route path="/matriz/funcao" element={<Matriz secao="funcao" />} />
                 <Route path="/matriz/obra" element={<Matriz secao="obra" />} />

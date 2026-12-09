@@ -108,3 +108,13 @@ export function diasRestantes(dataISO) {
 // Endereço público do logo da conta (bucket 'logos')
 export const urlLogo = (caminho) =>
   caminho ? `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/logos/${caminho}` : null
+
+// Planilha CSV que abre direto no Excel (BOM + ponto e vírgula)
+export function baixarCSV(nomeArquivo, linhas) {
+  const cel = (v) => { const s = String(v ?? ''); return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s }
+  const csv = '﻿' + linhas.map((l) => l.map(cel).join(';')).join('\r\n')
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+  const a = Object.assign(document.createElement('a'), { href: url, download: nomeArquivo })
+  document.body.append(a); a.click(); a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
