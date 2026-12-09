@@ -18,6 +18,7 @@ export default function Equipe() {
   const [tipos, setTipos] = useState([])
   const [mostrarDesligados, setMostrarDesligados] = useState(false)
   const [novo, setNovo] = useState(false)
+  const [editando, setEditando] = useState(null)
   const [erro, setErro] = useState('')
 
   const carregar = useCallback(async () => {
@@ -79,6 +80,7 @@ export default function Equipe() {
                   <td data-l="">
                     <div className="acoes">
                       <button className="sm" onClick={() => navegar(`/documentos?alvo=colaborador&q=${encodeURIComponent(c.nome)}`)}>Documentos</button>
+                      <button className="sm" onClick={() => setEditando(c)}>Editar</button>
                       <button className="sm" onClick={() => alternarAtivo(c)}>{c.ativo ? 'Desligar' : 'Reativar'}</button>
                     </div>
                   </td>
@@ -89,9 +91,10 @@ export default function Equipe() {
         </table>
       )}
 
-      <NovoColaborador
-        aberto={novo}
-        onFechar={() => setNovo(false)}
+      <FormColaborador
+        aberto={novo || Boolean(editando)}
+        colaborador={editando}
+        onFechar={() => { setNovo(false); setEditando(null) }}
         onSalvo={async () => { await carregar(); recarregar() }}
         funcoes={funcoes}
         empresas={contratada ? empresas.filter((e) => e.id === perfil.empresa_id) : empresas}
@@ -104,45 +107,81 @@ export default function Equipe() {
   )
 }
 
-function NovoColaborador({ aberto, onFechar, onSalvo, funcoes, empresas, obras, obraSel, matriz, tipos }) {
+// Cadastro (colaborador = null) ou edição de um colaborador existente.
+function FormColaborador({ aberto, colaborador, onFechar, onSalvo, funcoes, empresas, obras, obraSel, matriz, tipos }) {
+  const editar = Boolean(colaborador)
   const [form, setForm] = useState({ nome: '', cpf: '', funcao_id: '', empresa_id: '', obra_id: '' })
   const [erro, setErro] = useState('')
   const [salvando, setSalvando] = useState(false)
 
   useEffect(() => {
-    if (aberto) {
+    if (!aberto) return
+    setErro('')
+    if (colaborador) {
+      setForm({
+        nome: colaborador.nome ?? '', cpf: colaborador.cpf ?? '', funcao_id: colaborador.funcao_id ?? '',
+        empresa_id: colaborador.empresa_id ?? '', obra_id: colaborador.obra_id ?? '',
+      })
+    } else {
       setForm({ nome: '', cpf: '', funcao_id: funcoes[0]?.id ?? '', empresa_id: empresas[0]?.id ?? '', obra_id: obraSel !== 'todas' ? obraSel : obras[0]?.id ?? '' })
-      setErro('')
     }
-  }, [aberto]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [aberto, colaborador]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const campo = (k) => ({ value: form[k], onChange: (e) => setForm({ ...form, [k]: e.target.value }) })
-  const geraveis = matriz.filter((m) => m.funcao_id === form.funcao_id).map((m) => tipos.find((t) => t.id === m.tipo_id)?.nome).filter(Boolean)
+  const exigidos = (funcaoId) => matriz.filter((m) => m.funcao_id === funcaoId).map((m) => m.tipo_id)
+  const nomeTipo = (id) => tipos.find((t) => t.id === id)?.nome
+  const novos = exigidos(form.funcao_id)
+
+  let resumo
+  if (editar && form.funcao_id !== colaborador.funcao_id) {
+    const antigos = exigidos(colaborador.funcao_id)
+    const entram = novos.filter((t) => !antigos.includes(t)).map(nomeTipo).filter(Boolean)
+    const saem = antigos.filter((t) => !novos.includes(t)).map(nomeTipo).filter(Boolean)
+    const partes = []
+    if (entram.length) partes.push(`Passa a exigir: ${entram.join(', ')}.`)
+    if (saem.length) partes.push(`Deixa de exigir: ${saem.join(', ')} (os registros já feitos continuam no histórico).`)
+    resumo = partes.length ? partes.join(' ') : 'A nova função exige os mesmos documentos.'
+  } else if (!editar) {
+    const g = novos.map(nomeTipo).filter(Boolean)
+    resumo = g.length ? `Vai gerar: ${g.join(', ')}.` : 'Esta função não tem exigências na matriz.'
+  }
+
+  // A obra atual aparece mesmo se estiver encerrada, para não sumir do select.
+  const opcoesObra = editar && colaborador.obra_id && !obras.some((o) => o.id === colaborador.obra_id)
+    ? [...obras, { id: colaborador.obra_id, nome: '(obra encerrada)' }]
+    : obras
 
   async function salvar(e) {
     e.preventDefault()
+    setErro('')
     setSalvando(true)
-    const { error } = await supabase.from('colaboradores').insert({
+    const dados = {
       nome: form.nome.trim(), cpf: form.cpf.trim() || null, funcao_id: form.funcao_id, empresa_id: form.empresa_id, obra_id: form.obra_id || null,
-    })
+    }
+    const { error } = editar
+      ? await supabase.from('colaboradores').update(dados).eq('id', colaborador.id)
+      : await supabase.from('colaboradores').insert(dados)
     setSalvando(false)
     if (error) return setErro(traduzErro(error))
     onSalvo(); onFechar()
   }
 
   return (
-    <Dialogo aberto={aberto} onFechar={onFechar} titulo="Novo colaborador">
+    <Dialogo aberto={aberto} onFechar={onFechar} titulo={editar ? 'Editar colaborador' : 'Novo colaborador'}>
       <form onSubmit={salvar} className="form">
         <label>Nome completo<input type="text" required {...campo('nome')} /></label>
         <label>CPF (opcional)<input type="text" inputMode="numeric" {...campo('cpf')} /></label>
         <label>Função<select required {...campo('funcao_id')}>{funcoes.map((f) => <option key={f.id} value={f.id}>{f.nome}</option>)}</select></label>
         <label>Empresa<select required {...campo('empresa_id')}>{empresas.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}</select></label>
-        <label>Obra<select {...campo('obra_id')}>{obras.map((o) => <option key={o.id} value={o.id}>{o.nome}</option>)}</select></label>
-        <p className="mut">{geraveis.length ? `Vai gerar: ${geraveis.join(', ')}.` : 'Esta função não tem exigências na matriz.'}</p>
+        <label>Obra<select {...campo('obra_id')}>
+          {editar && <option value="">Sem obra</option>}
+          {opcoesObra.map((o) => <option key={o.id} value={o.id}>{o.nome}</option>)}
+        </select></label>
+        {resumo && <p className="mut">{resumo}</p>}
         {erro && <p className="erro" role="alert">{erro}</p>}
         <div className="acts">
           <button type="button" onClick={onFechar}>Cancelar</button>
-          <button className="pri" disabled={salvando}>{salvando ? 'Salvando…' : 'Cadastrar'}</button>
+          <button className="pri" disabled={salvando}>{salvando ? 'Salvando…' : editar ? 'Salvar' : 'Cadastrar'}</button>
         </div>
       </form>
     </Dialogo>
