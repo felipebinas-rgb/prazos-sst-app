@@ -51,6 +51,8 @@ button { min-height: 44px; padding: 8px 16px; border-radius: 6px; border: 1px so
 button:disabled { opacity: .6; cursor: progress }
 button.pri { background: var(--yel); border-color: var(--yel); color: #111 }
 button.sm { min-height: 36px; padding: 4px 12px; font-size: 14px }
+button.perigo { color: var(--red); border-color: currentColor; background: transparent }
+.nome-acao { display: flex; gap: 10px; align-items: center; justify-content: space-between }
 button.escuro { background: transparent; color: #fff; border-color: #55585c }
 :focus-visible { outline: 3px solid var(--yel); outline-offset: 2px }
 input[type=checkbox] { width: 20px; height: 20px; accent-color: #d9ad00 }

@@ -35,6 +35,17 @@ export default function Matriz() {
     return !error
   }
 
+
+  // Exclui só se nada depender do item; senão explica o que fazer
+  async function excluir(pergunta, consulta, dica) {
+    if (!window.confirm(`${pergunta}\n\nIsso não pode ser desfeito.`)) return
+    setErro('')
+    const { error } = await consulta()
+    if (error) setErro(error.code === '23503' ? `Não foi possível excluir: ${dica}` : traduzErro(error))
+    await carregar()
+    recarregar()
+  }
+
   const tiposColab = tipos.filter((t) => t.alvo === 'colaborador' && t.ativo)
   const marcado = (f, t) => matriz.some((m) => m.funcao_id === f && m.tipo_id === t)
   const alternar = (f, t) =>
@@ -65,7 +76,13 @@ export default function Matriz() {
           <tbody>
             {funcoes.map((f) => (
               <tr key={f.id}>
-                <td><b>{f.nome}</b></td>
+                <td>
+                  <div className="nome-acao">
+                    <b>{f.nome}</b>
+                    <button className="sm perigo" aria-label={`Excluir a função ${f.nome}`} onClick={() => excluir(`Excluir a função "${f.nome}"?`, () => supabase.from('funcoes').delete().eq('id', f.id),
+                      'ainda há colaboradores cadastrados nesta função, inclusive desligados.')}>Excluir</button>
+                  </div>
+                </td>
                 {tiposColab.map((t) => (
                   <td key={t.id} className="c">
                     <input type="checkbox" aria-label={`${f.nome}: ${t.nome}`} checked={marcado(f.id, t.id)} onChange={() => alternar(f.id, t.id)} />
@@ -91,7 +108,13 @@ export default function Matriz() {
                 <input type="number" min="1" max="120" className="curto" defaultValue={t.meses} key={t.meses}
                   aria-label={`Validade em meses de ${t.nome}`} onBlur={(e) => salvarMeses(t, e.target.value)} />
               </td>
-              <td data-l=""><button className="sm" onClick={() => executar(supabase.from('tipos_documento').update({ ativo: !t.ativo }).eq('id', t.id))}>{t.ativo ? 'Desativar' : 'Ativar'}</button></td>
+              <td data-l="">
+                <div className="acoes">
+                  <button className="sm" onClick={() => executar(supabase.from('tipos_documento').update({ ativo: !t.ativo }).eq('id', t.id))}>{t.ativo ? 'Desativar' : 'Ativar'}</button>
+                  <button className="sm perigo" onClick={() => excluir(`Excluir o tipo de documento "${t.nome}"?`, () => supabase.from('tipos_documento').delete().eq('id', t.id),
+                    'já existem documentos registrados deste tipo. Use "Desativar" para tirá-lo das exigências e manter o histórico.')}>Excluir</button>
+                </div>
+              </td>
             </tr>
           ))}
         </tbody>

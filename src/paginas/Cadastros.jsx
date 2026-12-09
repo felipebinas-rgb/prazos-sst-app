@@ -41,6 +41,17 @@ export default function Cadastros() {
     return !error
   }
 
+
+  // Exclui só se nada depender do item; senão explica o que fazer
+  async function excluir(pergunta, consulta, dica) {
+    if (!window.confirm(`${pergunta}\n\nIsso não pode ser desfeito.`)) return
+    setErro('')
+    const { error } = await consulta()
+    if (error) setErro(error.code === '23503' ? `Não foi possível excluir: ${dica}` : traduzErro(error))
+    await carregar()
+    recarregarDados()
+  }
+
   const temVinculo = (e, o) => vinculos.some((v) => v.empresa_id === e && v.obra_id === o)
   const alternarVinculo = (e, o) =>
     executar(temVinculo(e, o)
@@ -69,7 +80,13 @@ export default function Cadastros() {
                 <tr key={o.id} className={o.ativa ? '' : 'desligado'}>
                   <td data-l="Obra"><b>{o.nome}</b></td>
                   <td data-l="Situação">{o.ativa ? 'Em andamento' : 'Encerrada'}</td>
-                  <td data-l=""><button className="sm" onClick={() => executar(supabase.from('obras').update({ ativa: !o.ativa }).eq('id', o.id))}>{o.ativa ? 'Encerrar' : 'Reabrir'}</button></td>
+                  <td data-l="">
+                    <div className="acoes">
+                      <button className="sm" onClick={() => executar(supabase.from('obras').update({ ativa: !o.ativa }).eq('id', o.id))}>{o.ativa ? 'Encerrar' : 'Reabrir'}</button>
+                      <button className="sm perigo" onClick={() => excluir(`Excluir a obra "${o.nome}"?`, () => supabase.from('obras').delete().eq('id', o.id),
+                        'ainda há colaboradores ou equipamentos ligados a esta obra. Use "Encerrar" para tirá-la das listas sem perder o histórico.')}>Excluir</button>
+                    </div>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -94,7 +111,15 @@ export default function Cadastros() {
                         <input type="checkbox" aria-label={`${e.nome} atua em ${o.nome}`} checked={e.propria || temVinculo(e.id, o.id)} disabled={e.propria} onChange={() => alternarVinculo(e.id, o.id)} />
                       </td>
                     ))}
-                    <td>{!e.propria && <button className="sm" onClick={() => executar(supabase.from('empresas').update({ ativa: !e.ativa }).eq('id', e.id))}>{e.ativa ? 'Inativar' : 'Reativar'}</button>}</td>
+                    <td>
+                      {!e.propria && (
+                        <div className="acoes">
+                          <button className="sm" onClick={() => executar(supabase.from('empresas').update({ ativa: !e.ativa }).eq('id', e.id))}>{e.ativa ? 'Inativar' : 'Reativar'}</button>
+                          <button className="sm perigo" onClick={() => excluir(`Excluir a empresa "${e.nome}"?`, () => supabase.from('empresas').delete().eq('id', e.id),
+                            'ainda há colaboradores, usuários ou documentos registrados desta empresa. Use "Inativar" para manter o histórico.')}>Excluir</button>
+                        </div>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
