@@ -85,7 +85,7 @@ export default function App() {
     )
   return (
     <AuthProvider>
-      <BrowserRouter>
+      <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
         <Routes>
           <Route path="/entrar" element={<Entrar />} />
           <Route path="/esqueci-senha" element={<EsqueciSenha />} />
