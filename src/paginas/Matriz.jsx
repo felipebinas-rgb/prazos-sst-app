@@ -76,7 +76,7 @@ export default function Matriz({ secao = 'funcao' }) {
 
   // Move uma exigência uma posição para a esquerda (-1) ou direita (+1) e renumera a lista
   async function moverColuna(t, passo) {
-    const lista = tipos.filter((x) => x.alvo === 'colaborador').sort((a, b) => (b.ativo - a.ativo) || porOrdem(a, b))
+    const lista = tipos.filter((x) => x.alvo === t.alvo).sort((a, b) => (b.ativo - a.ativo) || porOrdem(a, b))
     const i = lista.findIndex((x) => x.id === t.id), j = i + passo
     if (i < 0 || j < 0 || j >= lista.length) return
     ;[lista[i], lista[j]] = [lista[j], lista[i]]
@@ -93,13 +93,7 @@ export default function Matriz({ secao = 'funcao' }) {
       ? supabase.from('matriz').delete().eq('funcao_id', f).eq('tipo_id', t)
       : supabase.from('matriz').insert({ funcao_id: f, tipo_id: t }))
 
-  const tiposObra = tipos.filter((t) => t.alvo === 'obra' && t.ativo).sort(porNome)
-  const obraMarcada = (o, t) => obraTipos.some((x) => x.obra_id === o && x.tipo_id === t)
-  const alternarObra = (o, t) =>
-    executar(obraMarcada(o, t)
-      ? supabase.from('obra_tipos').delete().eq('obra_id', o).eq('tipo_id', t)
-      : supabase.from('obra_tipos').insert({ obra_id: o, tipo_id: t }))
-  const obrasOrdenadas = [...obras].sort((a, b) => (b.ativa - a.ativa) || a.nome.localeCompare(b.nome))
+  const tiposObra = tipos.filter((t) => t.alvo === 'obra' && t.ativo).sort(porOrdem)
 
   // Exigência / documento: criar, editar e excluir (mesmo padrão nas duas matrizes)
   async function adicionarDoc(alvo, dados) {
@@ -228,29 +222,23 @@ export default function Matriz({ secao = 'funcao' }) {
       </>}
 
       {secao === 'obra' && <>
-      <h2>Matriz obra × documentos</h2>
-      <p className="sub">Documentos que cada obra precisa ter (PCMSO, PGR e outros). Uma obra nova já entra com todos marcados; desmarque o que não se aplica. Um documento novo entra marcado em todas as obras. A <b>sua empresa</b> segue sempre esta mesma lista completa, tenha obra ou não (Cadastros › Empresas › Documentos).</p>
+      <h2>Documentos de obra</h2>
+      <p className="sub">Lista de documentos que <b>toda obra</b> precisa ter (PGR, PCMSO e outros). A <b>sua empresa</b> segue esta mesma lista, tenha obra ou não. Se um documento não se aplica a uma obra específica, marque <b>N/A</b> na janela de documentos daquela obra (Cadastros › Obras).</p>
       <NovoDocumento rotulo="Adicionar documento" exemplo="Novo documento (ex.: Alvará de execução)" onAdicionar={(d) => adicionarDoc('obra', d)} />
-            {tiposObra.length === 0 ? <p className="vazio card">Nenhum tipo de documento de obra ativo.</p> : obras.length === 0 ? <p className="vazio card">Nenhuma obra cadastrada. Os documentos de obra continuam valendo para a sua empresa.</p> : (
-        <div className="scroll">
-          <table className="matriz-tab">
-            <thead>
-              <tr><th>Obra</th>{tiposObra.map((t) => cabecalho(t, 'todas as obras'))}</tr>
-            </thead>
-            <tbody>
-              {obrasOrdenadas.map((o) => (
-                <tr key={o.id} className={o.ativa ? '' : 'desligado'}>
-                  <td><b>{o.nome}</b>{!o.ativa && <span className="mut peq"> · encerrada</span>}</td>
-                  {tiposObra.map((t) => (
-                    <td key={t.id} className="c">
-                      <input type="checkbox" aria-label={`${o.nome}: ${t.nome}`} checked={obraMarcada(o.id, t.id)} onChange={() => alternarObra(o.id, t.id)} />
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      {tiposObra.length === 0 ? <p className="vazio card">Nenhum documento de obra ativo.</p> : (
+        <section className="card">
+          <ul className="lista-exig">
+            {tiposObra.map((t, n) => (
+              <li key={t.id}>
+                <button className="sm" aria-label={`Subir ${t.nome}`} title="Subir" disabled={n === 0} onClick={() => moverColuna(t, -1)}>↑</button>
+                <button className="sm" aria-label={`Descer ${t.nome}`} title="Descer" disabled={n === tiposObra.length - 1} onClick={() => moverColuna(t, 1)}>↓</button>
+                <span className="lista-exig-nome"><b>{t.nome}</b> <span className="mut peq">{t.base_legal || '—'} · a cada {t.meses} {t.meses === 1 ? 'mês' : 'meses'}</span></span>
+                <button className="sm icone" aria-label={`Editar ${t.nome}`} title="Editar" onClick={() => setEditandoDoc(t)}><IconPencil size={17} stroke={1.75} aria-hidden="true" /></button>
+                <button className="sm perigo icone" aria-label={`Excluir ${t.nome}`} title="Excluir" onClick={() => excluirDoc(t, 'todas as obras e da sua empresa')}><IconTrash size={17} stroke={1.75} aria-hidden="true" /></button>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       </>}
@@ -260,7 +248,7 @@ export default function Matriz({ secao = 'funcao' }) {
       <p className="sub">Avisos: quantos dias antes do vencimento todos os usuários recebem e-mail e veem o alerta no sininho (até 3 por documento; deixe vazio para não usar). Padrões editáveis. Onde a NR não fixa prazo (NR-11, NR-12 e outras), vale o que a empresa definir no PGR. Valide com o SESMT e o médico coordenador.</p>
       {GRUPOS.map(([alvo, titulo]) => {
         // Mesma ordem das colunas da matriz; os desativados vão para o fim
-        const lista = tipos.filter((t) => t.alvo === alvo).sort((x, y) => (y.ativo - x.ativo) || (alvo === 'colaborador' ? porOrdem(x, y) : x.nome.localeCompare(y.nome)))
+        const lista = tipos.filter((t) => t.alvo === alvo).sort((x, y) => (y.ativo - x.ativo) || (['colaborador', 'obra'].includes(alvo) ? porOrdem(x, y) : x.nome.localeCompare(y.nome)))
         if (!lista.length) return null
         return (
           <section key={alvo} className="grupo-periodicidade">

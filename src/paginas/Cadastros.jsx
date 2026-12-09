@@ -127,7 +127,6 @@ export default function Cadastros({ secao }) {
                     <div className="acoes">
                       <button className="sm" onClick={() => setDocsItem({ alvo: 'obra', item: o })}>Documentos</button>
                       {admin && <>
-                        <button className="sm" onClick={() => setDocsObra(o)}>Exigências</button>
                         <button className="sm" onClick={() => executar(supabase.from('obras').update({ ativa: !o.ativa }).eq('id', o.id))}>{o.ativa ? 'Encerrar' : 'Reabrir'}</button>
                         <button className="sm perigo" onClick={() => { setErro(''); setAviso(''); setExcluindo({ tipo: 'obra', item: o }) }}>Excluir</button>
                       </>}
@@ -329,7 +328,7 @@ export function DocumentosObra({ obra, obrigacoes, onFechar, onMudou }) {
       {obra && (
         <div className="form">
           <p className="mut peq">Marque os documentos que esta obra precisa ter. A periodicidade de cada um é definida em Matrizes e prazos.</p>
-          {tipos.length === 0 && <p className="vazio">Nenhum tipo de documento de obra ativo. Crie em Matrizes e prazos › Obra.</p>}
+          {tipos.length === 0 && <p className="vazio">Nenhum tipo de documento de obra ativo. Crie em Matrizes e prazos › Documentos de obra.</p>}
           <div className="docs-obra">
             {tipos.map((t) => {
               const exigido = marcados.includes(t.id)

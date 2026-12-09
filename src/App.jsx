@@ -29,7 +29,7 @@ const MENU = [
 // Abas do submenu Matrizes e prazos
 const SUBMENU_MATRIZ = [
   { to: '/matriz/funcao', icone: IconBriefcase, rotulo: 'Função' },
-  { to: '/matriz/obra', icone: IconBuildingSkyscraper, rotulo: 'Obra' },
+  { to: '/matriz/obra', icone: IconBuildingSkyscraper, rotulo: 'Documentos de obra' },
   { to: '/matriz/prazos', icone: IconCalendarTime, rotulo: 'Prazos e avisos' },
 ]
 
