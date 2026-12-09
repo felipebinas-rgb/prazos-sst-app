@@ -25,9 +25,9 @@ const MENU = [
 
 // Abas do submenu Cadastros
 const SUBMENU_CADASTROS = [
+  { to: '/cadastros/empresas', rotulo: 'Empresas', papeis: ['admin', 'tecnico'] },
   { to: '/cadastros/equipe', rotulo: 'Equipe', papeis: ['admin', 'tecnico', 'terceirizada'] },
   { to: '/cadastros/obras', rotulo: 'Obras', papeis: ['admin', 'tecnico'] },
-  { to: '/cadastros/empresas', rotulo: 'Empresas', papeis: ['admin', 'tecnico'] },
   { to: '/cadastros/equipamentos', rotulo: 'Equipamentos', papeis: ['admin', 'tecnico'] },
 ]
 
@@ -46,6 +46,13 @@ function Protegida({ papeis }) {
   }
   if (papeis && !papeis.includes(perfil.papel)) return <Navigate to="/" replace />
   return <Outlet />
+}
+
+// Menu Cadastros / Gestão de documentos abre na primeira aba do perfil
+function PrimeiraAba() {
+  const { perfil } = useAuth()
+  const aba = SUBMENU_CADASTROS.find((m) => m.papeis.includes(perfil?.papel))
+  return <Navigate to={aba?.to ?? '/cadastros/equipe'} replace />
 }
 
 // Área da DocUpdate: só o dono da plataforma
@@ -149,7 +156,7 @@ export default function App() {
             <Route element={<AreaLogada />}>
               <Route path="/" element={<Painel />} />
               <Route path="/documentos" element={<Documentos />} />
-              <Route path="/cadastros" element={<Navigate to="/cadastros/equipe" replace />} />
+              <Route path="/cadastros" element={<PrimeiraAba />} />
               <Route path="/cadastros/equipe" element={<Equipe />} />
               <Route path="/equipe" element={<Navigate to="/cadastros/equipe" replace />} />
               <Route element={<Protegida papeis={['admin', 'tecnico']} />}>
