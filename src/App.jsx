@@ -16,7 +16,9 @@ import Plataforma from './paginas/Plataforma'
 const MENU = [
   { to: '/', rotulo: 'Painel', papeis: ['admin', 'tecnico', 'terceirizada'], end: true },
   { to: '/documentos', rotulo: 'Documentos', papeis: ['admin', 'terceirizada'] }, // técnico vê os documentos por Cadastros › Equipe / Equipamentos
-  { to: '/cadastros', rotulo: 'Cadastros', papeis: ['admin', 'tecnico', 'terceirizada'] },
+  { to: '/cadastros', rotulo: 'Cadastros', papeis: ['admin'] },
+  // Técnico e contratada usam as mesmas telas só para cuidar dos documentos
+  { to: '/cadastros', rotulo: 'Gestão de documentos', papeis: ['tecnico', 'terceirizada'] },
   { to: '/matriz', rotulo: 'Matriz e prazos', papeis: ['admin'] },
   { to: '/usuarios', rotulo: 'Usuários', papeis: ['admin'] },
 ]
@@ -90,7 +92,7 @@ function Moldura2() {
           {perfil.dono && <NavLink to="/plataforma" className="nav-plataforma">Plataforma</NavLink>}
         </nav>
         {emCadastros && abas.length > 1 && (
-          <nav className="subnav" aria-label="Cadastros">
+          <nav className="subnav" aria-label={perfil.papel === 'admin' ? 'Cadastros' : 'Gestão de documentos'}>
             {abas.map((m) => <NavLink key={m.to} to={m.to}>{m.rotulo}</NavLink>)}
           </nav>
         )}

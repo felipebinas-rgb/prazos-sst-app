@@ -129,17 +129,19 @@ export default function Cadastros({ secao }) {
           <table className="stack">
             <thead><tr><th>Empresa</th><th>CNPJ</th><th>Situação</th><th></th></tr></thead>
             <tbody>
-              {empresas.filter((e) => !e.propria).map((e) => (
-                <tr key={e.id} className={e.ativa ? '' : 'desligado'}>
-                  <td data-l="Empresa"><button type="button" className="link-nome" title="Ver os documentos" onClick={() => setDocsItem({ alvo: 'empresa', item: e })}>{e.nome}</button></td>
+              {[...empresas].sort((a, b) => Number(b.propria) - Number(a.propria)).map((e) => (
+                <tr key={e.id} className={e.propria ? 'linha-propria' : e.ativa ? '' : 'desligado'}>
+                  <td data-l="Empresa">{e.propria
+                    ? <><b>{e.nome}</b><span className="mut peq"> · própria</span></>
+                    : <button type="button" className="link-nome" title="Ver os documentos" onClick={() => setDocsItem({ alvo: 'empresa', item: e })}>{e.nome}</button>}</td>
                   <td data-l="CNPJ">{e.cnpj || '—'}</td>
-                  <td data-l="Situação">{e.ativa ? 'Ativa' : 'Inativa'}</td>
-                  <td data-l=""><button className="sm" onClick={() => setDocsItem({ alvo: 'empresa', item: e })}>Documentos</button></td>
+                  <td data-l="Situação">{e.propria || e.ativa ? 'Ativa' : 'Inativa'}</td>
+                  <td data-l="">{!e.propria && <button className="sm" onClick={() => setDocsItem({ alvo: 'empresa', item: e })}>Documentos</button>}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-          {!empresas.some((e) => !e.propria) && <p className="vazio card">Nenhuma empresa contratada cadastrada.</p>}
+          {!empresas.some((e) => !e.propria) && <p className="vazio card">Nenhuma empresa terceirizada cadastrada.</p>}
         </section>
       )}
 
@@ -152,8 +154,8 @@ export default function Cadastros({ secao }) {
             <table>
               <thead><tr><th>Empresa</th>{obras.filter((o) => o.ativa).map((o) => <th key={o.id} className="c">{o.nome}</th>)}<th></th></tr></thead>
               <tbody>
-                {empresas.map((e) => (
-                  <tr key={e.id} className={e.ativa ? '' : 'desligado'}>
+                {[...empresas].sort((a, b) => Number(b.propria) - Number(a.propria)).map((e) => (
+                  <tr key={e.id} className={e.propria ? 'linha-propria' : e.ativa ? '' : 'desligado'}>
                     <td>{e.propria ? <b>{e.nome}</b> : <button type="button" className="link-nome" title="Ver os documentos" onClick={() => setDocsItem({ alvo: 'empresa', item: e })}>{e.nome}</button>}{e.propria && <span className="mut peq"> · própria (<Link to="/conta">Minha conta</Link>)</span>}{e.cnpj && <><br /><span className="mut peq">{e.cnpj}</span></>}</td>
                     {obras.filter((o) => o.ativa).map((o) => (
                       <td key={o.id} className="c">
