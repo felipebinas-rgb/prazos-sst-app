@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
 import { useAuth } from './auth'
-import { SITUACAO, hojeISO, somarMeses, mesesTxt, traduzErro } from './lib'
+import { useDados } from './dados'
+import { SITUACAO, ORDEM, hojeISO, somarMeses, mesesTxt, traduzErro, dataBR, quando } from './lib'
 
 export const Pill = ({ s, children }) => <span className={`pill ${s}`}>{children ?? SITUACAO[s]}</span>
 
@@ -123,4 +124,46 @@ export async function abrirAnexo(caminho) {
   }
   if (aba) aba.location.href = data.signedUrl
   else window.location.href = data.signedUrl
+}
+
+// Documentos de um único colaborador ou equipamento, com registrar / renovar / anexo
+export function DocumentosDoItem({ alvo, item, onFechar }) {
+  const { obrigacoes, recarregar } = useDados()
+  const [editando, setEditando] = useState(null)
+  const docs = item
+    ? obrigacoes.filter((i) => i.alvo === alvo && i.ref_id === item.id)
+      .sort((a, b) => ORDEM[a.situacao] - ORDEM[b.situacao] || (a.dias ?? 0) - (b.dias ?? 0))
+    : []
+  return (
+    <>
+      <Dialogo aberto={Boolean(item) && !editando} onFechar={onFechar} titulo={item ? `Documentos · ${item.nome}` : ''}>
+        {item && (
+          <div className="form">
+            {docs.length === 0 && (
+              <p className="vazio">{item.ativo === false
+                ? (alvo === 'equipamento' ? 'Equipamento baixado: não há documentos exigidos.' : 'Colaborador desligado: não há documentos exigidos.')
+                : (alvo === 'equipamento' ? 'Nenhum documento marcado para este equipamento.' : 'A função deste colaborador não tem exigências na matriz.')}</p>
+            )}
+            <div className="docs-obra">
+              {docs.map((i) => (
+                <div key={i.tipo_id} className="doc-item">
+                  <span><b>{i.tipo_nome}</b><br /><span className="mut peq">{i.base_legal} · a cada {mesesTxt(i.meses)}</span></span>
+                  <span className="doc-item-sit">
+                    <Pill s={i.situacao} />
+                    {i.vencimento && <span className="mut peq">{i.situacao === 'venc' ? 'venceu em' : 'até'} {dataBR(i.vencimento)} · {quando(i.dias)}</span>}
+                  </span>
+                  <span className="acoes">
+                    {i.anexo_path && <button className="sm" onClick={() => abrirAnexo(i.anexo_path)}>Anexo</button>}
+                    <button className="sm" onClick={() => setEditando(i)}>{i.situacao === 'pend' ? 'Registrar' : 'Renovar'}</button>
+                  </span>
+                </div>
+              ))}
+            </div>
+            <div className="acts"><button className="pri" type="button" onClick={onFechar}>Fechar</button></div>
+          </div>
+        )}
+      </Dialogo>
+      <RegistroDialogo item={editando} onFechar={() => setEditando(null)} onSalvo={recarregar} />
+    </>
+  )
 }

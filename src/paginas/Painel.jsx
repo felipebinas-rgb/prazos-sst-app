@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../supabase'
 import { useDados } from '../dados'
+import { useAuth } from '../auth'
 import { RegistroDialogo } from '../componentes'
 import { dataBR, hojeISO } from '../lib'
 import GraficoEfetivo, { calcularEfetivo } from '../GraficoEfetivo'
@@ -9,6 +10,7 @@ import GraficoEfetivo, { calcularEfetivo } from '../GraficoEfetivo'
 export default function Painel() {
   const { obrigacoes, obras, carregando, naObra, nomeObra, recarregar, obraSel } = useDados()
   const [editando, setEditando] = useState(null)
+  const { perfil } = useAuth()
   const [colabs, setColabs] = useState([])
   const [eventos, setEventos] = useState([])
 
@@ -73,7 +75,9 @@ export default function Painel() {
                 <button className="sm" onClick={() => setEditando(i)}>Registrar</button>
               </div>
             ))}
-            {pend.length > 8 && <p><Link to="/documentos?situacao=pend">Ver todos</Link></p>}
+            {pend.length > 8 && (perfil?.papel === 'tecnico'
+              ? <p className="mut peq">E mais {pend.length - 8}. Veja por Cadastros › Equipe e Equipamentos.</p>
+              : <p><Link to="/documentos?situacao=pend">Ver todos</Link></p>)}
           </section>
         </div>
       </div>

@@ -173,3 +173,12 @@ nav.subnav a { padding: 8px 14px; min-height: 40px; font-weight: 500; font-size:
 /* Rodapé de todas as páginas */
 .rodape { text-align: center; font-size: 13px; color: var(--mut); padding: 16px; border-top: 1px solid var(--line) }
 .acesso .rodape { color: #8f8c84; border-color: #33363a }
+
+/* Nome clicável (abre os documentos) e lista de documentos de um item */
+button.link-nome { all: unset; cursor: pointer; font-weight: 700; color: var(--ink); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px }
+button.link-nome:hover, button.link-nome:focus-visible { text-decoration-color: currentColor; outline: none }
+button.link-nome:focus-visible { box-shadow: 0 0 0 2px var(--yel); border-radius: 2px }
+dialog:has(.doc-item) { width: min(680px, 96vw) }
+.doc-item { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line) }
+.doc-item-sit { display: grid; justify-items: end; gap: 2px; text-align: right }
+@media (max-width: 560px) { .doc-item { grid-template-columns: 1fr } .doc-item-sit { justify-items: start; text-align: left } }

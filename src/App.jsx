@@ -13,7 +13,7 @@ import Usuarios from './paginas/Usuarios'
 
 const MENU = [
   { to: '/', rotulo: 'Painel', papeis: ['admin', 'tecnico', 'terceirizada'], end: true },
-  { to: '/documentos', rotulo: 'Documentos', papeis: ['admin', 'tecnico', 'terceirizada'] },
+  { to: '/documentos', rotulo: 'Documentos', papeis: ['admin', 'terceirizada'] }, // técnico vê os documentos por Cadastros › Equipe / Equipamentos
   { to: '/cadastros', rotulo: 'Cadastros', papeis: ['admin', 'tecnico', 'terceirizada'] },
   { to: '/matriz', rotulo: 'Matriz e prazos', papeis: ['admin'] },
   { to: '/usuarios', rotulo: 'Usuários', papeis: ['admin'] },

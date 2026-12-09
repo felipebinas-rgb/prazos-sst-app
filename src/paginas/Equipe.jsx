@@ -1,15 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { supabase } from '../supabase'
 import { useAuth } from '../auth'
 import { useDados } from '../dados'
-import { Dialogo, Pill } from '../componentes'
+import { Dialogo, DocumentosDoItem, Pill } from '../componentes'
 import { traduzErro } from '../lib'
 
 export default function Equipe() {
   const { perfil } = useAuth()
   const { obrigacoes, obras, obraSel, recarregar } = useDados()
-  const navegar = useNavigate()
   const contratada = perfil.papel === 'terceirizada'
   const [colabs, setColabs] = useState([])
   const [funcoes, setFuncoes] = useState([])
@@ -19,6 +17,7 @@ export default function Equipe() {
   const [mostrarDesligados, setMostrarDesligados] = useState(false)
   const [novo, setNovo] = useState(false)
   const [editando, setEditando] = useState(null)
+  const [vendoDocs, setVendoDocs] = useState(null)
   const [erro, setErro] = useState('')
 
   const carregar = useCallback(async () => {
@@ -69,7 +68,7 @@ export default function Equipe() {
               const chips = [['venc', 'vencido(s)'], ['crit', '≤30 dias'], ['pend', 'sem registro']].filter(([k]) => n(k))
               return (
                 <tr key={c.id} className={c.ativo ? '' : 'desligado'}>
-                  <td data-l="Nome"><b>{c.nome}</b></td>
+                  <td data-l="Nome"><button type="button" className="link-nome" title="Ver os documentos" onClick={() => setVendoDocs(c)}>{c.nome}</button></td>
                   <td data-l="Função">{nome(funcoes, c.funcao_id)}</td>
                   <td data-l="Empresa">{nome(empresas, c.empresa_id)}</td>
                   <td data-l="Obra">{nome(obras, c.obra_id)}</td>
@@ -79,7 +78,7 @@ export default function Equipe() {
                   </td>
                   <td data-l="">
                     <div className="acoes">
-                      <button className="sm" onClick={() => navegar(`/documentos?alvo=colaborador&q=${encodeURIComponent(c.nome)}`)}>Documentos</button>
+                      <button className="sm" onClick={() => setVendoDocs(c)}>Documentos</button>
                       <button className="sm" onClick={() => setEditando(c)}>Editar</button>
                       <button className="sm" onClick={() => alternarAtivo(c)}>{c.ativo ? 'Desligar' : 'Reativar'}</button>
                     </div>
@@ -91,6 +90,7 @@ export default function Equipe() {
         </table>
       )}
 
+      <DocumentosDoItem alvo="colaborador" item={vendoDocs} onFechar={() => setVendoDocs(null)} />
       <FormColaborador
         aberto={novo || Boolean(editando)}
         colaborador={editando}

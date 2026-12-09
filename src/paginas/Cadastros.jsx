@@ -5,7 +5,7 @@ import { useAuth } from '../auth'
 import { useDados } from '../dados'
 import { dataBR, traduzErro } from '../lib'
 import ExcluirComVinculos from '../ExcluirComVinculos'
-import { Dialogo, Pill } from '../componentes'
+import { Dialogo, DocumentosDoItem, Pill } from '../componentes'
 
 // secao: 'obras' | 'empresas' | 'equipamentos' (cada uma é uma aba do submenu Cadastros)
 export default function Cadastros({ secao }) {
@@ -23,6 +23,7 @@ export default function Cadastros({ secao }) {
   const [excluindo, setExcluindo] = useState(null) // { tipo: 'obra' | 'empresa', item }
   const [editandoEquip, setEditandoEquip] = useState(null)
   const [docsObra, setDocsObra] = useState(null)
+  const [docsEquip, setDocsEquip] = useState(null)
 
   const carregar = useCallback(async () => {
     const r = await Promise.all([
@@ -159,13 +160,14 @@ export default function Cadastros({ secao }) {
             <tbody>
               {equips.map((q) => (
                 <tr key={q.id} className={q.ativo ? '' : 'desligado'}>
-                  <td><b>{q.nome}</b></td>
+                  <td><button type="button" className="link-nome" title="Ver os documentos" onClick={() => setDocsEquip(q)}>{q.nome}</button></td>
                   <td>{obras.find((o) => o.id === q.obra_id)?.nome ?? '—'}</td>
                   {tiposEquip.map((t) => (
                     <td key={t.id} className="c"><input type="checkbox" aria-label={`${q.nome}: ${t.nome}`} checked={temTipo(q.id, t.id)} onChange={() => alternarTipo(q.id, t.id)} /></td>
                   ))}
                   <td>
                     <div className="acoes">
+                      <button className="sm" onClick={() => setDocsEquip(q)}>Documentos</button>
                       <button className="sm" onClick={() => setEditandoEquip(q)}>Editar</button>
                       <button className="sm" onClick={() => executar(supabase.from('equipamentos').update({ ativo: !q.ativo }).eq('id', q.id))}>{q.ativo ? 'Baixar' : 'Reativar'}</button>
                       <button className="sm perigo" onClick={() => excluirEquipamento(q)}>Excluir</button>
@@ -177,6 +179,7 @@ export default function Cadastros({ secao }) {
           </table>
         </div>
       </section>}
+      <DocumentosDoItem alvo="equipamento" item={docsEquip} onFechar={() => setDocsEquip(null)} />
       <DocumentosObra obra={docsObra} obrigacoes={obrigacoes} onFechar={() => setDocsObra(null)} onMudou={recarregarDados} />
       <EditarEquipamento equipamento={editandoEquip} obras={obras} onFechar={() => setEditandoEquip(null)}
         onSalvar={async (dados) => {
