@@ -194,3 +194,16 @@ a.link-conta:hover, a.link-conta.active { border-color: var(--yel); color: #fff 
 .conta-form .col-2 { grid-column: span 2 }
 .com-botao { display: flex; gap: 6px } .com-botao input { flex: 1; min-width: 0 }
 @media (max-width: 720px) { .conta-form fieldset { grid-template-columns: 1fr } .conta-form .col-2 { grid-column: auto } }
+
+/* Cadastro público */
+.chamada-teste { margin: 22px 0 10px; padding: 14px 16px; border: 1px solid #45484c; border-radius: 8px; background: #26282b }
+.chamada-teste p { margin: 0 0 10px }
+a.botao-link { display: inline-block; background: var(--yel); color: #111; font-weight: 700; text-decoration: none; padding: 10px 16px; border-radius: 8px }
+.armadilha { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden }
+.acesso label.check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px }
+
+/* Assinatura */
+.faixa-teste { background: #fff6c7; color: #4a3d00; border-bottom: 1px solid #ecd56a; text-align: center; padding: 8px 16px; font-size: 14px }
+.faixa-teste a { color: inherit; font-weight: 700 }
+.acts.esq { justify-content: flex-start }
+nav a.nav-plataforma { margin-left: auto; color: var(--yel) }

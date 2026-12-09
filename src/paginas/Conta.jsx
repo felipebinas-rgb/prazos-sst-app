@@ -1,57 +1,17 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../supabase'
 import { useAuth } from '../auth'
-import { traduzErro } from '../lib'
-
-const UFS = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO']
+import { traduzErro, digitos, mascara, cnpjValido, cpfValido, UFS } from '../lib'
 
 const CAMPOS = ['razao_social', 'nome_fantasia', 'cnpj', 'inscricao_estadual', 'inscricao_municipal',
   'cep', 'logradouro', 'numero', 'complemento', 'bairro', 'cidade', 'uf', 'telefone', 'email_financeiro',
   'responsavel_nome', 'responsavel_cpf', 'responsavel_cargo', 'responsavel_email', 'responsavel_telefone']
 
-const SITUACAO_CONTA = {
+export const SITUACAO_CONTA = {
   teste: 'Período de teste',
   ativa: 'Ativa',
   inadimplente: 'Pagamento pendente',
   cancelada: 'Cancelada',
-}
-
-const digitos = (s) => (s || '').replace(/\D/g, '')
-
-// Máscaras simples (o banco guarda como digitado, já formatado)
-const mascara = {
-  cnpj: (v) => digitos(v).slice(0, 14).replace(/^(\d{2})(\d)/, '$1.$2').replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3')
-    .replace(/\.(\d{3})(\d)/, '.$1/$2').replace(/(\d{4})(\d)/, '$1-$2'),
-  cpf: (v) => digitos(v).slice(0, 11).replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2'),
-  cep: (v) => digitos(v).slice(0, 8).replace(/(\d{5})(\d)/, '$1-$2'),
-  tel: (v) => {
-    const d = digitos(v).slice(0, 11)
-    if (d.length <= 10) return d.replace(/(\d{2})(\d)/, '($1) $2').replace(/(\d{4})(\d)/, '$1-$2')
-    return d.replace(/(\d{2})(\d)/, '($1) $2').replace(/(\d{5})(\d)/, '$1-$2')
-  },
-}
-
-// Dígitos verificadores
-function cnpjValido(v) {
-  const d = digitos(v)
-  if (d.length !== 14 || /^(\d)\1+$/.test(d)) return false
-  const calc = (n) => {
-    const pesos = n === 12 ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
-    const s = pesos.reduce((acc, p, i) => acc + Number(d[i]) * p, 0) % 11
-    return s < 2 ? 0 : 11 - s
-  }
-  return calc(12) === Number(d[12]) && calc(13) === Number(d[13])
-}
-function cpfValido(v) {
-  const d = digitos(v)
-  if (d.length !== 11 || /^(\d)\1+$/.test(d)) return false
-  const calc = (n) => {
-    let s = 0
-    for (let i = 0; i < n; i++) s += Number(d[i]) * (n + 1 - i)
-    const r = (s * 10) % 11
-    return r === 10 ? 0 : r
-  }
-  return calc(9) === Number(d[9]) && calc(10) === Number(d[10])
 }
 
 export default function Conta() {

@@ -45,3 +45,61 @@ export function traduzErro(e) {
   if (/Failed to fetch|NetworkError/i.test(msg)) return 'Sem conexão com o servidor. Verifique a internet.'
   return msg || 'Algo deu errado.'
 }
+
+// ---- Dados cadastrais (CNPJ, CPF, CEP, telefone) ----
+export const UFS = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO']
+
+export const digitos = (s) => (s || '').replace(/\D/g, '')
+
+// Máscaras simples (o banco guarda como digitado, já formatado)
+export const mascara = {
+  cnpj: (v) => digitos(v).slice(0, 14).replace(/^(\d{2})(\d)/, '$1.$2').replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3')
+    .replace(/\.(\d{3})(\d)/, '.$1/$2').replace(/(\d{4})(\d)/, '$1-$2'),
+  cpf: (v) => digitos(v).slice(0, 11).replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2'),
+  cep: (v) => digitos(v).slice(0, 8).replace(/(\d{5})(\d)/, '$1-$2'),
+  tel: (v) => {
+    const d = digitos(v).slice(0, 11)
+    if (d.length <= 10) return d.replace(/(\d{2})(\d)/, '($1) $2').replace(/(\d{4})(\d)/, '$1-$2')
+    return d.replace(/(\d{2})(\d)/, '($1) $2').replace(/(\d{5})(\d)/, '$1-$2')
+  },
+}
+
+// Dígitos verificadores
+export function cnpjValido(v) {
+  const d = digitos(v)
+  if (d.length !== 14 || /^(\d)\1+$/.test(d)) return false
+  const calc = (n) => {
+    const pesos = n === 12 ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
+    const s = pesos.reduce((acc, p, i) => acc + Number(d[i]) * p, 0) % 11
+    return s < 2 ? 0 : 11 - s
+  }
+  return calc(12) === Number(d[12]) && calc(13) === Number(d[13])
+}
+export function cpfValido(v) {
+  const d = digitos(v)
+  if (d.length !== 11 || /^(\d)\1+$/.test(d)) return false
+  const calc = (n) => {
+    let s = 0
+    for (let i = 0; i < n; i++) s += Number(d[i]) * (n + 1 - i)
+    const r = (s * 10) % 11
+    return r === 10 ? 0 : r
+  }
+  return calc(9) === Number(d[9]) && calc(10) === Number(d[10])
+}
+
+
+// Situação de acesso da conta: teste vencido, inadimplente ou cancelada bloqueiam o uso
+export function bloqueioDaConta(conta) {
+  if (!conta) return null
+  if (conta.situacao === 'cancelada') return 'cancelada'
+  if (conta.situacao === 'inadimplente') return 'inadimplente'
+  if (conta.situacao === 'teste' && conta.teste_ate && conta.teste_ate < hojeISO()) return 'teste_vencido'
+  return null
+}
+export function diasRestantes(dataISO) {
+  if (!dataISO) return null
+  const [a, m, d] = dataISO.split('-').map(Number)
+  const fim = new Date(a, m - 1, d)
+  const hoje = new Date(); hoje.setHours(0, 0, 0, 0)
+  return Math.round((fim - hoje) / 86400000)
+}

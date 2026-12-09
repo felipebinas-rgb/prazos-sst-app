@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { supabase, urlInicial } from '../supabase'
 import { useAuth } from '../auth'
-import { traduzErro } from '../lib'
+import { traduzErro, mascara, cnpjValido, digitos } from '../lib'
 
 function Moldura({ titulo, children }) {
   return (
@@ -23,6 +23,7 @@ function Moldura({ titulo, children }) {
 
 export function Entrar() {
   const { sessao } = useAuth()
+  const diasTeste = useDiasTeste()
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
   const [erro, setErro] = useState('')
@@ -48,7 +49,86 @@ export function Entrar() {
         <button className="pri" disabled={enviando}>{enviando ? 'Entrando…' : 'Entrar'}</button>
         <Link to="/esqueci-senha">Esqueci minha senha</Link>
       </form>
-      <p className="mut">O acesso é por convite. Peça ao administrador de SST da sua empresa.</p>
+      <div className="chamada-teste">
+        <p><b>Sua empresa ainda não usa?</b> Teste grátis{diasTeste ? ` por ${diasTeste} dias` : ''}, sem cartão.</p>
+        <Link to="/criar-conta" className="botao-link">Criar conta da empresa</Link>
+      </div>
+      <p className="mut">Funcionário ou contratada: peça o convite ao administrador de SST da sua empresa.</p>
+    </Moldura>
+  )
+}
+
+// Dias de teste grátis (configurados pela plataforma), para os textos públicos
+function useDiasTeste() {
+  const [dias, setDias] = useState(null)
+  useEffect(() => {
+    supabase.from('plataforma_config').select('dias_teste').maybeSingle().then(({ data }) => setDias(data?.dias_teste ?? null))
+  }, [])
+  return dias
+}
+
+// Cadastro público de uma empresa nova (cria a conta em teste e envia o e-mail de acesso)
+export function CriarConta() {
+  const { sessao } = useAuth()
+  const diasTeste = useDiasTeste()
+  const vazio = { razao_social: '', nome_fantasia: '', cnpj: '', telefone: '', responsavel_nome: '', responsavel_email: '', responsavel_cargo: '', responsavel_telefone: '', site: '' }
+  const [form, setForm] = useState(vazio)
+  const [aceite, setAceite] = useState(false)
+  const [erro, setErro] = useState('')
+  const [enviando, setEnviando] = useState(false)
+  const [feito, setFeito] = useState(null)
+
+  if (sessao) return <Navigate to="/" replace />
+
+  const campo = (k, fmt) => ({ value: form[k], onChange: (e) => setForm((f) => ({ ...f, [k]: fmt ? fmt(e.target.value) : e.target.value })) })
+
+  async function enviar(e) {
+    e.preventDefault()
+    setErro('')
+    if (!cnpjValido(form.cnpj)) return setErro('CNPJ inválido. Confira os números.')
+    if (digitos(form.telefone).length < 10) return setErro('Informe o telefone da empresa com DDD.')
+    if (!aceite) return setErro('Confirme que você responde pela empresa.')
+    setEnviando(true)
+    const { data, error } = await supabase.functions.invoke('criar-conta', { body: form })
+    setEnviando(false)
+    if (error) {
+      let msg = error.message
+      try { msg = (await error.context.json()).erro || msg } catch { /* mensagem padrão */ }
+      return setErro(msg)
+    }
+    if (data?.erro) return setErro(data.erro)
+    setFeito({ email: form.responsavel_email, dias: data?.dias, ate: data?.teste_ate })
+  }
+
+  if (feito)
+    return (
+      <Moldura titulo="Conta criada!">
+        <p>Enviamos um e-mail para <b>{feito.email}</b> com o link para criar a sua senha.</p>
+        <p>Abra o e-mail, clique em <b>Criar minha senha</b> e depois em <b>Continuar</b>. Se não chegar em alguns minutos, veja a caixa de spam.</p>
+        {feito.ate && <p className="mut">Teste grátis até {feito.ate.split('-').reverse().join('/')}.</p>}
+        <p><Link to="/entrar">Ir para o login</Link></p>
+      </Moldura>
+    )
+
+  return (
+    <Moldura titulo="Criar conta da empresa">
+      <p className="mut">{diasTeste ? `${diasTeste} dias grátis para testar com a sua equipe. ` : ''}Não pedimos cartão agora.</p>
+      <form onSubmit={enviar} className="form">
+        <label>Razão social<input type="text" required autoComplete="organization" {...campo('razao_social')} /></label>
+        <label>Nome fantasia (opcional)<input type="text" {...campo('nome_fantasia')} /></label>
+        <label>CNPJ<input type="text" required inputMode="numeric" placeholder="00.000.000/0000-00" {...campo('cnpj', mascara.cnpj)} /></label>
+        <label>Telefone da empresa<input type="tel" required placeholder="(00) 00000-0000" {...campo('telefone', mascara.tel)} /></label>
+        <label>Seu nome<input type="text" required autoComplete="name" {...campo('responsavel_nome')} /></label>
+        <label>Seu e-mail (será o login de administrador)<input type="email" required autoComplete="email" {...campo('responsavel_email')} /></label>
+        <label>Seu cargo (opcional)<input type="text" {...campo('responsavel_cargo')} /></label>
+        <label>Seu celular (opcional)<input type="tel" placeholder="(00) 00000-0000" {...campo('responsavel_telefone', mascara.tel)} /></label>
+        {/* campo-armadilha para robôs: fica escondido para pessoas */}
+        <label className="armadilha" aria-hidden="true">Site<input type="text" tabIndex={-1} autoComplete="off" {...campo('site')} /></label>
+        <label className="check"><input type="checkbox" checked={aceite} onChange={(e) => setAceite(e.target.checked)} /> Declaro que respondo por esta empresa e autorizo o uso destes dados para criar a conta.</label>
+        {erro && <p className="erro" role="alert">{erro}</p>}
+        <button className="pri" disabled={enviando}>{enviando ? 'Criando…' : 'Criar conta e começar o teste'}</button>
+      </form>
+      <p><Link to="/entrar">Já tenho conta</Link></p>
     </Moldura>
   )
 }
@@ -212,6 +292,26 @@ export function AcessoPendente() {
     <Moldura titulo="Acesso pendente">
       <p>Sua conta ({perfil?.email}) ainda não foi liberada ou foi desativada. Fale com o administrador de SST.</p>
       <button onClick={sair}>Sair</button>
+    </Moldura>
+  )
+}
+
+// Conta com teste vencido, pagamento pendente ou cancelada
+export function AssinaturaBloqueada({ motivo }) {
+  const { perfil, sair } = useAuth()
+  const navegar = useNavigate()
+  const admin = perfil?.papel === 'admin'
+  const titulo = { teste_vencido: 'O período de teste terminou', inadimplente: 'Pagamento pendente', cancelada: 'Assinatura cancelada' }[motivo]
+  return (
+    <Moldura titulo={titulo}>
+      <p>A conta <b>{perfil?.contas?.nome_fantasia || perfil?.contas?.razao_social}</b> está sem acesso no momento. Os dados continuam guardados.</p>
+      {admin
+        ? <p>Para voltar a usar, regularize a assinatura em <b>Minha conta</b>.</p>
+        : <p>Fale com o administrador da sua empresa para regularizar a assinatura.</p>}
+      <div className="acts esq">
+        {admin && <button className="pri" onClick={() => navegar('/conta')}>Ir para Minha conta</button>}
+        <button onClick={sair}>Sair</button>
+      </div>
     </Moldura>
   )
 }

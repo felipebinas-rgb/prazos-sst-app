@@ -2,8 +2,8 @@ import { BrowserRouter, Navigate, NavLink, Outlet, Route, Routes, useLocation } 
 import { AuthProvider, useAuth } from './auth'
 import { DadosProvider, useDados } from './dados'
 import { configurado } from './supabase'
-import { PAPEL } from './lib'
-import { Entrar, EsqueciSenha, DefinirSenha, AcessoPendente, Moldura } from './paginas/Acesso'
+import { PAPEL, bloqueioDaConta, diasRestantes } from './lib'
+import { Entrar, EsqueciSenha, DefinirSenha, AcessoPendente, Moldura, CriarConta, AssinaturaBloqueada } from './paginas/Acesso'
 import Painel from './paginas/Painel'
 import Documentos from './paginas/Documentos'
 import Equipe from './paginas/Equipe'
@@ -11,6 +11,7 @@ import Cadastros from './paginas/Cadastros'
 import Matriz from './paginas/Matriz'
 import Usuarios from './paginas/Usuarios'
 import Conta from './paginas/Conta'
+import Plataforma from './paginas/Plataforma'
 
 const MENU = [
   { to: '/', rotulo: 'Painel', papeis: ['admin', 'tecnico', 'terceirizada'], end: true },
@@ -31,11 +32,24 @@ const SUBMENU_CADASTROS = [
 // Barreira: exige login + perfil ativo (+ papel, quando informado)
 function Protegida({ papeis }) {
   const { sessao, perfil } = useAuth()
+  const { pathname } = useLocation()
   if (sessao === undefined || (sessao && !perfil)) return <Moldura titulo="Carregando…" />
   if (!sessao) return <Navigate to="/entrar" replace />
   if (!perfil.ativo || !perfil.papel) return <AcessoPendente />
+  // Assinatura: teste vencido, inadimplente ou cancelada bloqueia (o admin ainda acessa Minha conta;
+  // o dono da plataforma nunca é bloqueado)
+  if (!papeis && !perfil.dono) {
+    const motivo = bloqueioDaConta(perfil.contas)
+    if (motivo && !(perfil.papel === 'admin' && pathname === '/conta')) return <AssinaturaBloqueada motivo={motivo} />
+  }
   if (papeis && !papeis.includes(perfil.papel)) return <Navigate to="/" replace />
   return <Outlet />
+}
+
+// Área da DocUpdate: só o dono da plataforma
+function SoDono() {
+  const { perfil } = useAuth()
+  return perfil?.dono ? <Outlet /> : <Navigate to="/" replace />
 }
 
 function Moldura2() {
@@ -73,6 +87,7 @@ function Moldura2() {
           {MENU.filter((m) => m.papeis.includes(perfil.papel)).map((m) => (
             <NavLink key={m.to} to={m.to} end={m.end}>{m.rotulo}</NavLink>
           ))}
+          {perfil.dono && <NavLink to="/plataforma" className="nav-plataforma">Plataforma</NavLink>}
         </nav>
         {emCadastros && abas.length > 1 && (
           <nav className="subnav" aria-label="Cadastros">
@@ -80,6 +95,16 @@ function Moldura2() {
           </nav>
         )}
       </header>
+      {perfil.contas?.situacao === 'teste' && perfil.contas?.teste_ate && (() => {
+        const n = diasRestantes(perfil.contas.teste_ate)
+        if (n == null || n < 0) return null
+        return (
+          <div className="faixa-teste" role="status">
+            Teste grátis: {n === 0 ? 'termina hoje' : n === 1 ? 'falta 1 dia' : `faltam ${n} dias`} (até {perfil.contas.teste_ate.split('-').reverse().join('/')}).
+            {perfil.papel === 'admin' && <> <NavLink to="/conta">Ver assinatura</NavLink></>}
+          </div>
+        )
+      })()}
       <main>
         {erro && <p className="erro" role="alert">Falha ao carregar dados: {erro}</p>}
         <Outlet />
@@ -117,6 +142,7 @@ export default function App() {
           <Route path="/entrar" element={<Entrar />} />
           <Route path="/esqueci-senha" element={<EsqueciSenha />} />
           <Route path="/definir-senha" element={<DefinirSenha />} />
+          <Route path="/criar-conta" element={<CriarConta />} />
           <Route element={<Protegida />}>
             <Route element={<AreaLogada />}>
               <Route path="/" element={<Painel />} />
@@ -134,6 +160,9 @@ export default function App() {
                 <Route path="/matriz" element={<Matriz />} />
                 <Route path="/conta" element={<Conta />} />
                 <Route path="/usuarios" element={<Usuarios />} />
+              </Route>
+              <Route element={<SoDono />}>
+                <Route path="/plataforma" element={<Plataforma />} />
               </Route>
             </Route>
           </Route>
