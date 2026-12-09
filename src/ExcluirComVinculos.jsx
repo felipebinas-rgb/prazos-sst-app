@@ -54,10 +54,10 @@ export default function ExcluirComVinculos({ alvo, obras, empresas, onFechar, on
   const outrasEmpresas = empresas.filter((e) => e.ativa && e.id !== item.id)
   const outrasContratadas = outrasEmpresas.filter((e) => !e.propria)
 
-  // Quem precisa de uma escolha: na obra, só os ativos (desligados ficam sem obra);
-  // na empresa, todos os colaboradores e os usuários.
+  // Quem precisa de uma escolha: só os colaboradores e equipamentos ativos
+  // (desligados/baixados ficam sem obra ou sem empresa) e os usuários.
   const linhas = [
-    ...colabs.map((c) => ({ chave: `c:${c.id}`, ...c, grupo: 'colab', precisa: tipo === 'empresa' || c.ativo })),
+    ...colabs.map((c) => ({ chave: `c:${c.id}`, ...c, grupo: 'colab', precisa: c.ativo })),
     ...equips.map((q) => ({ chave: `q:${q.id}`, ...q, grupo: 'equip', precisa: q.ativo })),
     ...usuarios.map((u) => ({ chave: `u:${u.id}`, ...u, nome: u.nome || u.email, grupo: 'usuario', precisa: true })),
   ]
@@ -94,7 +94,7 @@ export default function ExcluirComVinculos({ alvo, obras, empresas, onFechar, on
           const mud = v === 'baixar' ? { obra_id: null, ativo: false } : { obra_id: v && v !== 'sem' ? v : null }
           res = await supabase.from('equipamentos').update(mud).eq('id', l.id)
         } else if (l.grupo === 'colab') {
-          const nova = v === 'sem' ? null : v
+          const nova = !v || v === 'sem' ? null : v
           res = await supabase.from('colaboradores').update({ empresa_id: nova }).eq('id', l.id)
           // Os documentos do colaborador acompanham a empresa dele (o gatilho recalcula)
           if (!res.error) res = await supabase.from('registros').update({ empresa_id: nova }).eq('alvo', 'colaborador').eq('ref_id', l.id)
@@ -121,7 +121,7 @@ export default function ExcluirComVinculos({ alvo, obras, empresas, onFechar, on
     }
   }
 
-  const desligadosObra = tipo === 'obra' ? linhas.filter((l) => !l.precisa).length : 0
+  const desligados = linhas.filter((l) => !l.precisa).length
   const grupos = [
     ['colab', tipo === 'obra' ? 'Colaboradores alocados' : 'Colaboradores da empresa'],
     ['equip', 'Equipamentos'],
@@ -132,7 +132,7 @@ export default function ExcluirComVinculos({ alvo, obras, empresas, onFechar, on
     <Dialogo aberto onFechar={onFechar} titulo={`Excluir ${tipo === 'obra' ? 'a obra' : 'a empresa'} "${item.nome}"`}>
       {carregando ? <p className="mut">Verificando o que está ligado…</p> : (
         <div className="form">
-          {linhas.length === 0 && docsEmpresa === 0 && <p>Nada está ligado a {tipo === 'obra' ? 'esta obra' : 'esta empresa'}.</p>}
+          {linhas.filter((l) => l.precisa).length === 0 && desligados === 0 && docsEmpresa === 0 && <p>Nada está ligado a {tipo === 'obra' ? 'esta obra' : 'esta empresa'}.</p>}
 
           {grupos.map(([g, titulo]) => {
             const lista = linhas.filter((l) => l.grupo === g && l.precisa)
@@ -163,16 +163,17 @@ export default function ExcluirComVinculos({ alvo, obras, empresas, onFechar, on
             )
           })}
 
-          {desligadosObra > 0 && <p className="mut peq">{desligadosObra} {desligadosObra === 1 ? 'item desligado/baixado vai ficar' : 'itens desligados/baixados vão ficar'} sem obra; o histórico continua.</p>}
+          {desligados > 0 && tipo === 'obra' && <p className="mut peq">{desligados} {desligados === 1 ? 'item desligado/baixado vai ficar' : 'itens desligados/baixados vão ficar'} sem obra; o histórico continua.</p>}
+          {desligados > 0 && tipo === 'empresa' && <p className="mut peq">{desligados} {desligados === 1 ? 'colaborador desligado vai ficar' : 'colaboradores desligados vão ficar'} sem empresa; o histórico continua.</p>}
           {docsEmpresa > 0 && <p className="erro">{docsEmpresa} {docsEmpresa === 1 ? 'documento da própria empresa será apagado' : 'documentos da própria empresa serão apagados'} junto com ela.</p>}
-          {tipo === 'empresa' && colabs.length > 0 && <p className="mut peq">Os documentos dos colaboradores acompanham a escolha: vão para a nova empresa ou ficam sem empresa.</p>}
+          {tipo === 'empresa' && colabs.some((c) => c.ativo) && <p className="mut peq">Os documentos dos colaboradores acompanham a escolha: vão para a nova empresa ou ficam sem empresa.</p>}
 
           {erro && <p className="erro" role="alert">{erro}</p>}
           <p className="mut peq">A exclusão não pode ser desfeita. Para só tirar das listas e manter o histórico, use "{tipo === 'obra' ? 'Encerrar' : 'Inativar'}".</p>
           <div className="acts">
             <button type="button" onClick={onFechar}>Cancelar</button>
             <button className="pri perigo-pri" disabled={salvando || pendentes.length > 0} onClick={confirmar}>
-              {salvando ? 'Excluindo…' : pendentes.length ? `Falta escolher ${pendentes.length}` : linhas.length ? 'Mover e excluir' : 'Excluir'}
+              {salvando ? 'Excluindo…' : pendentes.length ? `Falta escolher ${pendentes.length}` : linhas.some((l) => l.precisa) ? 'Mover e excluir' : 'Excluir'}
             </button>
           </div>
         </div>
