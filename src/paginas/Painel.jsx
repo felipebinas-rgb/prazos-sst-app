@@ -1,17 +1,31 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { supabase } from '../supabase'
 import { useDados } from '../dados'
 import { RegistroDialogo } from '../componentes'
-import { dataBR, diaMes, hojeISO, quando } from '../lib'
+import { dataBR, hojeISO } from '../lib'
+import GraficoEfetivo, { calcularEfetivo } from '../GraficoEfetivo'
 
 export default function Painel() {
   const { obrigacoes, obras, carregando, naObra, nomeObra, recarregar, obraSel } = useDados()
   const [editando, setEditando] = useState(null)
+  const [colabs, setColabs] = useState([])
+  const [eventos, setEventos] = useState([])
+
+  useEffect(() => {
+    Promise.all([
+      supabase.from('colaboradores').select('id, obra_id, ativo'),
+      supabase.from('colaborador_eventos').select('colaborador_id, obra_id, ativo, em').order('em'),
+    ]).then(([c, e]) => { setColabs(c.data ?? []); setEventos(e.data ?? []) })
+  }, [obrigacoes])
 
   const itens = useMemo(() => obrigacoes.filter(naObra), [obrigacoes, naObra])
   const conta = (k) => itens.filter((i) => i.situacao === k).length
   const emDia = (lista) => (lista.length ? Math.round((lista.filter((i) => !['venc', 'pend'].includes(i.situacao)).length / lista.length) * 100) : 100)
-  const fila = itens.filter((i) => i.registro_id && i.dias <= 90).sort((a, b) => a.dias - b.dias).slice(0, 15)
+  const obrasVisiveis = obras.filter((o) => obraSel === 'todas' || o.id === obraSel)
+  const qtdObras = obrasVisiveis.filter((o) => o.ativa).length
+  const qtdFuncionarios = colabs.filter((c) => c.ativo && (obraSel === 'todas' || c.obra_id === obraSel)).length
+  const meses = useMemo(() => calcularEfetivo(eventos), [eventos])
   const pend = itens.filter((i) => i.situacao === 'pend')
   const porObra = obras
     .filter((o) => obraSel === 'todas' || o.id === obraSel)
@@ -28,21 +42,14 @@ export default function Painel() {
         <div className="kpi r"><div className="num">{conta('venc')}</div><small>Vencidos</small></div>
         <div className="kpi o"><div className="num">{conta('crit')}</div><small>Vencem em até 30 dias</small></div>
         <div className="kpi"><div className="num">{conta('aten')}</div><small>Vencem em 31 a 90 dias</small></div>
-        <div className="kpi p"><div className="num">{conta('pend')}</div><small>Sem registro</small></div>
-        <div className="kpi g"><div className="num">{conta('ok')}</div><small>Vigentes</small></div>
+        <div className="kpi n"><div className="num">{qtdObras}</div><small>{qtdObras === 1 ? 'Obra em andamento' : 'Obras em andamento'}</small></div>
+        <div className="kpi n"><div className="num">{qtdFuncionarios}</div><small>{qtdFuncionarios === 1 ? 'Funcionário ativo' : 'Funcionários ativos'}</small></div>
       </div>
 
       <div className="grid">
         <section className="card">
-          <h3>Fila de vencimentos · próximos 90 dias</h3>
-          {fila.length === 0 && <p className="vazio">Nada vence nos próximos 90 dias.</p>}
-          {fila.map((i) => (
-            <div className="row" key={i.tipo_id + i.ref_id}>
-              <div className={`big ${i.situacao}`}>{diaMes(i.vencimento)}<small>{quando(i.dias)}</small></div>
-              <div><b>{i.tipo_nome}</b><span>{i.ref_nome} · {nomeObra(i)}</span></div>
-              <button className="sm" onClick={() => setEditando(i)}>Renovar</button>
-            </div>
-          ))}
+          <h3>Colaboradores por obra · mês a mês</h3>
+          <GraficoEfetivo meses={meses} obras={obras} obraSel={obraSel} />
         </section>
 
         <div className="coluna">
