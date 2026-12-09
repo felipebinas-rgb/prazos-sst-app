@@ -12,9 +12,10 @@ import Matriz from './paginas/Matriz'
 import Usuarios from './paginas/Usuarios'
 import Conta from './paginas/Conta'
 import Plataforma from './paginas/Plataforma'
+import Relatorio from './paginas/Relatorio'
 import Avisos from './Avisos'
 import { useTema } from './tema'
-import { IconLayoutDashboard, IconFiles, IconFolders, IconTable, IconUsers, IconBuilding, IconIdBadge2, IconBuildingSkyscraper, IconCrane, IconWorld, IconBriefcase, IconCalendarTime } from '@tabler/icons-react'
+import { IconLayoutDashboard, IconFiles, IconFolders, IconTable, IconUsers, IconBuilding, IconIdBadge2, IconBuildingSkyscraper, IconCrane, IconWorld, IconBriefcase, IconCalendarTime, IconReportAnalytics } from '@tabler/icons-react'
 
 const MENU = [
   { to: '/', icone: IconLayoutDashboard, rotulo: 'Painel', papeis: ['admin', 'tecnico', 'operador', 'terceirizada'], end: true },
@@ -23,6 +24,7 @@ const MENU = [
   { to: '/cadastros', icone: IconFolders, rotulo: 'Gestão de documentos', papeis: ['tecnico', 'operador', 'terceirizada'] },
   { to: '/matriz', icone: IconTable, rotulo: 'Matrizes e prazos', papeis: ['admin', 'tecnico'] },
   { to: '/usuarios', icone: IconUsers, rotulo: 'Usuários', papeis: ['admin'] },
+  { to: '/relatorios', icone: IconReportAnalytics, rotulo: 'Relatórios', papeis: ['admin', 'tecnico', 'operador', 'terceirizada'] },
   // Lista geral de documentos (técnico e operador consultam por Gestão de documentos)
   { to: '/documentos', icone: IconFiles, rotulo: 'Consulta documentos', papeis: ['admin', 'terceirizada'] },
 ]
@@ -197,6 +199,7 @@ export default function App() {
             <Route element={<AreaLogada />}>
               <Route path="/" element={<Painel />} />
               <Route path="/documentos" element={<Documentos />} />
+              <Route path="/relatorios" element={<Relatorio />} />
               <Route path="/cadastros" element={<PrimeiraAba />} />
               <Route path="/abrir" element={<Abrir />} />
               <Route path="/cadastros/equipe" element={<Equipe />} />

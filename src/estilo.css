@@ -333,3 +333,48 @@ button.icone { display: inline-flex; align-items: center; justify-content: cente
 .matriz-tab td:first-child { z-index: 2 } .matriz-tab th:first-child { z-index: 3; background: var(--panel) }
 .matriz-tab th:first-child::before, .matriz-tab td:first-child::before { content: ''; position: absolute; top: 0; bottom: 0; left: -12px; width: 12px; background: var(--panel) }
 .cab-doc-acoes.embaixo { margin: 6px 0 0 }
+
+/* Relatório para fiscalização e auditoria (tela + impressão/PDF) */
+.tools label.linha-painel { display: flex; align-items: center; gap: 8px; font-size: 15px }
+.tools label.linha-painel input { width: auto; margin: 0 }
+.tools button svg { vertical-align: -4px; margin-inline-end: 4px }
+.relatorio { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 22px 24px; margin-top: 8px }
+.rel-cab { display: flex; gap: 20px 28px; align-items: center; flex-wrap: wrap; border-bottom: 3px solid var(--yel); padding-bottom: 14px; margin-bottom: 16px }
+.rel-logo { max-height: 64px; max-width: 220px; object-fit: contain; display: block }
+.rel-marca { font-size: 30px } .rel-marca span { color: #b38f00 }
+.rel-ident h1 { margin: 0 0 4px; font-size: 28px }
+.rel-ident p { margin: 0 }
+.rel-resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 18px }
+.rel-kpi { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: grid; gap: 2px }
+.rel-kpi b { font: 700 28px/1 "Barlow Condensed", sans-serif }
+.rel-kpi span { font-size: 13px; color: var(--mut) }
+.rel-kpi.destaque { border-color: var(--ok) } .rel-kpi.destaque b { color: var(--ok) }
+.rel-secao { margin-top: 20px }
+.rel-secao h3 { margin: 0 0 8px; font: 700 22px "Barlow Condensed", sans-serif }
+.rel-tab { font-size: 14px; table-layout: fixed }
+.rel-tab th, .rel-tab td { padding: 6px 10px; vertical-align: top }
+.rel-tab tbody tr:not(.rel-novo) td { border-top: 0 }
+.rel-tab tbody tr td { border-bottom: 0 } .rel-tab tbody tr.rel-novo td { border-top: 1px solid var(--line) }
+.rel-tab .pill { font-size: 12px; padding: 1px 7px; margin: 0 }
+.rel-rodape { margin: 18px 0 0; border-top: 1px solid var(--line); padding-top: 10px }
+@media (max-width: 700px) {
+  .relatorio { padding: 14px 10px }
+  .rel-secao { overflow-x: auto }
+  .rel-tab { min-width: 640px }
+}
+
+@page { size: A4 landscape; margin: 12mm }
+@media print {
+  html { color-scheme: light !important }
+  body { background: #fff; font-size: 11pt }
+  header, .rodape, .faixa-teste, .nao-imprimir, .erro { display: none !important }
+  main { max-width: none; padding: 0 }
+  .relatorio { border: 0; padding: 0; margin: 0 }
+  .rel-secao { overflow: visible }
+  .rel-tab { min-width: 0; font-size: 9.5pt; border: 1px solid #ccc }
+  .rel-tab thead { display: table-header-group }
+  .rel-tab tr { break-inside: avoid }
+  .rel-secao h3 { break-after: avoid }
+  .rel-resumo { grid-template-columns: repeat(6, 1fr); break-inside: avoid }
+  * { print-color-adjust: exact; -webkit-print-color-adjust: exact }
+}

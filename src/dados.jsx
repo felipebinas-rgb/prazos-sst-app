@@ -6,7 +6,7 @@ import { supabase } from './supabase'
 const DadosCtx = createContext(null)
 
 // O Supabase devolve no máximo 1000 linhas por consulta: busca em páginas.
-async function buscarTudo(consulta, pagina = 1000) {
+export async function buscarTudo(consulta, pagina = 1000) {
   const tudo = []
   for (let de = 0; ; de += pagina) {
     const { data, error } = await consulta().range(de, de + pagina - 1)
