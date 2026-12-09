@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../supabase'
 import { useDados } from '../dados'
 import { ALVO, traduzErro } from '../lib'
+import { IconPencil, IconTrash } from '@tabler/icons-react'
 import { Dialogo } from '../componentes'
 
 const slug = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30)
@@ -19,6 +20,16 @@ export default function Matriz({ secao = 'funcao' }) {
   const { recarregar, obras } = useDados()
   const [funcoes, setFuncoes] = useState([])
   const [tipos, setTipos] = useState([])
+  // Teste: matriz de função em tabela ou em cartões (escolha guardada no navegador)
+  const [modo, setModo] = useState(() => { try { return localStorage.getItem('matriz-modo') || 'tabela' } catch { return 'tabela' } })
+  const mudarModo = (m) => { setModo(m); try { localStorage.setItem('matriz-modo', m) } catch { /* sem storage */ } }
+  const [colabsPorFuncao, setColabsPorFuncao] = useState({})
+  useEffect(() => {
+    if (secao !== 'funcao') return
+    supabase.from('colaboradores').select('funcao_id').eq('ativo', true).then(({ data }) => {
+      const c = {}; (data ?? []).forEach((x) => { c[x.funcao_id] = (c[x.funcao_id] ?? 0) + 1 }); setColabsPorFuncao(c)
+    })
+  }, [secao])
   const [matriz, setMatriz] = useState([])
   const [obraTipos, setObraTipos] = useState([])
   const [erro, setErro] = useState('')
@@ -142,6 +153,54 @@ export default function Matriz({ secao = 'funcao' }) {
         <button className="pri">Adicionar função</button>
       </form>
       <NovoDocumento rotulo="Adicionar exigência" exemplo="Nova exigência (ex.: NR-18 Andaimes)" onAdicionar={(d) => adicionarDoc('colaborador', d)} />
+      <div className="alternar-modo" role="group" aria-label="Forma de ver a matriz">
+        <span className="mut peq">Ver como:</span>
+        <button className={`sm${modo === 'tabela' ? ' ativo' : ''}`} aria-pressed={modo === 'tabela'} onClick={() => mudarModo('tabela')}>Tabela</button>
+        <button className={`sm${modo === 'cartoes' ? ' ativo' : ''}`} aria-pressed={modo === 'cartoes'} onClick={() => mudarModo('cartoes')}>Cartões (teste)</button>
+      </div>
+      {modo === 'cartoes' ? (
+        <div className="matriz-cartoes">
+          <section className="card">
+            <h3>Exigências <span className="mut peq normal">· a ordem vale para os cartões e para a aba Prazos e avisos</span></h3>
+            <ul className="lista-exig">
+              {tiposColab.map((t, n) => (
+                <li key={t.id}>
+                  <button className="sm" aria-label={`Subir ${t.nome}`} title="Subir" disabled={n === 0} onClick={() => moverColuna(t, -1)}>↑</button>
+                  <button className="sm" aria-label={`Descer ${t.nome}`} title="Descer" disabled={n === tiposColab.length - 1} onClick={() => moverColuna(t, 1)}>↓</button>
+                  <span className="lista-exig-nome"><b>{t.nome}</b> <span className="mut peq">{t.base_legal || '—'} · {t.meses} {t.meses === 1 ? 'mês' : 'meses'} · {funcoes.filter((f) => marcado(f.id, t.id)).length} de {funcoes.length} funções</span></span>
+                  <button className="sm icone" aria-label={`Editar ${t.nome}`} title="Editar" onClick={() => setEditandoDoc(t)}><IconPencil size={17} stroke={1.75} aria-hidden="true" /></button>
+                  <button className="sm perigo icone" aria-label={`Excluir ${t.nome}`} title="Excluir" onClick={() => excluirDoc(t, 'todas as funções')}><IconTrash size={17} stroke={1.75} aria-hidden="true" /></button>
+                </li>
+              ))}
+            </ul>
+          </section>
+          <div className="cartoes-funcao">
+            {funcoes.map((f) => {
+              const n = tiposColab.filter((t) => marcado(f.id, t.id)).length
+              const pessoas = colabsPorFuncao[f.id] ?? 0
+              return (
+                <section key={f.id} className="card cartao-funcao">
+                  <div className="cartao-funcao-topo">
+                    <div><b>{f.nome}</b><br /><span className="mut peq">{n} de {tiposColab.length} exigências · {pessoas} {pessoas === 1 ? 'colaborador' : 'colaboradores'}</span></div>
+                    <button className="sm perigo" aria-label={`Excluir a função ${f.nome}`} onClick={() => excluir(`Excluir a função "${f.nome}"?`, () => supabase.from('funcoes').delete().eq('id', f.id),
+                      'ainda há colaboradores cadastrados nesta função, inclusive desligados.')}>Excluir</button>
+                  </div>
+                  <div className="etiquetas">
+                    {tiposColab.map((t) => {
+                      const on = marcado(f.id, t.id)
+                      return (
+                        <button key={t.id} type="button" className={`etiqueta${on ? ' on' : ''}`} aria-pressed={on} title={t.base_legal || ''} onClick={() => alternar(f.id, t.id)}>
+                          {on && <span aria-hidden="true">✓ </span>}{t.nome}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </section>
+              )
+            })}
+          </div>
+        </div>
+      ) : (
       <div className="scroll">
         <table>
           <thead>
@@ -167,6 +226,7 @@ export default function Matriz({ secao = 'funcao' }) {
           </tbody>
         </table>
       </div>
+      )}
 
       </>}
 

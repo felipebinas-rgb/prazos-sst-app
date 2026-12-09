@@ -304,3 +304,22 @@ button.link { all: unset; cursor: pointer; text-decoration: underline; color: va
 .form label.linha-painel input { width: auto; margin: 0 }
 .painel-topo > button { margin-bottom: 14px }
 .cab-doc-mover { display: flex; justify-content: center; gap: 4px; margin-bottom: 6px } .cab-doc-mover button { min-width: 34px; padding: 2px 8px } .cab-doc-mover button:disabled { opacity: .35; cursor: default }
+
+/* Matriz de função em cartões (teste) */
+.alternar-modo { display: flex; align-items: center; gap: 6px; margin: 4px 0 14px }
+.alternar-modo button.ativo { background: var(--asf); color: #fff; border-color: var(--asf) }
+.matriz-cartoes { display: grid; gap: 16px }
+.lista-exig { list-style: none; margin: 0; padding: 0 }
+.lista-exig li { display: flex; align-items: center; gap: 6px; padding: 7px 0; border-top: 1px solid var(--line) }
+.lista-exig li:first-child { border-top: 0 }
+.lista-exig button:disabled { opacity: .35; cursor: default }
+.lista-exig-nome { flex: 1; min-width: 0; padding-left: 4px }
+.cartoes-funcao { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; align-items: start }
+.cartao-funcao-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 10px }
+.cartao-funcao-topo b { font-size: 17px }
+.etiquetas { display: flex; flex-wrap: wrap; gap: 6px }
+.etiqueta { font: 500 13px Barlow, sans-serif; padding: 5px 11px; border-radius: 99px; border: 1px solid var(--line); background: transparent; color: var(--mut); cursor: pointer; min-height: 32px }
+.etiqueta:hover { border-color: var(--ink) }
+.etiqueta.on { background: color-mix(in srgb, var(--ok) 14%, transparent); border-color: var(--ok); color: var(--ok) }
+.etiqueta:focus-visible { outline: 3px solid var(--yel); outline-offset: 1px }
+button.icone { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; padding: 4px 6px }
