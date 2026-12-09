@@ -254,3 +254,12 @@ tr.linha-propria td { background: color-mix(in srgb, var(--yel) 12%, transparent
 .botao-arquivo input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden }
 .botao-arquivo:focus-within { outline: 3px solid var(--ink); outline-offset: 2px }
 .botao-arquivo.desativado { opacity: .6; cursor: progress }
+
+/* Ícones do menu (opção A: ícone ao lado do nome) */
+nav a { display: inline-flex; align-items: center; gap: 7px }
+nav a svg { flex: none; opacity: .85 } nav a.active svg { opacity: 1 }
+@media (max-width: 600px) {
+  /* No celular, o menu principal mostra só os ícones (o nome fica no title e para leitores de tela) */
+  header > nav:not(.subnav) a span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
+  header > nav:not(.subnav) a { padding: 12px 14px }
+}

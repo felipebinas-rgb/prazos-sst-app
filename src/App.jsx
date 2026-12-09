@@ -14,23 +14,24 @@ import Conta from './paginas/Conta'
 import Plataforma from './paginas/Plataforma'
 import Avisos from './Avisos'
 import { useTema } from './tema'
+import { IconLayoutDashboard, IconFiles, IconFolders, IconTable, IconUsers, IconBuilding, IconIdBadge2, IconBuildingSkyscraper, IconCrane, IconWorld } from '@tabler/icons-react'
 
 const MENU = [
-  { to: '/', rotulo: 'Painel', papeis: ['admin', 'tecnico', 'terceirizada'], end: true },
-  { to: '/documentos', rotulo: 'Documentos', papeis: ['admin', 'terceirizada'] }, // técnico vê os documentos por Cadastros › Equipe / Equipamentos
-  { to: '/cadastros', rotulo: 'Cadastros', papeis: ['admin'] },
+  { to: '/', icone: IconLayoutDashboard, rotulo: 'Painel', papeis: ['admin', 'tecnico', 'terceirizada'], end: true },
+  { to: '/documentos', icone: IconFiles, rotulo: 'Documentos', papeis: ['admin', 'terceirizada'] }, // técnico vê os documentos por Cadastros › Equipe / Equipamentos
+  { to: '/cadastros', icone: IconFolders, rotulo: 'Cadastros', papeis: ['admin'] },
   // Técnico e contratada usam as mesmas telas só para cuidar dos documentos
-  { to: '/cadastros', rotulo: 'Gestão de documentos', papeis: ['tecnico', 'terceirizada'] },
-  { to: '/matriz', rotulo: 'Matriz e prazos', papeis: ['admin'] },
-  { to: '/usuarios', rotulo: 'Usuários', papeis: ['admin'] },
+  { to: '/cadastros', icone: IconFolders, rotulo: 'Gestão de documentos', papeis: ['tecnico', 'terceirizada'] },
+  { to: '/matriz', icone: IconTable, rotulo: 'Matriz e prazos', papeis: ['admin'] },
+  { to: '/usuarios', icone: IconUsers, rotulo: 'Usuários', papeis: ['admin'] },
 ]
 
 // Abas do submenu Cadastros
 const SUBMENU_CADASTROS = [
-  { to: '/cadastros/empresas', rotulo: 'Empresas', papeis: ['admin', 'tecnico'] },
-  { to: '/cadastros/equipe', rotulo: 'Equipe', papeis: ['admin', 'tecnico', 'terceirizada'] },
-  { to: '/cadastros/obras', rotulo: 'Obras', papeis: ['admin', 'tecnico'] },
-  { to: '/cadastros/equipamentos', rotulo: 'Equipamentos', papeis: ['admin', 'tecnico'] },
+  { to: '/cadastros/empresas', icone: IconBuilding, rotulo: 'Empresas', papeis: ['admin', 'tecnico'] },
+  { to: '/cadastros/equipe', icone: IconIdBadge2, rotulo: 'Equipe', papeis: ['admin', 'tecnico', 'terceirizada'] },
+  { to: '/cadastros/obras', icone: IconBuildingSkyscraper, rotulo: 'Obras', papeis: ['admin', 'tecnico'] },
+  { to: '/cadastros/equipamentos', icone: IconCrane, rotulo: 'Equipamentos', papeis: ['admin', 'tecnico'] },
 ]
 
 // Barreira: exige login + perfil ativo (+ papel, quando informado)
@@ -124,13 +125,13 @@ function Moldura2() {
         </div>
         <nav>
           {MENU.filter((m) => m.papeis.includes(perfil.papel)).map((m) => (
-            <NavLink key={m.to} to={m.to} end={m.end}>{m.rotulo}</NavLink>
+            <NavLink key={m.to} to={m.to} end={m.end} title={m.rotulo}><m.icone size={20} stroke={1.75} aria-hidden="true" /><span>{m.rotulo}</span></NavLink>
           ))}
-          {perfil.dono && <NavLink to="/plataforma" className="nav-plataforma">Plataforma</NavLink>}
+          {perfil.dono && <NavLink to="/plataforma" className="nav-plataforma" title="Plataforma"><IconWorld size={20} stroke={1.75} aria-hidden="true" /><span>Plataforma</span></NavLink>}
         </nav>
         {emCadastros && abas.length > 1 && (
           <nav className="subnav" aria-label={perfil.papel === 'admin' ? 'Cadastros' : 'Gestão de documentos'}>
-            {abas.map((m) => <NavLink key={m.to} to={m.to}>{m.rotulo}</NavLink>)}
+            {abas.map((m) => <NavLink key={m.to} to={m.to}><m.icone size={17} stroke={1.75} aria-hidden="true" />{m.rotulo}</NavLink>)}
           </nav>
         )}
       </header>
