@@ -112,21 +112,16 @@ export default function Matriz({ secao = 'funcao' }) {
   }
   const excluirDoc = (t, ondeSai) => excluir(`Excluir "${t.nome}"?\n\nEle sai de ${ondeSai}.`, () => supabase.from('tipos_documento').delete().eq('id', t.id),
     `já existem registros de "${t.nome}". Use "Desativar" na tabela de periodicidade para tirá-lo das exigências e manter o histórico.`)
-  // Cabeçalho compacto de cada coluna: setas (só na matriz de função), editar e excluir em ícones
-  const cabecalho = (t, ondeSai, mover) => (
+  // Cabeçalho compacto de cada coluna: nome, base e validade; editar e excluir embaixo
+  // (a ordem das exigências é definida na visão Cartões)
+  const cabecalho = (t, ondeSai) => (
     <th key={t.id} className="c cab-doc">
-      {mover && (
-        <div className="cab-doc-acoes">
-          <button className="sm icone" aria-label={`Mover ${t.nome} para a esquerda`} title="Mover para a esquerda" disabled={mover.primeiro} onClick={() => moverColuna(t, -1)}>←</button>
-          <button className="sm icone" aria-label={`Mover ${t.nome} para a direita`} title="Mover para a direita" disabled={mover.ultimo} onClick={() => moverColuna(t, 1)}>→</button>
-        </div>
-      )}
-      <div className="cab-doc-acoes">
+      <span className="cab-doc-nome" title={t.nome}>{t.nome}</span>
+      <span className="mut peq cab-doc-info">{t.base_legal || '—'} · {t.meses}m</span>
+      <div className="cab-doc-acoes embaixo">
         <button className="sm icone" aria-label={`Editar ${t.nome}`} title="Editar" onClick={() => setEditandoDoc(t)}><IconPencil size={15} stroke={1.75} aria-hidden="true" /></button>
         <button className="sm perigo icone" aria-label={`Excluir ${t.nome}`} title="Excluir" onClick={() => excluirDoc(t, ondeSai)}><IconTrash size={15} stroke={1.75} aria-hidden="true" /></button>
       </div>
-      <span className="cab-doc-nome" title={t.nome}>{t.nome}</span>
-      <span className="mut peq cab-doc-info">{t.base_legal || '—'} · {t.meses}m</span>
     </th>
   )
 
@@ -187,7 +182,7 @@ export default function Matriz({ secao = 'funcao' }) {
             })}
           </div>
           <section className="card">
-            <h3>Exigências <span className="mut peq normal">· a ordem vale para os cartões e para a aba Prazos e avisos</span></h3>
+            <h3>Exigências <span className="mut peq normal">· use ↑↓ para mudar a ordem; ela vale também para a Tabela e a aba Prazos e avisos</span></h3>
             <ul className="lista-exig">
               {tiposColab.map((t, n) => (
                 <li key={t.id}>
@@ -201,11 +196,12 @@ export default function Matriz({ secao = 'funcao' }) {
             </ul>
           </section>
         </div>
-      ) : (
+      ) : (<>
+      <p className="mut peq">Para mudar a ordem das colunas, use <button type="button" className="link" onClick={() => mudarModo('cartoes')}>Ver como: Cartões</button> › Exigências.</p>
       <div className="scroll">
         <table className="matriz-tab">
           <thead>
-            <tr><th>Função</th>{tiposColab.map((t, n) => cabecalho(t, 'todas as funções', { primeiro: n === 0, ultimo: n === tiposColab.length - 1 }))}</tr>
+            <tr><th>Função</th>{tiposColab.map((t) => cabecalho(t, 'todas as funções'))}</tr>
           </thead>
           <tbody>
             {funcoes.map((f) => (
@@ -227,7 +223,7 @@ export default function Matriz({ secao = 'funcao' }) {
           </tbody>
         </table>
       </div>
-      )}
+      </>)}
 
       </>}
 

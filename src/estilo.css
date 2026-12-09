@@ -332,3 +332,4 @@ button.icone { display: inline-flex; align-items: center; justify-content: cente
 .matriz-tab td:first-child .nome-acao { gap: 6px } .matriz-tab td:first-child .nome-acao button { padding: 4px 8px; font-size: 12px }
 .matriz-tab td:first-child { z-index: 2 } .matriz-tab th:first-child { z-index: 3; background: var(--panel) }
 .matriz-tab th:first-child::before, .matriz-tab td:first-child::before { content: ''; position: absolute; top: 0; bottom: 0; left: -12px; width: 12px; background: var(--panel) }
+.cab-doc-acoes.embaixo { margin: 6px 0 0 }
