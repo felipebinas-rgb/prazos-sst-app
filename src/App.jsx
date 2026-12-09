@@ -79,6 +79,7 @@ function Moldura2() {
         {erro && <p className="erro" role="alert">Falha ao carregar dados: {erro}</p>}
         <Outlet />
       </main>
+      <footer className="rodape">Desenvolvido por DoCupdate</footer>
     </>
   )
 }
