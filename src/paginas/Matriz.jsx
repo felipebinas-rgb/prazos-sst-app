@@ -14,7 +14,7 @@ const GRUPOS = [
   ['empresa', 'Empresas contratadas'],
 ]
 
-// secao: 'funcao' | 'obra' | 'prazos' (abas do submenu Matriz e prazos)
+// secao: 'funcao' | 'obra' | 'prazos' (abas do submenu Matrizes e prazos)
 export default function Matriz({ secao = 'funcao' }) {
   const { recarregar, obras } = useDados()
   const [funcoes, setFuncoes] = useState([])

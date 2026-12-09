@@ -22,11 +22,11 @@ const MENU = [
   { to: '/cadastros', icone: IconFolders, rotulo: 'Cadastros', papeis: ['admin'] },
   // Técnico e contratada usam as mesmas telas só para cuidar dos documentos
   { to: '/cadastros', icone: IconFolders, rotulo: 'Gestão de documentos', papeis: ['tecnico', 'terceirizada'] },
-  { to: '/matriz', icone: IconTable, rotulo: 'Matriz e prazos', papeis: ['admin'] },
+  { to: '/matriz', icone: IconTable, rotulo: 'Matrizes e prazos', papeis: ['admin'] },
   { to: '/usuarios', icone: IconUsers, rotulo: 'Usuários', papeis: ['admin'] },
 ]
 
-// Abas do submenu Matriz e prazos
+// Abas do submenu Matrizes e prazos
 const SUBMENU_MATRIZ = [
   { to: '/matriz/funcao', icone: IconBriefcase, rotulo: 'Função' },
   { to: '/matriz/obra', icone: IconBuildingSkyscraper, rotulo: 'Obra' },
@@ -137,7 +137,7 @@ function Moldura2() {
           {perfil.dono && <NavLink to="/plataforma" className="nav-plataforma" title="Plataforma"><IconWorld size={20} stroke={1.75} aria-hidden="true" /><span>Plataforma</span></NavLink>}
         </nav>
         {pathname.startsWith('/matriz') && (
-          <nav className="subnav" aria-label="Matriz e prazos">
+          <nav className="subnav" aria-label="Matrizes e prazos">
             {SUBMENU_MATRIZ.map((m) => <NavLink key={m.to} to={m.to}><m.icone size={17} stroke={1.75} aria-hidden="true" />{m.rotulo}</NavLink>)}
           </nav>
         )}
