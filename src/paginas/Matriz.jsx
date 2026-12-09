@@ -11,7 +11,7 @@ const GRUPOS = [
   ['colaborador', 'Matriz de função (colaboradores)'],
   ['obra', 'Matriz de obra'],
   ['equipamento', 'Equipamentos'],
-  ['empresa', 'Empresas contratadas'],
+  ['empresa', 'Empresas (própria e contratadas)'],
 ]
 
 export default function Matriz() {

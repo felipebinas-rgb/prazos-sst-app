@@ -91,7 +91,7 @@ export default function Cadastros({ secao }) {
       <h2>{{ obras: 'Obras', empresas: 'Empresas', equipamentos: 'Equipamentos' }[secao]}</h2>
       <p className="sub">{{
         obras: admin ? 'Obras em andamento e encerradas.' : 'Clique na obra (ou em Documentos) para registrar e renovar os documentos dela.',
-        empresas: admin ? 'Empresas contratadas e as obras em que cada uma atua.' : 'Clique na empresa (ou em Documentos) para registrar e renovar os documentos dela.',
+        empresas: admin ? 'A sua empresa e as contratadas: documentos de cada uma e as obras em que as contratadas atuam.' : 'Clique na empresa (ou em Documentos) para registrar e renovar os documentos dela.',
         equipamentos: 'Equipamentos das obras e os documentos que cada um exige.',
       }[secao]}</p>
       {erro && <p className="erro" role="alert">{erro}</p>}
@@ -131,12 +131,10 @@ export default function Cadastros({ secao }) {
             <tbody>
               {[...empresas].sort((a, b) => Number(b.propria) - Number(a.propria)).map((e) => (
                 <tr key={e.id} className={e.propria ? 'linha-propria' : e.ativa ? '' : 'desligado'}>
-                  <td data-l="Empresa">{e.propria
-                    ? <><b>{e.nome}</b><span className="mut peq"> · própria</span></>
-                    : <button type="button" className="link-nome" title="Ver os documentos" onClick={() => setDocsItem({ alvo: 'empresa', item: e })}>{e.nome}</button>}</td>
+                  <td data-l="Empresa"><button type="button" className="link-nome" title="Ver os documentos" onClick={() => setDocsItem({ alvo: 'empresa', item: e })}>{e.nome}</button>{e.propria && <span className="mut peq"> · própria</span>}</td>
                   <td data-l="CNPJ">{e.cnpj || '—'}</td>
                   <td data-l="Situação">{e.propria || e.ativa ? 'Ativa' : 'Inativa'}</td>
-                  <td data-l="">{!e.propria && <button className="sm" onClick={() => setDocsItem({ alvo: 'empresa', item: e })}>Documentos</button>}</td>
+                  <td data-l=""><button className="sm" onClick={() => setDocsItem({ alvo: 'empresa', item: e })}>Documentos</button></td>
                 </tr>
               ))}
             </tbody>
@@ -147,7 +145,7 @@ export default function Cadastros({ secao }) {
 
       {admin && secao === 'empresas' && (
         <section className="secao">
-          <p className="card mut">A sua empresa ({empresas.find((e) => e.propria)?.nome ?? 'própria'}) já vem dos dados de <Link to="/conta">Minha conta</Link> e é usada para a sua equipe. Cadastre aqui só as empresas terceirizadas, se tiver.</p>
+          <p className="card mut">A sua empresa ({empresas.find((e) => e.propria)?.nome ?? 'própria'}) já vem dos dados de <Link to="/conta">Minha conta</Link>: clique nela para cuidar dos documentos dela (PGR, PCMSO etc.). Cadastre aqui só as empresas terceirizadas, se tiver.</p>
           <Adicionar rotulo="Nome da contratada" extra="CNPJ (opcional)" onAdicionar={(nome, cnpj) => executar(supabase.from('empresas').insert({ nome, cnpj: cnpj || null }))} />
           <p className="mut peq">Marque as obras em que cada contratada atua: os usuários dela só enxergam essas obras.</p>
           <div className="scroll">
@@ -156,13 +154,14 @@ export default function Cadastros({ secao }) {
               <tbody>
                 {[...empresas].sort((a, b) => Number(b.propria) - Number(a.propria)).map((e) => (
                   <tr key={e.id} className={e.propria ? 'linha-propria' : e.ativa ? '' : 'desligado'}>
-                    <td>{e.propria ? <b>{e.nome}</b> : <button type="button" className="link-nome" title="Ver os documentos" onClick={() => setDocsItem({ alvo: 'empresa', item: e })}>{e.nome}</button>}{e.propria && <span className="mut peq"> · própria (<Link to="/conta">Minha conta</Link>)</span>}{e.cnpj && <><br /><span className="mut peq">{e.cnpj}</span></>}</td>
+                    <td><button type="button" className="link-nome" title="Ver os documentos" onClick={() => setDocsItem({ alvo: 'empresa', item: e })}>{e.nome}</button>{e.propria && <span className="mut peq"> · própria (<Link to="/conta">Minha conta</Link>)</span>}{e.cnpj && <><br /><span className="mut peq">{e.cnpj}</span></>}</td>
                     {obras.filter((o) => o.ativa).map((o) => (
                       <td key={o.id} className="c">
                         <input type="checkbox" aria-label={`${e.nome} atua em ${o.nome}`} checked={e.propria || temVinculo(e.id, o.id)} disabled={e.propria} onChange={() => alternarVinculo(e.id, o.id)} />
                       </td>
                     ))}
                     <td>
+                      {e.propria && <div className="acoes"><button className="sm" onClick={() => setDocsItem({ alvo: 'empresa', item: e })}>Documentos</button></div>}
                       {!e.propria && (
                         <div className="acoes">
                           <button className="sm" onClick={() => setDocsItem({ alvo: 'empresa', item: e })}>Documentos</button>
