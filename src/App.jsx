@@ -13,6 +13,7 @@ import Usuarios from './paginas/Usuarios'
 import Conta from './paginas/Conta'
 import Plataforma from './paginas/Plataforma'
 import Avisos from './Avisos'
+import { useTema } from './tema'
 
 const MENU = [
   { to: '/', rotulo: 'Painel', papeis: ['admin', 'tecnico', 'terceirizada'], end: true },
@@ -81,6 +82,7 @@ function SoDono() {
 function Moldura2() {
   const { perfil, sair } = useAuth()
   const { obras, obraSel, setObraSel, erro } = useDados()
+  const { tema, setTema, escuro } = useTema()
   const { pathname } = useLocation()
   const abas = SUBMENU_CADASTROS.filter((m) => m.papeis.includes(perfil.papel))
   const emCadastros = pathname.startsWith('/cadastros')
@@ -98,6 +100,14 @@ function Moldura2() {
               <select value={obraSel} onChange={(e) => setObraSel(e.target.value)}>
                 <option value="todas">Todas as obras</option>
                 {obras.map((o) => <option key={o.id} value={o.id}>{o.nome}</option>)}
+              </select>
+            </label>
+            <label>
+              Tema
+              <select value={tema} onChange={(e) => setTema(e.target.value)} aria-label="Tema da tela">
+                <option value="auto">Automático</option>
+                <option value="claro">Claro</option>
+                <option value="escuro">Escuro</option>
               </select>
             </label>
             <Avisos />
@@ -140,10 +150,7 @@ function Moldura2() {
       </main>
       <footer className="rodape">
         <span>Desenvolvido por</span>
-        <picture>
-          <source srcSet={`${import.meta.env.BASE_URL}logo-docupdate-escuro.png`} media="(prefers-color-scheme: dark)" />
-          <img src={`${import.meta.env.BASE_URL}logo-docupdate.png`} alt="DocUpdate" height="36" />
-        </picture>
+        <img src={`${import.meta.env.BASE_URL}${escuro ? 'logo-docupdate-escuro.png' : 'logo-docupdate.png'}`} alt="DocUpdate" height="36" />
       </footer>
     </>
   )

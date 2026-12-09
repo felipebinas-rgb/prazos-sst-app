@@ -10,6 +10,10 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet" />
     <title>DocUpdate · Gestão de documentos de SST</title>
+    <script>
+      // Aplica o tema escolhido antes de desenhar a página (evita piscar no tema errado)
+      try { var t = localStorage.getItem('tema'); if (t === 'claro') document.documentElement.style.colorScheme = 'light'; else if (t === 'escuro') document.documentElement.style.colorScheme = 'dark' } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
