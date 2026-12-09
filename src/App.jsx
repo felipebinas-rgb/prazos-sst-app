@@ -14,7 +14,7 @@ import Conta from './paginas/Conta'
 import Plataforma from './paginas/Plataforma'
 import Avisos from './Avisos'
 import { useTema } from './tema'
-import { IconLayoutDashboard, IconFiles, IconFolders, IconTable, IconUsers, IconBuilding, IconIdBadge2, IconBuildingSkyscraper, IconCrane, IconWorld } from '@tabler/icons-react'
+import { IconLayoutDashboard, IconFiles, IconFolders, IconTable, IconUsers, IconBuilding, IconIdBadge2, IconBuildingSkyscraper, IconCrane, IconWorld, IconBriefcase, IconCalendarTime } from '@tabler/icons-react'
 
 const MENU = [
   { to: '/', icone: IconLayoutDashboard, rotulo: 'Painel', papeis: ['admin', 'tecnico', 'terceirizada'], end: true },
@@ -24,6 +24,13 @@ const MENU = [
   { to: '/cadastros', icone: IconFolders, rotulo: 'Gestão de documentos', papeis: ['tecnico', 'terceirizada'] },
   { to: '/matriz', icone: IconTable, rotulo: 'Matriz e prazos', papeis: ['admin'] },
   { to: '/usuarios', icone: IconUsers, rotulo: 'Usuários', papeis: ['admin'] },
+]
+
+// Abas do submenu Matriz e prazos
+const SUBMENU_MATRIZ = [
+  { to: '/matriz/funcao', icone: IconBriefcase, rotulo: 'Função' },
+  { to: '/matriz/obra', icone: IconBuildingSkyscraper, rotulo: 'Obra' },
+  { to: '/matriz/prazos', icone: IconCalendarTime, rotulo: 'Prazos e avisos' },
 ]
 
 // Abas do submenu Cadastros
@@ -129,6 +136,11 @@ function Moldura2() {
           ))}
           {perfil.dono && <NavLink to="/plataforma" className="nav-plataforma" title="Plataforma"><IconWorld size={20} stroke={1.75} aria-hidden="true" /><span>Plataforma</span></NavLink>}
         </nav>
+        {pathname.startsWith('/matriz') && (
+          <nav className="subnav" aria-label="Matriz e prazos">
+            {SUBMENU_MATRIZ.map((m) => <NavLink key={m.to} to={m.to}><m.icone size={17} stroke={1.75} aria-hidden="true" />{m.rotulo}</NavLink>)}
+          </nav>
+        )}
         {emCadastros && abas.length > 1 && (
           <nav className="subnav" aria-label={perfil.papel === 'admin' ? 'Cadastros' : 'Gestão de documentos'}>
             {abas.map((m) => <NavLink key={m.to} to={m.to}><m.icone size={17} stroke={1.75} aria-hidden="true" />{m.rotulo}</NavLink>)}
@@ -195,7 +207,10 @@ export default function App() {
                 <Route path="/cadastros/empresas" element={<Cadastros secao="empresas" />} />
               </Route>
               <Route element={<Protegida papeis={['admin']} />}>
-                <Route path="/matriz" element={<Matriz />} />
+                <Route path="/matriz" element={<Navigate to="/matriz/funcao" replace />} />
+                <Route path="/matriz/funcao" element={<Matriz secao="funcao" />} />
+                <Route path="/matriz/obra" element={<Matriz secao="obra" />} />
+                <Route path="/matriz/prazos" element={<Matriz secao="prazos" />} />
                 <Route path="/conta" element={<Conta />} />
                 <Route path="/usuarios" element={<Usuarios />} />
               </Route>

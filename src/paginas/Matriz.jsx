@@ -14,7 +14,8 @@ const GRUPOS = [
   ['empresa', 'Empresas contratadas'],
 ]
 
-export default function Matriz() {
+// secao: 'funcao' | 'obra' | 'prazos' (abas do submenu Matriz e prazos)
+export default function Matriz({ secao = 'funcao' }) {
   const { recarregar, obras } = useDados()
   const [funcoes, setFuncoes] = useState([])
   const [tipos, setTipos] = useState([])
@@ -111,9 +112,10 @@ export default function Matriz() {
 
   return (
     <>
+      {erro && <p className="erro" role="alert">{erro}</p>}
+      {secao === 'funcao' && <>
       <h2>Matriz função × exigências</h2>
       <p className="sub">Marque o que cada função precisa. As obrigações dos colaboradores são recalculadas na hora.</p>
-      {erro && <p className="erro" role="alert">{erro}</p>}
       <form className="tools" onSubmit={async (e) => { e.preventDefault(); if (await executar(supabase.from('funcoes').insert({ nome: novaFuncao.trim() }))) setNovaFuncao('') }}>
         <input type="text" required placeholder="Nova função (ex.: Pintor)" aria-label="Nova função" value={novaFuncao} onChange={(e) => setNovaFuncao(e.target.value)} />
         <button className="pri">Adicionar função</button>
@@ -145,7 +147,10 @@ export default function Matriz() {
         </table>
       </div>
 
-      <h2 className="espaco">Matriz obra × documentos</h2>
+      </>}
+
+      {secao === 'obra' && <>
+      <h2>Matriz obra × documentos</h2>
       <p className="sub">Documentos que cada obra precisa ter (PCMSO, PGR e outros). Uma obra nova já entra com todos marcados; desmarque o que não se aplica. Um documento novo entra marcado em todas as obras. A <b>sua empresa</b> segue sempre esta mesma lista completa, tenha obra ou não (Cadastros › Empresas › Documentos).</p>
       <NovoDocumento rotulo="Adicionar documento" exemplo="Novo documento (ex.: Alvará de execução)" onAdicionar={(d) => adicionarDoc('obra', d)} />
             {tiposObra.length === 0 ? <p className="vazio card">Nenhum tipo de documento de obra ativo.</p> : obras.length === 0 ? <p className="vazio card">Nenhuma obra cadastrada. Os documentos de obra continuam valendo para a sua empresa.</p> : (
@@ -170,7 +175,10 @@ export default function Matriz() {
         </div>
       )}
 
-      <h2 className="espaco">Periodicidade de cada documento</h2>
+      </>}
+
+      {secao === 'prazos' && <>
+      <h2>Prazos e avisos de cada documento</h2>
       <p className="sub">Avisos: quantos dias antes do vencimento todos os usuários recebem e-mail e veem o alerta no sininho (até 3 por documento; deixe vazio para não usar). Padrões editáveis. Onde a NR não fixa prazo (NR-11, NR-12 e outras), vale o que a empresa definir no PGR. Valide com o SESMT e o médico coordenador.</p>
       {GRUPOS.map(([alvo, titulo]) => {
         // Mesma ordem das colunas da matriz; os desativados vão para o fim
@@ -230,6 +238,7 @@ export default function Matriz() {
         <input type="number" min="1" max="120" className="curto" aria-label="Validade em meses" value={novoTipo.meses} onChange={(e) => setNovoTipo({ ...novoTipo, meses: e.target.value })} />
         <button className="pri">Adicionar</button>
       </form>
+      </>}
       <EditarDocumento tipo={editandoDoc} onFechar={() => setEditandoDoc(null)}
         onSalvar={async (d) => {
           const ok = await executar(supabase.from('tipos_documento').update({

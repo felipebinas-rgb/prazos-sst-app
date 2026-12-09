@@ -329,7 +329,7 @@ export function DocumentosObra({ obra, obrigacoes, onFechar, onMudou }) {
       {obra && (
         <div className="form">
           <p className="mut peq">Marque os documentos que esta obra precisa ter. A periodicidade de cada um é definida em Matriz e prazos.</p>
-          {tipos.length === 0 && <p className="vazio">Nenhum tipo de documento de obra ativo. Crie em Matriz e prazos › Novo tipo de documento.</p>}
+          {tipos.length === 0 && <p className="vazio">Nenhum tipo de documento de obra ativo. Crie em Matriz e prazos › Obra.</p>}
           <div className="docs-obra">
             {tipos.map((t) => {
               const exigido = marcados.includes(t.id)
