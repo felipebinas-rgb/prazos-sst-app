@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { supabase } from '../supabase'
+import { supabase, urlInicial } from '../supabase'
 import { useAuth } from '../auth'
 import { traduzErro } from '../lib'
 
@@ -84,22 +84,81 @@ export function EsqueciSenha() {
   )
 }
 
+// Lê os parâmetros que o link do e-mail trouxe (no ?busca ou no #hash).
+function parametrosDoLink() {
+  if (!urlInicial.caminho.replace(/\/+$/, '').endsWith('/definir-senha')) return {}
+  const p = new URLSearchParams(urlInicial.busca)
+  const h = new URLSearchParams(urlInicial.hash.replace(/^#/, ''))
+  const ler = (k) => p.get(k) ?? h.get(k)
+  return {
+    tokenHash: ler('token_hash'),
+    tipo: ler('type'),
+    accessToken: h.get('access_token'),
+    erro: ler('error_description') || ler('error'),
+  }
+}
+
+// Id do usuário dentro de um access_token (JWT), sem validar a assinatura.
+function idDoToken(token) {
+  try {
+    const parte = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+    return JSON.parse(atob(parte)).sub
+  } catch {
+    return null
+  }
+}
+
 // Usada pelo link do convite e pelo link de recuperação de senha.
+// Só aceita a sessão criada pelo próprio link: nunca uma sessão que já estava
+// aberta no navegador (ex.: o admin logado abrindo o convite de outra pessoa).
 export function DefinirSenha() {
   const { sessao } = useAuth()
   const navegar = useNavigate()
+  const [link] = useState(parametrosDoLink)
+  const [estado, setEstado] = useState(link.tokenHash ? 'confirmar' : 'verificando')
+  const [usuario, setUsuario] = useState(null)
   const [senha, setSenha] = useState('')
   const [confirma, setConfirma] = useState('')
   const [erro, setErro] = useState('')
   const [enviando, setEnviando] = useState(false)
 
-  if (sessao === undefined) return <Moldura titulo="Abrindo o link…" />
-  if (!sessao)
-    return (
-      <Moldura titulo="Link inválido ou expirado">
-        <p>Peça um novo link em <Link to="/esqueci-senha">Esqueci minha senha</Link> ou um novo convite ao administrador.</p>
-      </Moldura>
-    )
+  // Link antigo (#access_token=...) ou link com erro.
+  useEffect(() => {
+    if (link.tokenHash || estado !== 'verificando') return
+    if (link.erro || !link.accessToken) {
+      setEstado('invalido')
+      return
+    }
+    if (sessao === undefined) return
+    const idDoLink = idDoToken(link.accessToken)
+    if (sessao && idDoLink && sessao.user.id === idDoLink) {
+      setUsuario(sessao.user)
+      setEstado('pronto')
+    } else if (sessao !== undefined) {
+      // Dá um instante para o supabase-js trocar a sessão pela do link.
+      const t = setTimeout(() => setEstado('invalido'), 4000)
+      return () => clearTimeout(t)
+    }
+  }, [link, sessao, estado])
+
+  // Link novo (?token_hash=...): só valida quando a pessoa clica, para que
+  // o antivírus do e-mail não gaste o link antes dela.
+  async function continuar() {
+    setEstado('verificando')
+    await supabase.auth.signOut({ scope: 'local' })
+    const { data, error } = await supabase.auth.verifyOtp({
+      token_hash: link.tokenHash,
+      type: link.tipo === 'recovery' ? 'recovery' : 'invite',
+    })
+    if (error || !data?.user) {
+      setErro(error ? traduzErro(error) : '')
+      setEstado('invalido')
+      return
+    }
+    window.history.replaceState(null, '', window.location.pathname)
+    setUsuario(data.user)
+    setEstado('pronto')
+  }
 
   async function enviar(e) {
     e.preventDefault()
@@ -113,9 +172,26 @@ export function DefinirSenha() {
     else navegar('/', { replace: true })
   }
 
+  if (estado === 'confirmar')
+    return (
+      <Moldura titulo="Criar sua senha">
+        <p>Clique em continuar para validar o link recebido por e-mail.</p>
+        <button className="pri" onClick={continuar}>Continuar</button>
+      </Moldura>
+    )
+  if (estado === 'verificando') return <Moldura titulo="Abrindo o link…" />
+  if (estado === 'invalido')
+    return (
+      <Moldura titulo="Link inválido ou expirado">
+        {erro && <p className="erro" role="alert">{erro}</p>}
+        <p>Este link já foi usado ou venceu. Peça um novo convite ao administrador ou um novo link em <Link to="/esqueci-senha">Esqueci minha senha</Link>.</p>
+        <p className="mut">Dica: abra o link em uma janela anônima ou em um navegador onde ninguém esteja logado no app.</p>
+      </Moldura>
+    )
+
   return (
     <Moldura titulo="Crie sua senha">
-      <p className="mut">{sessao.user.email}</p>
+      <p className="mut">{usuario?.email}</p>
       <form onSubmit={enviar} className="form">
         <label>Nova senha (mín. 8 caracteres)<input type="password" autoComplete="new-password" required value={senha} onChange={(e) => setSenha(e.target.value)} /></label>
         <label>Repita a senha<input type="password" autoComplete="new-password" required value={confirma} onChange={(e) => setConfirma(e.target.value)} /></label>
