@@ -3,6 +3,7 @@ import { supabase } from '../supabase'
 import { useAuth } from '../auth'
 import { useDados } from '../dados'
 import { traduzErro } from '../lib'
+import ExcluirComVinculos from '../ExcluirComVinculos'
 
 export default function Cadastros() {
   const { perfil } = useAuth()
@@ -15,6 +16,8 @@ export default function Cadastros() {
   const [equipTipos, setEquipTipos] = useState([])
   const [tiposEquip, setTiposEquip] = useState([])
   const [erro, setErro] = useState('')
+  const [aviso, setAviso] = useState('')
+  const [excluindo, setExcluindo] = useState(null) // { tipo: 'obra' | 'empresa', item }
 
   const carregar = useCallback(async () => {
     const r = await Promise.all([
@@ -42,49 +45,6 @@ export default function Cadastros() {
   }
 
 
-  // Exclui só se nada depender do item; senão explica o que fazer
-  async function excluir(pergunta, consulta, dica) {
-    if (!window.confirm(`${pergunta}\n\nIsso não pode ser desfeito.`)) return
-    setErro('')
-    const { error } = await consulta()
-    if (error) setErro(error.code === '23503' ? `Não foi possível excluir: ${dica}` : traduzErro(error))
-    await carregar()
-    recarregarDados()
-  }
-
-  // Obra: só exclui se nenhum colaborador ou equipamento ativo estiver ligado a ela.
-  // Os já desligados/baixados ficam sem obra; o histórico deles continua.
-  async function excluirObra(o) {
-    setErro('')
-    const [c, q] = await Promise.all([
-      supabase.from('colaboradores').select('id, nome, ativo').eq('obra_id', o.id).order('nome'),
-      supabase.from('equipamentos').select('id, nome, ativo').eq('obra_id', o.id).order('nome'),
-    ])
-    if (c.error || q.error) return setErro(traduzErro(c.error || q.error))
-    const colabAtivos = c.data.filter((x) => x.ativo)
-    const equipAtivos = q.data.filter((x) => x.ativo)
-    if (colabAtivos.length || equipAtivos.length) {
-      const partes = []
-      if (colabAtivos.length) partes.push(`${colabAtivos.length === 1 ? 'colaborador' : 'colaboradores'}: ${colabAtivos.map((x) => x.nome).join(', ')} (desligue em Equipe)`)
-      if (equipAtivos.length) partes.push(`${equipAtivos.length === 1 ? 'equipamento' : 'equipamentos'}: ${equipAtivos.map((x) => x.nome).join(', ')} (clique em Baixar, aqui embaixo)`)
-      return setErro(`Não é possível excluir a obra "${o.nome}" porque ainda há itens ativos ligados a ela. ${partes.join('; ')}. Depois tente de novo, ou use "Encerrar" para manter a obra no histórico.`)
-    }
-    const soltos = c.data.length + q.data.length
-    const aviso = soltos ? `\n\n${soltos} ${soltos === 1 ? 'item desligado/baixado ficará' : 'itens desligados/baixados ficarão'} sem obra (o histórico continua).` : ''
-    if (!window.confirm(`Excluir a obra "${o.nome}"?${aviso}\n\nIsso não pode ser desfeito.`)) return
-    if (c.data.length) {
-      const { error } = await supabase.from('colaboradores').update({ obra_id: null }).eq('obra_id', o.id)
-      if (error) return setErro(traduzErro(error))
-    }
-    if (q.data.length) {
-      const { error } = await supabase.from('equipamentos').update({ obra_id: null }).eq('obra_id', o.id)
-      if (error) return setErro(traduzErro(error))
-    }
-    const { error } = await supabase.from('obras').delete().eq('id', o.id)
-    if (error) setErro(error.code === '23503' ? `Não foi possível excluir a obra "${o.nome}": ainda há itens ligados a ela.` : traduzErro(error))
-    await carregar()
-    recarregarDados()
-  }
 
   const temVinculo = (e, o) => vinculos.some((v) => v.empresa_id === e && v.obra_id === o)
   const alternarVinculo = (e, o) =>
@@ -102,6 +62,7 @@ export default function Cadastros() {
       <h2>Cadastros</h2>
       <p className="sub">{admin ? 'Obras, empresas contratadas e equipamentos.' : 'Equipamentos das obras. Obras e empresas são cadastradas pelo administrador.'}</p>
       {erro && <p className="erro" role="alert">{erro}</p>}
+      {aviso && <p className="ok-msg" role="status">{aviso}</p>}
 
       {admin && (
         <section className="secao">
@@ -117,7 +78,7 @@ export default function Cadastros() {
                   <td data-l="">
                     <div className="acoes">
                       <button className="sm" onClick={() => executar(supabase.from('obras').update({ ativa: !o.ativa }).eq('id', o.id))}>{o.ativa ? 'Encerrar' : 'Reabrir'}</button>
-                      <button className="sm perigo" onClick={() => excluirObra(o)}>Excluir</button>
+                      <button className="sm perigo" onClick={() => { setErro(''); setAviso(''); setExcluindo({ tipo: 'obra', item: o }) }}>Excluir</button>
                     </div>
                   </td>
                 </tr>
@@ -148,8 +109,7 @@ export default function Cadastros() {
                       {!e.propria && (
                         <div className="acoes">
                           <button className="sm" onClick={() => executar(supabase.from('empresas').update({ ativa: !e.ativa }).eq('id', e.id))}>{e.ativa ? 'Inativar' : 'Reativar'}</button>
-                          <button className="sm perigo" onClick={() => excluir(`Excluir a empresa "${e.nome}"?`, () => supabase.from('empresas').delete().eq('id', e.id),
-                            'ainda há colaboradores, usuários ou documentos registrados desta empresa. Use "Inativar" para manter o histórico.')}>Excluir</button>
+                          <button className="sm perigo" onClick={() => { setErro(''); setAviso(''); setExcluindo({ tipo: 'empresa', item: e }) }}>Excluir</button>
                         </div>
                       )}
                     </td>
@@ -182,6 +142,9 @@ export default function Cadastros() {
           </table>
         </div>
       </section>
+      <ExcluirComVinculos alvo={excluindo} obras={obras} empresas={empresas}
+        onFechar={() => setExcluindo(null)}
+        onExcluido={async (msg) => { setAviso(msg); await carregar(); recarregarDados() }} />
     </>
   )
 }

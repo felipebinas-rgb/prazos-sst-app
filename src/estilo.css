@@ -146,3 +146,12 @@ dialog::backdrop { background: #0009 }
 .kpi.n .num { color: var(--ink) }
 .dica.dir { transform: translateX(12px) } .dica.esq { transform: translateX(calc(-100% - 12px)) }
 .efetivo .faixa { fill: var(--line); opacity: .45 } .efetivo .eixo-base { stroke: var(--mut); stroke-width: 1 }
+
+/* Popup de exclusão com vínculos */
+dialog:has(.vinculos) { width: min(640px, 96vw) }
+.vinculos { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 8px }
+.vinculos-topo { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap }
+.vinculo { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 10px; align-items: center; color: var(--ink) !important; font-size: 15px !important }
+.vinculo select.falta { border-color: var(--org) }
+button.perigo-pri { background: var(--red); border-color: var(--red); color: #fff }
+@media (max-width: 520px) { .vinculo { grid-template-columns: 1fr } }
