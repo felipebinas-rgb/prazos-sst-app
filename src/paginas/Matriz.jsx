@@ -6,23 +6,25 @@ import { ALVO, traduzErro } from '../lib'
 const slug = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30)
 
 export default function Matriz() {
-  const { recarregar } = useDados()
+  const { recarregar, obras } = useDados()
   const [funcoes, setFuncoes] = useState([])
   const [tipos, setTipos] = useState([])
   const [matriz, setMatriz] = useState([])
+  const [obraTipos, setObraTipos] = useState([])
   const [erro, setErro] = useState('')
   const [novaFuncao, setNovaFuncao] = useState('')
   const [novoTipo, setNovoTipo] = useState({ nome: '', base_legal: '', alvo: 'colaborador', meses: 12 })
 
   const carregar = useCallback(async () => {
-    const [f, t, m] = await Promise.all([
+    const [f, t, m, ot] = await Promise.all([
       supabase.from('funcoes').select('*').order('nome'),
       supabase.from('tipos_documento').select('*').order('alvo').order('nome'),
       supabase.from('matriz').select('*'),
+      supabase.from('obra_tipos').select('*'),
     ])
-    const falha = f.error || t.error || m.error
+    const falha = f.error || t.error || m.error || ot.error
     if (falha) setErro(traduzErro(falha))
-    setFuncoes(f.data ?? []); setTipos(t.data ?? []); setMatriz(m.data ?? [])
+    setFuncoes(f.data ?? []); setTipos(t.data ?? []); setMatriz(m.data ?? []); setObraTipos(ot.data ?? [])
   }, [])
   useEffect(() => { carregar() }, [carregar])
 
@@ -52,6 +54,14 @@ export default function Matriz() {
     executar(marcado(f, t)
       ? supabase.from('matriz').delete().eq('funcao_id', f).eq('tipo_id', t)
       : supabase.from('matriz').insert({ funcao_id: f, tipo_id: t }))
+
+  const tiposObra = tipos.filter((t) => t.alvo === 'obra' && t.ativo)
+  const obraMarcada = (o, t) => obraTipos.some((x) => x.obra_id === o && x.tipo_id === t)
+  const alternarObra = (o, t) =>
+    executar(obraMarcada(o, t)
+      ? supabase.from('obra_tipos').delete().eq('obra_id', o).eq('tipo_id', t)
+      : supabase.from('obra_tipos').insert({ obra_id: o, tipo_id: t }))
+  const obrasOrdenadas = [...obras].sort((a, b) => (b.ativa - a.ativa) || a.nome.localeCompare(b.nome))
 
   async function salvarMeses(t, valor) {
     const m = parseInt(valor, 10)
@@ -93,6 +103,30 @@ export default function Matriz() {
           </tbody>
         </table>
       </div>
+
+      <h2 className="espaco">Matriz obra × documentos</h2>
+      <p className="sub">Documentos que cada obra precisa ter (PCMSO, PGR e outros). Uma obra nova já entra com todos marcados; desmarque o que não se aplica. Novos documentos de obra são criados em "Novo tipo de documento", com "Aplica-se a: Obra".</p>
+      {tiposObra.length === 0 ? <p className="vazio card">Nenhum tipo de documento de obra ativo.</p> : obras.length === 0 ? <p className="vazio card">Nenhuma obra cadastrada.</p> : (
+        <div className="scroll">
+          <table>
+            <thead>
+              <tr><th>Obra</th>{tiposObra.map((t) => <th key={t.id} className="c">{t.base_legal}<br /><span className="normal">{t.nome}</span></th>)}</tr>
+            </thead>
+            <tbody>
+              {obrasOrdenadas.map((o) => (
+                <tr key={o.id} className={o.ativa ? '' : 'desligado'}>
+                  <td><b>{o.nome}</b>{!o.ativa && <span className="mut peq"> · encerrada</span>}</td>
+                  {tiposObra.map((t) => (
+                    <td key={t.id} className="c">
+                      <input type="checkbox" aria-label={`${o.nome}: ${t.nome}`} checked={obraMarcada(o.id, t.id)} onChange={() => alternarObra(o.id, t.id)} />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       <h2 className="espaco">Periodicidade de cada documento</h2>
       <p className="sub">Padrões editáveis. Onde a NR não fixa prazo (NR-11, NR-12 e outras), vale o que a empresa definir no PGR. Valide com o SESMT e o médico coordenador.</p>
