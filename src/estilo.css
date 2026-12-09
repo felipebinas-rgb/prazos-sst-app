@@ -159,3 +159,10 @@ button.perigo-pri { background: var(--red); border-color: var(--red); color: #ff
 /* Submenu (abas de Cadastros) */
 nav.subnav { background: #2a2c2f; max-width: none; margin: 0; padding: 0 max(calc((100vw - 1280px) / 2 + max(4vw, 16px)), max(4vw, 16px)) }
 nav.subnav a { padding: 8px 14px; min-height: 40px; font-weight: 500; font-size: 15px; border-bottom-width: 3px }
+
+/* Popup Documentos da obra */
+.docs-obra { display: grid; gap: 2px }
+.doc-obra { display: grid !important; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); color: var(--ink) !important; font-size: 15px !important }
+.doc-obra.desligado b { color: var(--mut) }
+.doc-obra-sit { text-align: right; white-space: nowrap }
+@media (max-width: 520px) { .doc-obra { grid-template-columns: auto minmax(0, 1fr) } .doc-obra-sit { grid-column: 2; text-align: left } }

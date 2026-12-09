@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { supabase } from '../supabase'
 import { useAuth } from '../auth'
 import { useDados } from '../dados'
-import { traduzErro } from '../lib'
+import { dataBR, traduzErro } from '../lib'
 import ExcluirComVinculos from '../ExcluirComVinculos'
-import { Dialogo } from '../componentes'
+import { Dialogo, Pill } from '../componentes'
 
 // secao: 'obras' | 'empresas' | 'equipamentos' (cada uma é uma aba do submenu Cadastros)
 export default function Cadastros({ secao }) {
   const { perfil } = useAuth()
-  const { recarregar: recarregarDados } = useDados()
+  const { recarregar: recarregarDados, obrigacoes } = useDados()
   const admin = perfil.papel === 'admin'
   const [obras, setObras] = useState([])
   const [empresas, setEmpresas] = useState([])
@@ -21,6 +22,7 @@ export default function Cadastros({ secao }) {
   const [aviso, setAviso] = useState('')
   const [excluindo, setExcluindo] = useState(null) // { tipo: 'obra' | 'empresa', item }
   const [editandoEquip, setEditandoEquip] = useState(null)
+  const [docsObra, setDocsObra] = useState(null)
 
   const carregar = useCallback(async () => {
     const r = await Promise.all([
@@ -105,6 +107,7 @@ export default function Cadastros({ secao }) {
                   <td data-l="Situação">{o.ativa ? 'Em andamento' : 'Encerrada'}</td>
                   <td data-l="">
                     <div className="acoes">
+                      <button className="sm" onClick={() => setDocsObra(o)}>Documentos</button>
                       <button className="sm" onClick={() => executar(supabase.from('obras').update({ ativa: !o.ativa }).eq('id', o.id))}>{o.ativa ? 'Encerrar' : 'Reabrir'}</button>
                       <button className="sm perigo" onClick={() => { setErro(''); setAviso(''); setExcluindo({ tipo: 'obra', item: o }) }}>Excluir</button>
                     </div>
@@ -174,6 +177,7 @@ export default function Cadastros({ secao }) {
           </table>
         </div>
       </section>}
+      <DocumentosObra obra={docsObra} obrigacoes={obrigacoes} onFechar={() => setDocsObra(null)} onMudou={recarregarDados} />
       <EditarEquipamento equipamento={editandoEquip} obras={obras} onFechar={() => setEditandoEquip(null)}
         onSalvar={async (dados) => {
           const ok = await executar(supabase.from('equipamentos').update(dados).eq('id', editandoEquip.id))
@@ -240,6 +244,70 @@ function EditarEquipamento({ equipamento, obras, onFechar, onSalvar }) {
           <button className="pri" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar'}</button>
         </div>
       </form>
+    </Dialogo>
+  )
+}
+
+// Documentos exigidos de uma obra (matriz obra × documentos) e a situação de cada um
+export function DocumentosObra({ obra, obrigacoes, onFechar, onMudou }) {
+  const navegar = useNavigate()
+  const [tipos, setTipos] = useState([])
+  const [marcados, setMarcados] = useState([])
+  const [erro, setErro] = useState('')
+  const [ocupado, setOcupado] = useState(false)
+
+  const carregar = useCallback(async () => {
+    if (!obra) return
+    const [t, ot] = await Promise.all([
+      supabase.from('tipos_documento').select('id, nome, base_legal, meses').eq('alvo', 'obra').eq('ativo', true).order('nome'),
+      supabase.from('obra_tipos').select('tipo_id').eq('obra_id', obra.id),
+    ])
+    if (t.error || ot.error) setErro(traduzErro(t.error || ot.error))
+    setTipos(t.data ?? []); setMarcados((ot.data ?? []).map((x) => x.tipo_id))
+  }, [obra])
+  useEffect(() => { setErro(''); carregar() }, [carregar])
+
+  async function alternar(tipoId) {
+    setErro(''); setOcupado(true)
+    const { error } = marcados.includes(tipoId)
+      ? await supabase.from('obra_tipos').delete().eq('obra_id', obra.id).eq('tipo_id', tipoId)
+      : await supabase.from('obra_tipos').insert({ obra_id: obra.id, tipo_id: tipoId })
+    if (error) setErro(traduzErro(error))
+    await carregar(); onMudou(); setOcupado(false)
+  }
+
+  const situacao = (tipoId) => obrigacoes.find((i) => i.alvo === 'obra' && i.ref_id === obra?.id && i.tipo_id === tipoId)
+
+  return (
+    <Dialogo aberto={Boolean(obra)} onFechar={onFechar} titulo={obra ? `Documentos · ${obra.nome}` : ''}>
+      {obra && (
+        <div className="form">
+          <p className="mut peq">Marque os documentos que esta obra precisa ter. A periodicidade de cada um é definida em Matriz e prazos.</p>
+          {tipos.length === 0 && <p className="vazio">Nenhum tipo de documento de obra ativo. Crie em Matriz e prazos › Novo tipo de documento.</p>}
+          <div className="docs-obra">
+            {tipos.map((t) => {
+              const exigido = marcados.includes(t.id)
+              const s = exigido ? situacao(t.id) : null
+              return (
+                <label key={t.id} className={`doc-obra ${exigido ? '' : 'desligado'}`}>
+                  <input type="checkbox" checked={exigido} disabled={ocupado} onChange={() => alternar(t.id)} />
+                  <span><b>{t.nome}</b><br /><span className="mut peq">{t.base_legal} · validade de {t.meses} {t.meses === 1 ? 'mês' : 'meses'}</span></span>
+                  <span className="doc-obra-sit">
+                    {!exigido ? <span className="mut peq">Não exigido</span>
+                      : !obra.ativa ? <span className="mut peq">Obra encerrada</span>
+                      : s ? <><Pill s={s.situacao} />{s.vencimento && <span className="mut peq"> {s.situacao === 'venc' ? 'venceu em' : 'até'} {dataBR(s.vencimento)}</span>}</> : <span className="mut peq">Atualizando…</span>}
+                  </span>
+                </label>
+              )
+            })}
+          </div>
+          {erro && <p className="erro" role="alert">{erro}</p>}
+          <div className="acts">
+            <button type="button" onClick={() => navegar(`/documentos?alvo=obra&q=${encodeURIComponent(obra.nome)}`)}>Registrar / ver em Documentos</button>
+            <button className="pri" type="button" onClick={onFechar}>Fechar</button>
+          </div>
+        </div>
+      )}
     </Dialogo>
   )
 }
