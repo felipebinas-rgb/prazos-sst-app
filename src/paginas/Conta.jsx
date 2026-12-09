@@ -99,6 +99,7 @@ export default function Conta() {
       <form className="form conta-form" onSubmit={salvar}>
         <fieldset>
           <legend>Empresa</legend>
+          <p className="mut peq">O nome fantasia (ou a razão social) e o CNPJ também identificam a sua empresa na equipe e nos documentos. Não é preciso cadastrá-la em Empresas.</p>
           <label className="col-2">Razão social *<input type="text" required {...campo('razao_social')} /></label>
           <label className="col-2">Nome fantasia<input type="text" {...campo('nome_fantasia')} /></label>
           <label>CNPJ<input type="text" inputMode="numeric" placeholder="00.000.000/0000-00" {...campo('cnpj', mascara.cnpj)} /></label>

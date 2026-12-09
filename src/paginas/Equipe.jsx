@@ -30,7 +30,7 @@ export default function Equipe() {
     ])
     const falha = c.error || f.error || e.error || m.error || t.error
     if (falha) setErro(traduzErro(falha))
-    setColabs(c.data ?? []); setFuncoes(f.data ?? []); setEmpresas(e.data ?? []); setMatriz(m.data ?? []); setTipos(t.data ?? [])
+    setColabs(c.data ?? []); setFuncoes(f.data ?? []); setEmpresas((e.data ?? []).sort((a, b) => Number(b.propria) - Number(a.propria))); setMatriz(m.data ?? []); setTipos(t.data ?? [])
   }, [])
   useEffect(() => { carregar() }, [carregar])
 
@@ -174,7 +174,7 @@ function FormColaborador({ aberto, colaborador, onFechar, onSalvo, funcoes, empr
         <label>Função<select required {...campo('funcao_id')}>{funcoes.map((f) => <option key={f.id} value={f.id}>{f.nome}</option>)}</select></label>
         <label>Empresa<select required={!editar} {...campo('empresa_id')}>
           {editar && <option value="">Sem empresa</option>}
-          {empresas.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}
+          {empresas.map((x) => <option key={x.id} value={x.id}>{x.nome}{x.propria ? ' (própria)' : ''}</option>)}
         </select></label>
         <label>Obra<select {...campo('obra_id')}>
           {editar && <option value="">Sem obra</option>}

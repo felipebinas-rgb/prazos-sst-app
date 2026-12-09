@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../supabase'
 import { useAuth } from '../auth'
 import { useDados } from '../dados'
@@ -145,6 +145,7 @@ export default function Cadastros({ secao }) {
 
       {admin && secao === 'empresas' && (
         <section className="secao">
+          <p className="card mut">A sua empresa ({empresas.find((e) => e.propria)?.nome ?? 'própria'}) já vem dos dados de <Link to="/conta">Minha conta</Link> e é usada para a sua equipe. Cadastre aqui só as empresas terceirizadas, se tiver.</p>
           <Adicionar rotulo="Nome da contratada" extra="CNPJ (opcional)" onAdicionar={(nome, cnpj) => executar(supabase.from('empresas').insert({ nome, cnpj: cnpj || null }))} />
           <p className="mut peq">Marque as obras em que cada contratada atua: os usuários dela só enxergam essas obras.</p>
           <div className="scroll">
@@ -153,7 +154,7 @@ export default function Cadastros({ secao }) {
               <tbody>
                 {empresas.map((e) => (
                   <tr key={e.id} className={e.ativa ? '' : 'desligado'}>
-                    <td>{e.propria ? <b>{e.nome}</b> : <button type="button" className="link-nome" title="Ver os documentos" onClick={() => setDocsItem({ alvo: 'empresa', item: e })}>{e.nome}</button>}{e.propria && <span className="mut peq"> · própria</span>}{e.cnpj && <><br /><span className="mut peq">{e.cnpj}</span></>}</td>
+                    <td>{e.propria ? <b>{e.nome}</b> : <button type="button" className="link-nome" title="Ver os documentos" onClick={() => setDocsItem({ alvo: 'empresa', item: e })}>{e.nome}</button>}{e.propria && <span className="mut peq"> · própria (<Link to="/conta">Minha conta</Link>)</span>}{e.cnpj && <><br /><span className="mut peq">{e.cnpj}</span></>}</td>
                     {obras.filter((o) => o.ativa).map((o) => (
                       <td key={o.id} className="c">
                         <input type="checkbox" aria-label={`${e.nome} atua em ${o.nome}`} checked={e.propria || temVinculo(e.id, o.id)} disabled={e.propria} onChange={() => alternarVinculo(e.id, o.id)} />
