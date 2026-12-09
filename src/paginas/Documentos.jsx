@@ -34,7 +34,7 @@ export default function Documentos() {
   return (
     <>
       <h2>Documentos e certificados</h2>
-      <p className="sub">Toda obrigação gerada pela matriz, por colaborador, obra, equipamento e empresa (a sua e as contratadas).</p>
+      <p className="sub">Toda obrigação gerada pela matriz, por colaborador, obra, equipamento, sua empresa e contratadas.</p>
       <div className="tools">
         <input type="search" placeholder="Buscar documento, pessoa, equipamento ou NR" aria-label="Buscar" value={q} onChange={(e) => mudar('q', e.target.value)} />
         <select aria-label="Situação" value={fs} onChange={(e) => mudar('situacao', e.target.value)}>

@@ -146,7 +146,7 @@ export default function Cadastros({ secao }) {
 
       {admin && secao === 'empresas' && (
         <section className="secao">
-          <p className="card mut">A sua empresa ({empresas.find((e) => e.propria)?.nome ?? 'própria'}) já vem dos dados de <Link to="/conta">Minha conta</Link>: clique nela para cuidar dos documentos dela (PGR, PCMSO etc.). Cadastre aqui só as empresas terceirizadas, se tiver.</p>
+          <p className="card mut">A sua empresa ({empresas.find((e) => e.propria)?.nome ?? 'própria'}) já vem dos dados de <Link to="/conta">Minha conta</Link>: clique nela para cuidar dos documentos dela, que são os mesmos da Matriz obra × documentos (PGR, PCMSO, extintores etc.). Cadastre aqui só as empresas terceirizadas, se tiver.</p>
           <Adicionar rotulo="Nome da contratada" extra="CNPJ (opcional)" onAdicionar={(nome, cnpj) => executar(supabase.from('empresas').insert({ nome, cnpj: cnpj || null }))} />
           <p className="mut peq">Marque as obras em que cada contratada atua: os usuários dela só enxergam essas obras.</p>
           <div className="scroll">

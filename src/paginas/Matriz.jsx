@@ -9,9 +9,9 @@ const slug = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().rep
 // Grupos da tabela de periodicidade, na ordem das matrizes da tela
 const GRUPOS = [
   ['colaborador', 'Matriz de função (colaboradores)'],
-  ['obra', 'Matriz de obra'],
+  ['obra', 'Matriz de obra (também vale para a sua empresa)'],
   ['equipamento', 'Equipamentos'],
-  ['empresa', 'Empresas (própria e contratadas)'],
+  ['empresa', 'Empresas contratadas'],
 ]
 
 export default function Matriz() {
@@ -146,10 +146,9 @@ export default function Matriz() {
       </div>
 
       <h2 className="espaco">Matriz obra × documentos</h2>
-      <p className="sub">Documentos que cada obra precisa ter (PCMSO, PGR e outros). Uma obra nova já entra com todos marcados; desmarque o que não se aplica. Um documento novo entra marcado em todas as obras.</p>
+      <p className="sub">Documentos que cada obra precisa ter (PCMSO, PGR e outros). Uma obra nova já entra com todos marcados; desmarque o que não se aplica. Um documento novo entra marcado em todas as obras. A <b>sua empresa</b> segue sempre esta mesma lista completa, tenha obra ou não (Cadastros › Empresas › Documentos).</p>
       <NovoDocumento rotulo="Adicionar documento" exemplo="Novo documento (ex.: Alvará de execução)" onAdicionar={(d) => adicionarDoc('obra', d)} />
-      {tiposObra.length > 0 && !obras.some((o) => o.ativa) && <p className="vazio card">Nenhuma obra em andamento: estes documentos estão sendo cobrados da <b>sua empresa</b> (Cadastros › Empresas › Documentos). Ao cadastrar a primeira obra, eles passam para a obra.</p>}
-      {tiposObra.length === 0 ? <p className="vazio card">Nenhum tipo de documento de obra ativo.</p> : obras.length === 0 ? null : (
+            {tiposObra.length === 0 ? <p className="vazio card">Nenhum tipo de documento de obra ativo.</p> : obras.length === 0 ? <p className="vazio card">Nenhuma obra cadastrada. Os documentos de obra continuam valendo para a sua empresa.</p> : (
         <div className="scroll">
           <table>
             <thead>
