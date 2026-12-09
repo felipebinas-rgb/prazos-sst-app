@@ -60,7 +60,7 @@ export function EsqueciSenha() {
     setErro('')
     setEnviando(true)
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: `${window.location.origin}/definir-senha`,
+      redirectTo: `${window.location.origin}${import.meta.env.BASE_URL}definir-senha`,
     })
     setEnviando(false)
     // Mesma resposta exista ou não o e-mail, para não revelar quem tem cadastro.
