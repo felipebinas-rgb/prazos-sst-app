@@ -56,12 +56,14 @@ Deno.serve(async (req) => {
   const email = texto(corpo.responsavel_email).toLowerCase();
   const cargo = texto(corpo.responsavel_cargo);
   const telResp = texto(corpo.responsavel_telefone, 20);
+  const versaoTermos = texto(corpo.aceite_termos, 20); // versão dos Termos que a pessoa aceitou na tela
 
   if (!razao) return resposta(400, { erro: "Informe a razão social." });
   if (!cnpjValido(cnpj)) return resposta(400, { erro: "CNPJ inválido. Confira os números." });
   if (digitos(telefone).length < 10) return resposta(400, { erro: "Informe um telefone com DDD." });
   if (!nome) return resposta(400, { erro: "Informe o nome do responsável." });
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return resposta(400, { erro: "E-mail inválido." });
+  if (!versaoTermos) return resposta(400, { erro: "Para criar a conta, aceite os Termos de Uso, a Política de Privacidade e o Acordo de Tratamento de Dados." });
 
   // CNPJ já cadastrado? (compara só os dígitos)
   const { data: existentes } = await admin.from("contas").select("cnpj").not("cnpj", "is", null);
@@ -118,6 +120,11 @@ Deno.serve(async (req) => {
     ativo: true,
   });
   if (erroPerfil) return resposta(500, { erro: `Conta criada, mas o perfil falhou: ${erroPerfil.message}` });
+
+  // 6) Registro do aceite (se falhar, o app pede o aceite de novo no primeiro acesso)
+  await admin.from("aceites").insert({
+    conta_id: conta.id, usuario_id: convite.user.id, email, tipo: "termos", versao: versaoTermos,
+  });
 
   return resposta(200, { ok: true, dias, teste_ate: fim });
 });

@@ -1,3 +1,4 @@
+import { VERSAO } from '../../src/legal/empresa.js'
 // Supabase simulado com a "Construtora Exemplo": usado pelos testes de telas e para gerar o tutorial. Nada vai para o servidor.
 const hoje = new Date(); hoje.setHours(12, 0, 0, 0)
 const iso = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10) }
@@ -108,7 +109,11 @@ const auditoria = [
   [50, 'Carla Operadora', 'colaboradores', 'incluiu', 'Thiago Nunes', { nome: 'Thiago Nunes', funcao_id: 'Carpinteiro', empresa_id: 'Construtora Exemplo', obra_id: 'Galpão Logístico Norte' }],
 ].map(([h, usuario_nome, tabela, acao, resumo, mudancas], i) => ({ id: i + 1, quando: new Date(hoje.getTime() - h * 3600e3).toISOString(), usuario_nome, tabela, acao, resumo, mudancas, conta_id: CONTA }))
 
-const TAB = { contas, empresas, obras, empresa_obras, tipos_documento, funcoes, matriz, colaboradores, equipamentos, equipamento_tipos, obra_tipos, nao_aplica, registros, profiles, auditoria,
+// Aceites: tudo aceito (para não abrir a janela de aceite); localStorage 'tut-aceite' = 'nao' simula conta sem aceite.
+const semAceite = (() => { try { return localStorage.getItem('tut-aceite') === 'nao' } catch { return false } })()
+const aceites = semAceite ? [] : [{ tipo: 'termos', versao: VERSAO, usuario_id: profiles.find((p) => p.papel === 'admin').id }, ...profiles.map((p) => ({ tipo: 'aviso_privacidade', versao: VERSAO, usuario_id: p.id }))]
+
+const TAB = { contas, aceites, empresas, obras, empresa_obras, tipos_documento, funcoes, matriz, colaboradores, equipamentos, equipamento_tipos, obra_tipos, nao_aplica, registros, profiles, auditoria,
   planos: [], plataforma_config: [{ dias_teste: 7, conta_modelo: null }] }
 function linhas(nome) {
   if (nome === 'obrigacoes') return obrigacoes()
@@ -137,7 +142,8 @@ function consulta(nome) {
   }
   return q
 }
-const sessao = { user: { id: eu.id, email: eu.email }, access_token: 'x' }
+const semSessao = (() => { try { return localStorage.getItem('tut-sessao') === 'nao' } catch { return false } })()
+const sessao = semSessao ? null : { user: { id: eu.id, email: eu.email }, access_token: 'x' }
 export const urlInicial = { caminho: window.location.pathname, hash: '', busca: '' }
 export const configurado = true
 export const supabase = {
@@ -146,7 +152,7 @@ export const supabase = {
   auth: {
     getSession: async () => ({ data: { session: sessao } }),
     onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
-    getUser: async () => ({ data: { user: sessao.user } }), signOut: async () => ({}),
+    getUser: async () => ({ data: { user: sessao?.user ?? null } }), signOut: async () => ({}),
   },
   storage: { from: () => ({ createSignedUrl: async () => ({ data: { signedUrl: '#' } }), upload: async () => ({}), remove: async () => ({}) }) },
   functions: { invoke: async () => ({ data: { emails: 1 }, error: null }) },

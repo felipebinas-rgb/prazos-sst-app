@@ -157,6 +157,25 @@ select testes.ok(not exists (select 1 from public.alertas_do_dia() a join public
 select testes.ok((select file_size_limit = 10485760 and allowed_mime_types = array['application/pdf','image/jpeg','image/png'] from storage.buckets where id = 'anexos'), 'Anexos: 10 MB e só PDF, JPG e PNG no servidor');
 
 -- =====================================================================
+-- 8. Aceite dos textos legais
+-- =====================================================================
+set role authenticated;
+select testes.como('00000000-0000-0000-0000-0000000000a3');
+select testes.erro($$select public.registrar_aceite('termos', '1.0')$$, 'Só o admin aceita os Termos');
+select public.registrar_aceite('aviso_privacidade', '1.0');
+select testes.ok((select count(*) from public.aceites where tipo = 'aviso_privacidade') = 1, 'Usuário registra que viu o aviso de privacidade');
+select testes.erro($$insert into public.aceites (tipo, versao) values ('termos', '1.0')$$, 'Ninguém grava aceite direto na tabela');
+select testes.como('00000000-0000-0000-0000-0000000000a4');
+select testes.ok((select count(*) from public.aceites where tipo = 'aviso_privacidade') = 0, 'Usuário não vê o aviso dos outros');
+select testes.como('00000000-0000-0000-0000-0000000000a1');
+select public.registrar_aceite('termos', '1.0');
+select testes.ok((select count(*) from public.aceites) = 2, 'Admin aceita os Termos e vê os aceites da conta');
+select testes.ok(testes.linhas($$delete from public.aceites$$) = 0 and testes.linhas($$update public.aceites set versao = 'x'$$) = 0, 'Ninguém apaga nem altera aceites');
+select testes.como('00000000-0000-0000-0000-0000000000b1');
+select testes.ok((select count(*) from public.aceites) = 0, 'Outra conta não vê os aceites da A');
+reset role;
+
+-- =====================================================================
 -- Resultado
 -- =====================================================================
 \echo

@@ -16,6 +16,8 @@ import Relatorio from './paginas/Relatorio'
 import Historico from './paginas/Historico'
 import Aprovacoes from './paginas/Aprovacoes'
 import Avisos from './Avisos'
+import AceiteLegal from './AceiteLegal'
+import Legal, { LinksLegais } from './paginas/Legal'
 import { useTema } from './tema'
 import { IconLayoutDashboard, IconFiles, IconFolders, IconTable, IconUsers, IconBuilding, IconIdBadge2, IconBuildingSkyscraper, IconCrane, IconWorld, IconBriefcase, IconCalendarTime, IconReportAnalytics, IconHistory, IconClipboardList, IconChecklist } from '@tabler/icons-react'
 
@@ -181,6 +183,7 @@ function Moldura2() {
           </div>
         )
       })()}
+      <AceiteLegal />
       <main>
         {erro && <p className="erro" role="alert">Falha ao carregar dados: {erro}</p>}
         <Outlet />
@@ -189,6 +192,7 @@ function Moldura2() {
         <span>Desenvolvido por</span>
         <img src={`${import.meta.env.BASE_URL}${escuro ? 'logo-docupdate-escuro.png' : 'logo-docupdate.png'}`} alt="DocUpdate" height="36" />
       </footer>
+      <LinksLegais />
     </>
   )
 }
@@ -216,6 +220,9 @@ export default function App() {
           <Route path="/esqueci-senha" element={<EsqueciSenha />} />
           <Route path="/definir-senha" element={<DefinirSenha />} />
           <Route path="/criar-conta" element={<CriarConta />} />
+          <Route path="/termos" element={<Legal doc="termos" />} />
+          <Route path="/privacidade" element={<Legal doc="privacidade" />} />
+          <Route path="/lgpd" element={<Legal doc="lgpd" />} />
           <Route element={<Protegida />}>
             <Route element={<AreaLogada />}>
               <Route path="/" element={<Painel />} />

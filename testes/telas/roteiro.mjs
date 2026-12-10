@@ -71,14 +71,14 @@ const resultados = []
 const registrar = (ok, perfil, teste, detalhe = '') => resultados.push({ ok, perfil, teste, detalhe })
 const navegador = await chromium.launch()
 
-async function abrir(papel, rota, largura = 1366) {
+async function abrir(papel, rota, largura = 1366, extra = {}) {
   const ctx = await navegador.newContext({ viewport: { width: largura, height: 900 } })
   const pg = await ctx.newPage()
   const erros = []
   pg.on('pageerror', (e) => erros.push(e.message))
   pg.on('console', (m) => { if (m.type() === 'error' && !/fonts\.g|Failed to load resource/.test(m.text())) erros.push(m.text()) })
   await pg.goto(BASE + '/')
-  await pg.evaluate((p) => { localStorage.setItem('tut-papel', p); localStorage.setItem('tema', 'claro'); localStorage.setItem('matriz-modo', 'tabela') }, papel)
+  await pg.evaluate(([p, x]) => { localStorage.clear(); localStorage.setItem('tut-papel', p); localStorage.setItem('tema', 'claro'); localStorage.setItem('matriz-modo', 'tabela'); for (const [k, v] of Object.entries(x)) localStorage.setItem(k, v) }, [papel, extra])
   await pg.goto(BASE + rota)
   await pg.waitForTimeout(500)
   return { pg, ctx, erros }
@@ -124,6 +124,47 @@ for (const [rota] of PERFIS.admin.abre) {
   const t = await abrir('admin', rota, 390)
   const larg = await t.pg.evaluate(() => document.documentElement.scrollWidth)
   registrar(larg <= 391, 'celular', `${rota} cabe em 390 px`, larg > 391 ? `largura ${larg}px` : '')
+  await t.ctx.close()
+}
+
+// Textos legais e aceite
+for (const [rota, titulo] of [['/termos', 'Termos de Uso'], ['/privacidade', 'Política de Privacidade'], ['/lgpd', 'Acordo de Tratamento de Dados']]) {
+  for (const larg of [1366, 390]) {
+    const t = await abrir('admin', rota, larg)
+    const h1 = await t.pg.locator('.legal-texto h1').first().innerText().catch(() => '')
+    const tamanho = await t.pg.evaluate(() => document.documentElement.scrollWidth)
+    const ok = h1.includes(titulo) && t.erros.length === 0 && tamanho <= larg + 1
+    registrar(ok, 'público', `${rota} abre (${larg}px)`, ok ? '' : `título "${h1}", largura ${tamanho}px; ${t.erros.join(' | ')}`)
+    await t.ctx.close()
+  }
+}
+{
+  const t = await abrir('admin', '/', 1366, { 'tut-aceite': 'nao' })
+  const janela = await t.pg.locator('.fundo-dialogo.aceite').isVisible().catch(() => false)
+  const botao = t.pg.getByRole('button', { name: 'Aceitar e continuar' })
+  const travado = janela && (await botao.isDisabled())
+  await t.pg.locator('.aceite input[type=checkbox]').check().catch(() => {})
+  await botao.click().catch(() => {})
+  await t.pg.waitForTimeout(300)
+  const fechou = !(await t.pg.locator('.fundo-dialogo.aceite').isVisible().catch(() => false))
+  registrar(travado && fechou, 'admin', 'sem aceite: janela trava até marcar e aceitar', `janela=${janela} travado=${travado} fechou=${fechou}`)
+  await t.ctx.close()
+}
+for (const papel of ['tecnico', 'terceirizada']) {
+  const t = await abrir(papel, '/', 1366, { 'tut-aceite': 'nao' })
+  const janela = await t.pg.locator('.fundo-dialogo.aceite').isVisible().catch(() => false)
+  const aviso = await t.pg.locator('.aviso-privacidade').isVisible().catch(() => false)
+  await t.pg.getByRole('button', { name: 'Entendi' }).click().catch(() => {})
+  await t.pg.waitForTimeout(300)
+  const sumiu = !(await t.pg.locator('.aviso-privacidade').isVisible().catch(() => false))
+  registrar(!janela && aviso && sumiu, papel, 'não pede Termos; mostra aviso de privacidade uma vez', `janela=${janela} aviso=${aviso} sumiu=${sumiu}`)
+  await t.ctx.close()
+}
+{
+  const t = await abrir('admin', '/')
+  const nada = !(await t.pg.locator('.fundo-dialogo.aceite, .aviso-privacidade').first().isVisible().catch(() => false))
+  const links = await t.pg.locator('.links-legais a').count()
+  registrar(nada && links === 3, 'admin', 'com aceite: nada aparece; rodapé tem os 3 links', `aviso=${!nada} links=${links}`)
   await t.ctx.close()
 }
 

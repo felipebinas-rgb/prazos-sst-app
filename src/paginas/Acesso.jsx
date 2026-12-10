@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { supabase, urlInicial } from '../supabase'
 import { useAuth } from '../auth'
+import { LinksLegais } from './Legal'
+import { VERSAO } from '../legal/empresa'
 import { traduzErro, mascara, cnpjValido, digitos } from '../lib'
 
 function Moldura({ titulo, children }) {
@@ -17,6 +19,7 @@ function Moldura({ titulo, children }) {
         <span>Desenvolvido por</span>
         <img src={`${import.meta.env.BASE_URL}logo-docupdate-escuro.png`} alt="DocUpdate" height="36" />
       </footer>
+      <LinksLegais />
     </div>
   )
 }
@@ -91,9 +94,9 @@ export function CriarConta() {
     setErro('')
     if (!cnpjValido(form.cnpj)) return setErro('CNPJ inválido. Confira os números.')
     if (digitos(form.telefone).length < 10) return setErro('Informe o telefone da empresa com DDD.')
-    if (!aceite) return setErro('Confirme que você responde pela empresa.')
+    if (!aceite) return setErro('Para criar a conta, confirme que responde pela empresa e aceita os Termos.')
     setEnviando(true)
-    const { data, error } = await supabase.functions.invoke('criar-conta', { body: form })
+    const { data, error } = await supabase.functions.invoke('criar-conta', { body: { ...form, aceite_termos: VERSAO } })
     setEnviando(false)
     if (error) {
       let msg = error.message
@@ -128,7 +131,7 @@ export function CriarConta() {
         <label>Seu celular (opcional)<input type="tel" placeholder="(00) 00000-0000" {...campo('responsavel_telefone', mascara.tel)} /></label>
         {/* campo-armadilha para robôs: fica escondido para pessoas */}
         <label className="armadilha" aria-hidden="true">Site<input type="text" tabIndex={-1} autoComplete="off" {...campo('site')} /></label>
-        <label className="check"><input type="checkbox" checked={aceite} onChange={(e) => setAceite(e.target.checked)} /> Declaro que respondo por esta empresa e autorizo o uso destes dados para criar a conta.</label>
+        <label className="check"><input type="checkbox" checked={aceite} onChange={(e) => setAceite(e.target.checked)} /> <span>Declaro que respondo por esta empresa e aceito, em nome dela, os <Link to="/termos" target="_blank">Termos de Uso</Link>, a <Link to="/privacidade" target="_blank">Política de Privacidade</Link> e o <Link to="/lgpd" target="_blank">Acordo de Tratamento de Dados</Link>.</span></label>
         {erro && <p className="erro" role="alert">{erro}</p>}
         <button className="pri" disabled={enviando}>{enviando ? 'Criando…' : 'Criar conta e começar o teste'}</button>
       </form>
