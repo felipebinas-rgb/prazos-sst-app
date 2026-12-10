@@ -1,3 +1,4 @@
+import { prepararAnexo, ACEITA_ANEXO } from './anexo'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
 import { useAuth } from './auth'
@@ -53,15 +54,16 @@ export function RegistroDialogo({ item, onFechar, onSalvo }) {
     e.preventDefault()
     setErro('')
     if (vencimento < emissao) return setErro('O vencimento não pode ser antes da emissão.')
-    if (arquivo && arquivo.size > 10 * 1024 * 1024) return setErro('O anexo pode ter no máximo 10 MB.')
     setSalvando(true)
     let anexo_path = null
     if (arquivo) {
+      let pronto
+      try { pronto = await prepararAnexo(arquivo) } catch (x) { setSalvando(false); return setErro(x.message || 'Não foi possível ler o anexo.') }
       const pasta = item.empresa_id ?? perfil.empresa_id ?? 'interno'
-      const ext = (arquivo.name.split('.').pop() || 'pdf').toLowerCase().replace(/[^a-z0-9]/g, '')
+      const ext = pronto.extensao
       // <conta>/<empresa ou interno>/<arquivo>: a pasta da conta isola os anexos de cada cliente
       anexo_path = `${perfil.conta_id}/${pasta}/${crypto.randomUUID()}.${ext}`
-      const up = await supabase.storage.from('anexos').upload(anexo_path, arquivo, { contentType: arquivo.type || undefined })
+      const up = await supabase.storage.from('anexos').upload(anexo_path, pronto.arquivo, { contentType: pronto.tipo })
       if (up.error) {
         setSalvando(false)
         return setErro('Falha ao enviar o anexo: ' + traduzErro(up.error))
@@ -101,8 +103,8 @@ export function RegistroDialogo({ item, onFechar, onSalvo }) {
           <input type="date" required value={vencimento} onChange={(e) => setVencimento(e.target.value)} />
         </label>
         <label>Responsável<input type="text" value={responsavel} onChange={(e) => setResponsavel(e.target.value)} /></label>
-        <label>Anexo (certificado, ASO, laudo · PDF ou foto, até 10 MB)
-          <input type="file" accept=".pdf,image/*" onChange={(e) => setArquivo(e.target.files?.[0] ?? null)} />
+        <label>Anexo (certificado, ASO, laudo · PDF, JPG ou PNG, até 2 MB; fotos são reduzidas automaticamente)
+          <input type="file" accept={ACEITA_ANEXO} onChange={(e) => setArquivo(e.target.files?.[0] ?? null)} />
         </label>
         <label>Observação<input type="text" value={observacao} onChange={(e) => setObservacao(e.target.value)} /></label>
         {perfil?.papel === 'terceirizada' && <p className="mut peq">O documento vai para aprovação da contratante e só passa a contar depois de aprovado.</p>}
