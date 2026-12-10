@@ -105,6 +105,7 @@ export function RegistroDialogo({ item, onFechar, onSalvo }) {
           <input type="file" accept=".pdf,image/*" onChange={(e) => setArquivo(e.target.files?.[0] ?? null)} />
         </label>
         <label>Observação<input type="text" value={observacao} onChange={(e) => setObservacao(e.target.value)} /></label>
+        {perfil?.papel === 'terceirizada' && <p className="mut peq">O documento vai para aprovação da contratante e só passa a contar depois de aprovado.</p>}
         {erro && <p className="erro" role="alert">{erro}</p>}
         <div className="acts">
           <button type="button" onClick={onFechar}>Cancelar</button>
@@ -113,6 +114,13 @@ export function RegistroDialogo({ item, onFechar, onSalvo }) {
       </form>
     </Dialogo>
   )
+}
+
+// Etiqueta do último envio da contratada: em análise ou reprovado (com o motivo)
+export function Analise({ i }) {
+  if (i.analise === 'pendente') return <span className="pill analise">Aguardando aprovação</span>
+  if (i.analise === 'reprovado') return <span className="analise-rep peq"><span className="pill venc">Envio reprovado</span>{i.analise_motivo && <> {i.analise_motivo}</>}</span>
+  return null
 }
 
 export async function abrirAnexo(caminho) {
@@ -169,6 +177,7 @@ export function DocumentosDoItem({ alvo, item, onFechar }) {
                   <span className="doc-item-sit">
                     <Pill s={i.situacao} />
                     {i.vencimento && <span className="mut peq">{i.situacao === 'venc' ? 'venceu em' : 'até'} {dataBR(i.vencimento)} · {quando(i.dias)}</span>}
+                    <Analise i={i} />
                   </span>
                   <span className="acoes">
                     {i.situacao === 'na' ? (

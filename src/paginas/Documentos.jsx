@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useDados } from '../dados'
-import { Pill, RegistroDialogo, abrirAnexo } from '../componentes'
+import { Analise, Pill, RegistroDialogo, abrirAnexo } from '../componentes'
 import { ALVO, ORDEM, SITUACAO, dataBR, mesesTxt, quando } from '../lib'
 
 export default function Documentos() {
@@ -62,7 +62,7 @@ export default function Documentos() {
                 <td data-l="Obra">{nomeObra(i)}</td>
                 <td data-l="Emissão">{dataBR(i.emissao)}</td>
                 <td data-l="Vencimento">{dataBR(i.vencimento)}{i.registro_id && <><br /><span className="mut peq">{quando(i.dias)}</span></>}</td>
-                <td data-l="Situação"><Pill s={i.situacao} /></td>
+                <td data-l="Situação"><Pill s={i.situacao} /><Analise i={i} /></td>
                 <td data-l="">
                   <div className="acoes">
                     {i.anexo_path && <button className="sm" onClick={() => abrirAnexo(i.anexo_path)}>Anexo</button>}

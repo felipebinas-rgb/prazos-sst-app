@@ -19,11 +19,11 @@ const CAMPO = {
   ativo: 'Ativo', ativa: 'Ativa', papel: 'Perfil', email: 'E-mail', meses: 'Periodicidade (meses)', ordem: 'Ordem',
   aviso1: '1º aviso (dias)', aviso2: '2º aviso (dias)', aviso3: '3º aviso (dias)', base_legal: 'Base legal',
   motivo: 'Motivo', propria: 'Empresa própria', alvo: 'Vínculo', endereco: 'Endereço', razao_social: 'Razão social',
-  nome_fantasia: 'Nome fantasia', logo_path: 'Logo', telefone: 'Telefone',
+  nome_fantasia: 'Nome fantasia', logo_path: 'Logo', telefone: 'Telefone', status: 'Aprovação', motivo_reprovacao: 'Motivo da reprovação',
 }
 // Campos que já aparecem no nome do item
 const OCULTAR = {
-  registros: ['alvo', 'tipo_id', 'ref_id', 'empresa_id'], nao_aplica: ['tipo_id', 'ref_id'],
+  registros: ['alvo', 'tipo_id', 'ref_id', 'empresa_id', 'analisado_por', 'analisado_em'], nao_aplica: ['tipo_id', 'ref_id'],
   matriz: ['funcao_id', 'tipo_id'], obra_tipos: ['obra_id', 'tipo_id'], equipamento_tipos: ['equipamento_id', 'tipo_id'],
   empresa_obras: ['empresa_id', 'obra_id'],
 }

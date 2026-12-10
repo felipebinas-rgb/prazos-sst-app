@@ -395,3 +395,9 @@ dialog:has(.previa) { width: min(980px, 96vw) }
 label.arquivo { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px; border-radius: 6px; background: var(--yel); color: #111; font-weight: 600; cursor: pointer }
 label.arquivo input { position: absolute; width: 1px; height: 1px; opacity: 0 }
 .tools > button svg { vertical-align: -4px; margin-inline-end: 4px }
+
+/* Aprovação dos documentos da contratada */
+.pill.analise { color: var(--azul); border-style: dashed }
+.analise-rep { display: block; color: var(--red) } .analise-rep .pill { margin-right: 4px }
+.subnav .contador, nav .contador { display: inline-block; min-width: 20px; padding: 0 6px; margin-left: 6px; border-radius: 99px; background: var(--red); color: #fff; font-size: 12px; line-height: 20px; text-align: center }
+.sino-aprovar { all: unset; box-sizing: border-box; display: flex; justify-content: space-between; gap: 8px; width: 100%; cursor: pointer; padding: 10px 12px; margin-bottom: 8px; border-radius: 8px; background: light-dark(#e8f0fb, #1d2a3a); color: var(--azul) }

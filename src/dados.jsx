@@ -20,6 +20,8 @@ export function DadosProvider({ children }) {
   // obrigacoesTodas inclui as marcadas "Não se aplica"; o resto do app usa só as exigidas
   const [obrigacoesTodas, setTodas] = useState([])
   const obrigacoes = useMemo(() => obrigacoesTodas.filter((i) => i.situacao !== 'na'), [obrigacoesTodas])
+  // Documentos enviados pela contratada esperando aprovação
+  const aguardando = useMemo(() => obrigacoesTodas.filter((i) => i.analise === 'pendente'), [obrigacoesTodas])
   const [obras, setObras] = useState([])
   const [empresaObras, setEmpresaObras] = useState([])
   const [carregando, setCarregando] = useState(true)
@@ -61,7 +63,7 @@ export function DadosProvider({ children }) {
   )
 
   return (
-    <DadosCtx.Provider value={{ obrigacoes, obrigacoesTodas, obras, empresaObras, carregando, erro, recarregar, obraSel, setObraSel, naObra, nomeObra }}>
+    <DadosCtx.Provider value={{ obrigacoes, obrigacoesTodas, aguardando, obras, empresaObras, carregando, erro, recarregar, obraSel, setObraSel, naObra, nomeObra }}>
       {children}
     </DadosCtx.Provider>
   )

@@ -14,9 +14,10 @@ import Conta from './paginas/Conta'
 import Plataforma from './paginas/Plataforma'
 import Relatorio from './paginas/Relatorio'
 import Historico from './paginas/Historico'
+import Aprovacoes from './paginas/Aprovacoes'
 import Avisos from './Avisos'
 import { useTema } from './tema'
-import { IconLayoutDashboard, IconFiles, IconFolders, IconTable, IconUsers, IconBuilding, IconIdBadge2, IconBuildingSkyscraper, IconCrane, IconWorld, IconBriefcase, IconCalendarTime, IconReportAnalytics, IconHistory, IconClipboardList } from '@tabler/icons-react'
+import { IconLayoutDashboard, IconFiles, IconFolders, IconTable, IconUsers, IconBuilding, IconIdBadge2, IconBuildingSkyscraper, IconCrane, IconWorld, IconBriefcase, IconCalendarTime, IconReportAnalytics, IconHistory, IconClipboardList, IconChecklist } from '@tabler/icons-react'
 
 const MENU = [
   { to: '/', icone: IconLayoutDashboard, rotulo: 'Painel', papeis: ['admin', 'tecnico', 'operador', 'terceirizada'], end: true },
@@ -49,6 +50,7 @@ const SUBMENU_CADASTROS = [
   { to: '/cadastros/equipe', icone: IconIdBadge2, rotulo: 'Equipe', papeis: ['admin', 'tecnico', 'operador', 'terceirizada'] },
   { to: '/cadastros/obras', icone: IconBuildingSkyscraper, rotulo: 'Obras', papeis: ['admin', 'tecnico', 'operador'] },
   { to: '/cadastros/equipamentos', icone: IconCrane, rotulo: 'Equipamentos', papeis: ['admin', 'tecnico', 'operador'] },
+  { to: '/cadastros/aprovacoes', icone: IconChecklist, rotulo: 'Aprovações', papeis: ['admin', 'tecnico'], contador: true },
 ]
 
 // Barreira: exige login + perfil ativo (+ papel, quando informado)
@@ -99,7 +101,7 @@ function SoDono() {
 
 function Moldura2() {
   const { perfil, sair } = useAuth()
-  const { obras, obraSel, setObraSel, erro } = useDados()
+  const { obras, obraSel, setObraSel, erro, aguardando } = useDados()
   const { tema, setTema, escuro } = useTema()
   const { pathname } = useLocation()
   const abas = SUBMENU_CADASTROS.filter((m) => m.papeis.includes(perfil.papel))
@@ -158,7 +160,7 @@ function Moldura2() {
         )}
         {emCadastros && abas.length > 1 && (
           <nav className="subnav" aria-label={perfil.papel === 'admin' ? 'Cadastros' : 'Gestão de documentos'}>
-            {abas.map((m) => <NavLink key={m.to} to={m.to}><m.icone size={17} stroke={1.75} aria-hidden="true" />{m.rotulo}</NavLink>)}
+            {abas.map((m) => <NavLink key={m.to} to={m.to}><m.icone size={17} stroke={1.75} aria-hidden="true" />{m.rotulo}{m.contador && aguardando.length > 0 && <span className="contador">{aguardando.length}</span>}</NavLink>)}
           </nav>
         )}
       </header>
@@ -224,6 +226,7 @@ export default function App() {
               </Route>
               <Route element={<Protegida papeis={['admin', 'tecnico']} />}>
                 <Route path="/relatorios/historico" element={<Historico />} />
+                <Route path="/cadastros/aprovacoes" element={<Aprovacoes />} />
                 <Route path="/matriz" element={<Navigate to="/matriz/funcao" replace />} />
                 <Route path="/matriz/funcao" element={<Matriz secao="funcao" />} />
                 <Route path="/matriz/obra" element={<Matriz secao="obra" />} />
