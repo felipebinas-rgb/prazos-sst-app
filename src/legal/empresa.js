@@ -11,10 +11,10 @@ export const EMPRESA = {
   site: 'docupdate.com.br',
   app: 'app.docupdate.com.br',
   diasRetencao: 90, // dias que os dados ficam guardados depois do cancelamento
-  regiaoDados: null, // região do servidor do Supabase, ex.: 'São Paulo (Brasil)'
+  regiaoDados: 'Estados Unidos (Virgínia do Norte)', // região do servidor do Supabase (conferida em 10/12)
 }
 
 export const VERSAO = '1.0'
 export const VIGENCIA = '10/12/2026'
 
-export const completo = ['razaoSocial', 'cnpj', 'endereco', 'foro', 'regiaoDados'].every((k) => EMPRESA[k])
+export const completo = ['razaoSocial', 'cnpj', 'endereco', 'foro'].every((k) => EMPRESA[k])
