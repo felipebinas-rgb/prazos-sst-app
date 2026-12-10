@@ -1,8 +1,11 @@
 // Prepara o anexo antes do envio: só PDF, JPG e PNG (HEIC do iPhone vira JPG),
-// fotos são reduzidas no próprio aparelho e o arquivo final tem no máximo 2 MB.
-// O mesmo limite e os mesmos formatos valem no servidor (bucket 'anexos').
+// fotos são reduzidas no próprio aparelho (até 2 MB). PDF: até 2 MB para colaboradores e
+// equipamentos; até 10 MB para documentos de obra e de empresa (programas e laudos).
+// No servidor (bucket 'anexos') o teto é 10 MB e só PDF, JPG e PNG.
 
 export const LIMITE_ANEXO = 2 * 1024 * 1024
+export const LIMITE_ANEXO_GRANDE = 10 * 1024 * 1024
+export const limiteDoAlvo = (alvo) => (['obra', 'empresa'].includes(alvo) ? LIMITE_ANEXO_GRANDE : LIMITE_ANEXO)
 export const ACEITA_ANEXO = '.pdf,.jpg,.jpeg,.png,.heic,.heif,application/pdf,image/jpeg,image/png,image/heic,image/heif'
 const mb = (n) => (n / 1024 / 1024).toFixed(1).replace('.', ',')
 
@@ -42,10 +45,10 @@ async function comprimir(blob) {
 }
 
 // Devolve { arquivo, extensao, aviso } pronto para enviar, ou lança um erro com mensagem para o usuário
-export async function prepararAnexo(f) {
+export async function prepararAnexo(f, limite = LIMITE_ANEXO) {
   if (ehPDF(f)) {
-    if (f.size > LIMITE_ANEXO) {
-      throw new Error(`O PDF tem ${mb(f.size)} MB e o limite é 2 MB. Reduza o tamanho (ex.: "Reduzir tamanho do arquivo" no leitor de PDF, ou digitalize em preto e branco / menor resolução) e tente de novo.`)
+    if (f.size > limite) {
+      throw new Error(`O PDF tem ${mb(f.size)} MB e o limite para este documento é ${Math.round(limite / 1048576)} MB. Reduza o tamanho (ex.: "Reduzir tamanho do arquivo" no leitor de PDF, ou digitalize em preto e branco / menor resolução) e tente de novo.`)
     }
     return { arquivo: f, tipo: 'application/pdf', extensao: 'pdf', aviso: '' }
   }

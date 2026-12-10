@@ -1,4 +1,4 @@
-import { prepararAnexo, ACEITA_ANEXO } from './anexo'
+import { prepararAnexo, ACEITA_ANEXO, limiteDoAlvo } from './anexo'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
 import { useAuth } from './auth'
@@ -58,7 +58,7 @@ export function RegistroDialogo({ item, onFechar, onSalvo }) {
     let anexo_path = null
     if (arquivo) {
       let pronto
-      try { pronto = await prepararAnexo(arquivo) } catch (x) { setSalvando(false); return setErro(x.message || 'Não foi possível ler o anexo.') }
+      try { pronto = await prepararAnexo(arquivo, limiteDoAlvo(item.alvo)) } catch (x) { setSalvando(false); return setErro(x.message || 'Não foi possível ler o anexo.') }
       const pasta = item.empresa_id ?? perfil.empresa_id ?? 'interno'
       const ext = pronto.extensao
       // <conta>/<empresa ou interno>/<arquivo>: a pasta da conta isola os anexos de cada cliente
@@ -103,7 +103,7 @@ export function RegistroDialogo({ item, onFechar, onSalvo }) {
           <input type="date" required value={vencimento} onChange={(e) => setVencimento(e.target.value)} />
         </label>
         <label>Responsável<input type="text" value={responsavel} onChange={(e) => setResponsavel(e.target.value)} /></label>
-        <label>Anexo (certificado, ASO, laudo · PDF, JPG ou PNG, até 2 MB; fotos são reduzidas automaticamente)
+        <label>Anexo (certificado, ASO, laudo · PDF, JPG ou PNG, até {limiteDoAlvo(item.alvo) / 1048576} MB; fotos são reduzidas automaticamente)
           <input type="file" accept={ACEITA_ANEXO} onChange={(e) => setArquivo(e.target.files?.[0] ?? null)} />
         </label>
         <label>Observação<input type="text" value={observacao} onChange={(e) => setObservacao(e.target.value)} /></label>
