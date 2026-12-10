@@ -131,7 +131,13 @@ function Moldura2() {
               </select>
             </label>
             <Avisos />
-            <a className="ajuda" href={`${import.meta.env.BASE_URL}tutorial/`} target="_blank" rel="noopener" title="Tutorial: como usar o DocUpdate" aria-label="Ajuda: abrir o tutorial">?</a>
+            <details className="ajuda-menu">
+              <summary className="ajuda" title="Ajuda: tutorial do DocUpdate" aria-label="Ajuda">?</summary>
+              <div className="ajuda-painel" onClick={(e) => { if (e.target.closest('a')) e.currentTarget.parentElement.open = false }}>
+                <a href={`${import.meta.env.BASE_URL}tutorial/`} target="_blank" rel="noopener"><b>Tutorial interativo</b><span>As telas do app com a explicação de cada botão</span></a>
+                <a href={`${import.meta.env.BASE_URL}tutorial/Tutorial-DocUpdate.pdf`} download="Tutorial DocUpdate.pdf"><b>Baixar tutorial em PDF</b><span>Todas as funções, menus e processos para imprimir</span></a>
+              </div>
+            </details>
             <div className="quem">
               <b>{perfil.nome || perfil.email}</b>
               <small>{PAPEL[perfil.papel]}{perfil.empresas?.nome ? ` · ${perfil.empresas.nome}` : ''}</small>

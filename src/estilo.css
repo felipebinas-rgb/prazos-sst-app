@@ -403,5 +403,8 @@ label.arquivo input { position: absolute; width: 1px; height: 1px; opacity: 0 }
 .sino-aprovar { all: unset; box-sizing: border-box; display: flex; justify-content: space-between; gap: 8px; width: 100%; cursor: pointer; padding: 10px 12px; margin-bottom: 8px; border-radius: 8px; background: light-dark(#e8f0fb, #1d2a3a); color: var(--azul) }
 
 /* Botão de ajuda (abre o tutorial interativo) */
+.ajuda-menu { position: relative } .ajuda-menu summary { list-style: none; cursor: pointer } .ajuda-menu summary::-webkit-details-marker { display: none }
+.ajuda-painel { position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; width: min(300px, 90vw); background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 10px 30px rgb(0 0 0 / .25); padding: 6px }
+.ajuda-painel a { display: grid; gap: 2px; padding: 10px 12px; border-radius: 6px; text-decoration: none; color: var(--ink) } .ajuda-painel a:hover, .ajuda-painel a:focus-visible { background: color-mix(in srgb, var(--yel) 22%, transparent); outline: none } .ajuda-painel span { font-size: 13px; color: var(--mut) }
 .ajuda { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 99px; border: 1px solid #55585c; color: #f4f2ec; font: 700 20px "Barlow Condensed", sans-serif; text-decoration: none }
 .ajuda:hover, .ajuda:focus-visible { border-color: var(--yel); color: var(--yel); outline: none }

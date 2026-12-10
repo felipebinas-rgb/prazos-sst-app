@@ -27,11 +27,13 @@ button{font:inherit;color:inherit}
 .marca{font-size:26px}.marca span{color:var(--yel)}
 .topo small{color:#c9c6bd;font-size:15px}
 .topo a{color:#111;background:var(--yel);text-decoration:none;font-weight:600;padding:9px 16px;border-radius:8px;white-space:nowrap}
+.topo a.pdf{background:none;color:#f4f2ec;border:1px solid #55585c}.topo a.pdf:hover{border-color:var(--yel);color:var(--yel)}
+@media (max-width:480px){.topo a,.menu-btn{padding:8px 10px!important;font-size:14px}.topo a.app{display:none}.marca{font-size:22px}}
 .menu-btn{display:none;background:none;border:1px solid #55585c;border-radius:8px;padding:8px 12px;color:#f4f2ec;cursor:pointer}
 </style>
 <header class="topo"><div class="zebra"></div><div class="in">
   <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap"><span class="marca">Doc<span>Update</span></span><small>Tutorial interativo</small></div>
-  <div style="display:flex;gap:10px;align-items:center"><button class="menu-btn" id="abrirIndice" aria-expanded="false">Índice</button><a href="../">Abrir o app</a></div>
+  <div style="display:flex;gap:10px;align-items:center"><button class="menu-btn" id="abrirIndice" aria-expanded="false">Índice</button><a class="pdf" href="Tutorial-DocUpdate.pdf" download="Tutorial DocUpdate.pdf">Baixar PDF</a><a class="app" href="../">Abrir o app</a></div>
 </div></header>
 
 <style>
