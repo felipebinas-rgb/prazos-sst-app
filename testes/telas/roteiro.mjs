@@ -1,0 +1,135 @@
+// Roteiro automático das telas do DocUpdate SST, nos 4 perfis, com o Supabase simulado.
+// Abre cada tela, confere o título esperado, os menus de cada perfil, os bloqueios de acesso,
+// as janelas principais e se algo estoura a largura no celular. Falhou algo: termina com erro.
+// Uso: npm run testar:telas   (na primeira vez: npx playwright install chromium)
+import { execSync } from 'node:child_process'
+import { createServer } from 'node:http'
+import { readFile, stat } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
+import path from 'node:path'
+import { chromium } from 'playwright'
+
+const aqui = path.dirname(fileURLToPath(import.meta.url))
+const DIST = path.join(aqui, '.dist')
+execSync(`npx vite build -c ${path.join(aqui, 'vite.telas.mjs')}`, { stdio: 'inherit', cwd: path.join(aqui, '../..') })
+
+// Servidor estático com volta para o index.html (rotas do React Router)
+const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.pdf': 'application/pdf', '.json': 'application/json' }
+const servidor = createServer(async (req, res) => {
+  let arq = path.join(DIST, decodeURIComponent(req.url.split('?')[0]))
+  try { if ((await stat(arq)).isDirectory()) arq = path.join(arq, 'index.html') } catch { arq = path.join(DIST, 'index.html') }
+  try { res.writeHead(200, { 'Content-Type': TIPOS[path.extname(arq)] || 'application/octet-stream' }); res.end(await readFile(arq)) }
+  catch { res.writeHead(404); res.end() }
+}).listen(0)
+const BASE = `http://127.0.0.1:${servidor.address().port}`
+
+// O que cada perfil abre: [rota, texto esperado na página] — rota bloqueada volta ao Painel
+const PAINEL = 'dos documentos em dia'
+const PERFIS = {
+  admin: {
+    menu: ['Painel', 'Cadastros', 'Matrizes e prazos', 'Usuários', 'Relatórios', 'Consulta documentos'],
+    semMenu: ['Gestão de documentos'],
+    abre: [['/', PAINEL], ['/cadastros/empresas', 'Empresas'], ['/cadastros/equipe', 'Equipe e terceiros'], ['/cadastros/obras', 'Obras'],
+      ['/cadastros/equipamentos', 'Equipamentos'], ['/cadastros/aprovacoes', 'Aprovações'], ['/matriz/funcao', 'Matriz função'],
+      ['/matriz/obra', 'Documentos de obra'], ['/matriz/prazos', 'Prazos e avisos'], ['/usuarios', 'Usuários'], ['/relatorios', 'Relatório para fiscalização'],
+      ['/relatorios/historico', 'Histórico de alterações'], ['/documentos', 'Documentos e certificados'], ['/conta', 'Minha conta']],
+    bloqueia: [],
+  },
+  tecnico: {
+    menu: ['Painel', 'Gestão de documentos', 'Matrizes e prazos', 'Relatórios'],
+    semMenu: ['Usuários', 'Consulta documentos', 'Minha conta'],
+    abre: [['/cadastros/equipe', 'Equipe e terceiros'], ['/cadastros/aprovacoes', 'Aprovações'], ['/matriz/funcao', 'Matriz função'], ['/relatorios/historico', 'Histórico de alterações']],
+    bloqueia: ['/usuarios', '/conta'],
+  },
+  operador: {
+    menu: ['Painel', 'Gestão de documentos', 'Relatórios'],
+    semMenu: ['Matrizes e prazos', 'Usuários', 'Consulta documentos'],
+    abre: [['/cadastros/equipe', 'Equipe e terceiros'], ['/cadastros/equipamentos', 'Equipamentos'], ['/relatorios', 'Relatório para fiscalização']],
+    bloqueia: ['/matriz/funcao', '/cadastros/aprovacoes', '/relatorios/historico', '/usuarios', '/conta'],
+  },
+  terceirizada: {
+    menu: ['Painel', 'Gestão de documentos', 'Relatórios', 'Consulta documentos'],
+    semMenu: ['Matrizes e prazos', 'Usuários'],
+    abre: [['/cadastros/equipe', 'Meus colaboradores'], ['/documentos', 'Documentos e certificados'], ['/relatorios', 'Relatório para fiscalização']],
+    bloqueia: ['/cadastros/empresas', '/cadastros/aprovacoes', '/matriz/funcao', '/relatorios/historico', '/usuarios', '/conta'],
+  },
+}
+// Janelas e botões (perfil administrador): [rota, cliques..., texto esperado]
+const JANELAS = [
+  ['/', ['summary[aria-label^="Avisos"]'], 'aguardando aprovação'],
+  ['/', ['summary.ajuda'], 'Baixar tutorial em PDF'],
+  ['/', ['text=Personalizar painel'], 'Marque os painéis'],
+  ['/cadastros/equipe', ['text=Novo colaborador'], 'Vai gerar'],
+  ['/cadastros/equipe', ['text=Importar planilha'], 'Baixar modelo'],
+  ['/cadastros/empresas', ['tbody tr >> nth=0 >> text=Documentos'], 'Renovar'],
+  ['/cadastros/empresas', ['tbody tr >> nth=0 >> text=Documentos', 'dialog >> text=Renovar >> nth=0'], 'Data de emissão'],
+  ['/cadastros/aprovacoes', ['button:has-text("Reprovar") >> nth=0'], 'Motivo'],
+  ['/matriz/funcao', ['text=Cartões'], 'Exigências'],
+]
+
+const resultados = []
+const registrar = (ok, perfil, teste, detalhe = '') => resultados.push({ ok, perfil, teste, detalhe })
+const navegador = await chromium.launch()
+
+async function abrir(papel, rota, largura = 1366) {
+  const ctx = await navegador.newContext({ viewport: { width: largura, height: 900 } })
+  const pg = await ctx.newPage()
+  const erros = []
+  pg.on('pageerror', (e) => erros.push(e.message))
+  pg.on('console', (m) => { if (m.type() === 'error' && !/fonts\.g|Failed to load resource/.test(m.text())) erros.push(m.text()) })
+  await pg.goto(BASE + '/')
+  await pg.evaluate((p) => { localStorage.setItem('tut-papel', p); localStorage.setItem('tema', 'claro'); localStorage.setItem('matriz-modo', 'tabela') }, papel)
+  await pg.goto(BASE + rota)
+  await pg.waitForTimeout(500)
+  return { pg, ctx, erros }
+}
+const temTexto = (pg, t) => pg.locator('main, dialog[open], .sino-painel, .ajuda-painel').getByText(t, { exact: false }).first().isVisible().catch(() => false)
+
+for (const [papel, cfg] of Object.entries(PERFIS)) {
+  // Menu
+  const { pg, ctx, erros } = await abrir(papel, '/')
+  const itens = await pg.locator('header nav').first().locator('a').allInnerTexts()
+  for (const m of cfg.menu) registrar(itens.some((i) => i.trim() === m), papel, `menu tem "${m}"`)
+  for (const m of cfg.semMenu) registrar(!itens.some((i) => i.trim() === m), papel, `menu não tem "${m}"`)
+  registrar(erros.length === 0, papel, 'Painel abre sem erro', erros.join(' | '))
+  await ctx.close()
+  // Telas permitidas
+  for (const [rota, texto] of cfg.abre) {
+    const t = await abrir(papel, rota)
+    const ok = (await temTexto(t.pg, texto)) && t.erros.length === 0
+    registrar(ok, papel, `abre ${rota}`, ok ? '' : `esperava "${texto}"; ${t.erros.join(' | ')}`)
+    await t.ctx.close()
+  }
+  // Telas bloqueadas: voltam para o Painel
+  for (const rota of cfg.bloqueia) {
+    const t = await abrir(papel, rota)
+    const ok = new URL(t.pg.url()).pathname === '/'
+    registrar(ok, papel, `bloqueia ${rota}`, ok ? '' : `ficou em ${t.pg.url()}`)
+    await t.ctx.close()
+  }
+}
+
+// Janelas
+for (const [rota, cliques, texto] of JANELAS) {
+  const t = await abrir('admin', rota)
+  let det = ''
+  try { for (const c of cliques) { await t.pg.locator(c).first().click({ timeout: 3000 }); await t.pg.waitForTimeout(300) } } catch (e) { det = 'clique falhou: ' + e.message.split('\n')[0] }
+  const ok = !det && (await temTexto(t.pg, texto)) && t.erros.length === 0
+  registrar(ok, 'admin', `janela ${rota} → "${texto}"`, ok ? '' : det || t.erros.join(' | '))
+  await t.ctx.close()
+}
+
+// Celular: nenhuma tela pode ficar mais larga que a tela
+for (const [rota] of PERFIS.admin.abre) {
+  const t = await abrir('admin', rota, 390)
+  const larg = await t.pg.evaluate(() => document.documentElement.scrollWidth)
+  registrar(larg <= 391, 'celular', `${rota} cabe em 390 px`, larg > 391 ? `largura ${larg}px` : '')
+  await t.ctx.close()
+}
+
+await navegador.close()
+servidor.close()
+for (const r of resultados) console.log(`${r.ok ? 'OK    ' : 'FALHOU'}  ${r.perfil.padEnd(12)} ${r.teste}${r.detalhe ? '  (' + r.detalhe + ')' : ''}`)
+const falhas = resultados.filter((r) => !r.ok).length
+console.log(`\n${resultados.length - falhas} de ${resultados.length} verificações passaram`)
+process.exit(falhas ? 1 : 0)

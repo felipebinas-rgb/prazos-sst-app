@@ -1,0 +1,165 @@
+-- =====================================================================
+-- Testes das regras de acesso do DocUpdate SST (rodar num banco montado
+-- por montar.sh). Cada teste grava OK ou FALHOU; no fim, se algum falhou,
+-- o script termina com erro.
+-- Uso: psql -d docupdate_teste -f testes/banco/testes.sql
+-- =====================================================================
+\set ON_ERROR_STOP 1
+set client_min_messages = warning;
+
+create schema testes;
+create table testes.resultado (n serial, nome text, ok boolean, detalhe text);
+grant usage on schema testes to authenticated, service_role;
+grant all on all tables in schema testes to authenticated, service_role;
+grant all on all sequences in schema testes to authenticated, service_role;
+
+-- Confere uma condição
+create function testes.ok(cond boolean, nome text) returns void language sql as
+$$ insert into testes.resultado (nome, ok, detalhe) values (nome, coalesce(cond, false), case when cond then null else 'condição falsa' end) $$;
+-- Espera que o comando dê erro (sem gravar nada)
+create function testes.erro(cmd text, nome text) returns void language plpgsql as $$
+begin
+  begin
+    execute cmd;
+  exception when others then
+    insert into testes.resultado (nome, ok) values (nome, true);
+    return;
+  end;
+  insert into testes.resultado (nome, ok, detalhe) values (nome, false, 'deveria ter dado erro');
+end $$;
+-- Quantas linhas um comando altera (0 = bloqueado pela regra de acesso)
+create function testes.linhas(cmd text) returns int language plpgsql as $$
+declare n int; begin execute cmd; get diagnostics n = row_count; return n; end $$;
+grant execute on all functions in schema testes to authenticated, service_role;
+
+-- Entrar como um usuário
+create function testes.como(uid uuid) returns void language sql as
+$$ select set_config('request.jwt.claim.sub', uid::text, false) $$;
+grant execute on function testes.como(uuid) to authenticated;
+-- id da conta A, lido sem passar pelas regras de acesso
+create function testes.conta_a() returns uuid language sql security definer as $$ select id from public.contas order by criado_em limit 1 $$;
+grant execute on function testes.conta_a() to authenticated;
+
+-- ---------------------------------------------------------------------
+-- Dados: conta A (a que o banco já cria) e conta B (cliente novo)
+-- ---------------------------------------------------------------------
+\set A '(select id from public.contas order by criado_em limit 1)'
+insert into auth.users (id, email) values
+ ('00000000-0000-0000-0000-0000000000a1', 'admin@a.com'),
+ ('00000000-0000-0000-0000-0000000000a2', 'tecnico@a.com'),
+ ('00000000-0000-0000-0000-0000000000a3', 'operador@a.com'),
+ ('00000000-0000-0000-0000-0000000000a4', 'contratada@a.com'),
+ ('00000000-0000-0000-0000-0000000000b1', 'admin@b.com');
+
+insert into public.empresas (id, conta_id, nome, propria) values ('e0000000-0000-0000-0000-0000000000a9', :A, 'Terceira A Ltda', false);
+update public.profiles set conta_id = :A, ativo = true, papel = 'admin'        where id = '00000000-0000-0000-0000-0000000000a1';
+update public.profiles set conta_id = :A, ativo = true, papel = 'tecnico'      where id = '00000000-0000-0000-0000-0000000000a2';
+update public.profiles set conta_id = :A, ativo = true, papel = 'operador'     where id = '00000000-0000-0000-0000-0000000000a3';
+update public.profiles set conta_id = :A, ativo = true, papel = 'terceirizada', empresa_id = 'e0000000-0000-0000-0000-0000000000a9'
+ where id = '00000000-0000-0000-0000-0000000000a4';
+
+insert into public.obras (id, conta_id, nome) values ('0b000000-0000-0000-0000-0000000000a1', :A, 'Obra A');
+insert into public.empresa_obras (conta_id, empresa_id, obra_id) values (:A, 'e0000000-0000-0000-0000-0000000000a9', '0b000000-0000-0000-0000-0000000000a1');
+insert into public.colaboradores (id, conta_id, nome, funcao_id, empresa_id, obra_id)
+ select '00c00000-0000-0000-0000-0000000000a1', :A, 'Pedro Próprio', f.id, (select id from public.empresas where conta_id = :A and propria), '0b000000-0000-0000-0000-0000000000a1'
+   from public.funcoes f where f.conta_id = :A and f.nome = 'Pedreiro';
+insert into public.colaboradores (id, conta_id, nome, funcao_id, empresa_id, obra_id)
+ select '00c00000-0000-0000-0000-0000000000a2', :A, 'Tiago Terceiro', f.id, 'e0000000-0000-0000-0000-0000000000a9', '0b000000-0000-0000-0000-0000000000a1'
+   from public.funcoes f where f.conta_id = :A and f.nome = 'Pedreiro';
+
+insert into public.contas (id, razao_social, cnpj, situacao) values ('c0000000-0000-0000-0000-0000000000b0', 'Construtora B', '22.333.444/0001-55', 'teste');
+select public.semear_conta('c0000000-0000-0000-0000-0000000000b0', 'Construtora B');
+update public.profiles set conta_id = 'c0000000-0000-0000-0000-0000000000b0', ativo = true, papel = 'admin' where id = '00000000-0000-0000-0000-0000000000b1';
+insert into public.obras (id, conta_id, nome) values ('0b000000-0000-0000-0000-0000000000b1', 'c0000000-0000-0000-0000-0000000000b0', 'Obra B');
+insert into storage.objects (bucket_id, name) values ('anexos', (select id::text from public.contas order by criado_em limit 1) || '/interno/a.pdf');
+
+-- =====================================================================
+-- 1. Isolamento entre contas
+-- =====================================================================
+set role authenticated;
+select testes.como('00000000-0000-0000-0000-0000000000b1');
+select testes.ok((select count(*) from public.obras) = 1, 'B vê só a própria obra');
+select testes.ok((select count(*) from public.colaboradores) = 0, 'B não vê colaboradores da A');
+select testes.ok((select count(*) from public.contas) = 1, 'B vê só a própria conta');
+select testes.ok((select count(*) from public.profiles where conta_id <> 'c0000000-0000-0000-0000-0000000000b0') = 0, 'B não vê usuários da A');
+select testes.ok((select count(*) from public.obrigacoes where ref_id = '00c00000-0000-0000-0000-0000000000a1') = 0, 'B não vê obrigações da A');
+select testes.ok((select count(*) from storage.objects) = 0, 'B não vê anexos da A');
+select testes.ok(testes.linhas($$update public.obras set nome = 'x' where id = '0b000000-0000-0000-0000-0000000000a1'$$) = 0, 'B não altera obra da A');
+select testes.erro($$insert into public.obras (conta_id, nome) values (testes.conta_a(), 'invasão')$$, 'B não insere na conta da A');
+select testes.ok(testes.linhas($$update public.contas set situacao = 'ativa'$$) = 0
+  or (select situacao from public.contas) = 'teste', 'Admin não muda a própria assinatura');
+
+-- =====================================================================
+-- 2. Contratada
+-- =====================================================================
+select testes.como('00000000-0000-0000-0000-0000000000a4');
+select testes.ok((select count(*) from public.colaboradores) = 1, 'Contratada vê só os próprios colaboradores');
+select testes.ok((select count(*) from public.obrigacoes where alvo = 'empresa' and empresa_id <> 'e0000000-0000-0000-0000-0000000000a9') = 0, 'Contratada não vê documentos da empresa própria');
+select testes.ok((select count(*) from public.auditoria) = 0, 'Contratada não vê o histórico');
+insert into public.registros (tipo_id, alvo, ref_id, emissao, vencimento)
+  values ('aso', 'colaborador', '00c00000-0000-0000-0000-0000000000a2', current_date, current_date + 300);
+select testes.ok((select status from public.registros where ref_id = '00c00000-0000-0000-0000-0000000000a2' order by criado_em desc limit 1) = 'pendente', 'Documento da contratada entra pendente');
+select testes.ok((select situacao = 'pend' and analise = 'pendente' from public.obrigacoes where ref_id = '00c00000-0000-0000-0000-0000000000a2' and tipo_id = 'aso'), 'Pendente não conta: segue sem registro e aguardando aprovação');
+select testes.erro($$select public.analisar_registro((select id from public.registros where status = 'pendente' limit 1), true)$$, 'Contratada não aprova');
+select testes.erro($$insert into public.registros (tipo_id, alvo, ref_id, emissao, vencimento) values ('aso','colaborador','00c00000-0000-0000-0000-0000000000a1', current_date, current_date + 300)$$, 'Contratada não registra para colaborador de outra empresa');
+select testes.erro($$insert into storage.objects (bucket_id, name) values ('anexos', 'c0000000-0000-0000-0000-0000000000b0/x.pdf')$$, 'Contratada não envia anexo para a pasta de outra conta');
+
+-- =====================================================================
+-- 3. Operador de documentos
+-- =====================================================================
+select testes.como('00000000-0000-0000-0000-0000000000a3');
+select testes.erro($$select public.analisar_registro((select id from public.registros where status = 'pendente' limit 1), true)$$, 'Operador não aprova');
+insert into public.registros (tipo_id, alvo, ref_id, emissao, vencimento)
+  values ('aso', 'colaborador', '00c00000-0000-0000-0000-0000000000a1', current_date, current_date + 300);
+select testes.ok((select status from public.registros where ref_id = '00c00000-0000-0000-0000-0000000000a1' order by criado_em desc limit 1) = 'aprovado', 'Registro do operador já entra aprovado');
+select testes.ok((select situacao from public.obrigacoes where ref_id = '00c00000-0000-0000-0000-0000000000a1' and tipo_id = 'aso') = 'ok', 'Registro aprovado conta na hora');
+insert into public.nao_aplica (tipo_id, ref_id, motivo) values ('nr18', '00c00000-0000-0000-0000-0000000000a1', 'teste');
+select testes.ok((select situacao from public.obrigacoes where ref_id = '00c00000-0000-0000-0000-0000000000a1' and tipo_id = 'nr18') = 'na', 'Operador usa N/A');
+select testes.erro($$insert into public.tipos_documento (id, nome, alvo, meses) values ('t_op', 'Teste', 'colaborador', 12)$$, 'Operador não mexe na matriz');
+select testes.ok((select count(*) from public.auditoria) = 0, 'Operador não vê o histórico');
+
+-- =====================================================================
+-- 4. Técnico de segurança
+-- =====================================================================
+select testes.como('00000000-0000-0000-0000-0000000000a2');
+select testes.erro($$select public.analisar_registro((select id from public.registros where status = 'pendente' limit 1), false, '  ')$$, 'Reprovar exige motivo');
+select public.analisar_registro((select id from public.registros where status = 'pendente' limit 1), false, 'Anexo ilegível');
+select testes.ok((select analise = 'reprovado' and analise_motivo = 'Anexo ilegível' and situacao = 'pend' from public.obrigacoes where ref_id = '00c00000-0000-0000-0000-0000000000a2' and tipo_id = 'aso'), 'Reprovado mostra o motivo e não conta');
+insert into public.tipos_documento (id, nome, alvo, meses) values ('t_tec', 'Teste técnico', 'colaborador', 12);
+select testes.ok(exists (select 1 from public.tipos_documento where id = 't_tec'), 'Técnico mexe na matriz');
+select testes.ok((select count(*) from public.auditoria) > 0, 'Técnico vê o histórico');
+select testes.ok(testes.linhas($$update public.profiles set papel = 'admin' where id = '00000000-0000-0000-0000-0000000000a3'$$) = 0, 'Técnico não muda perfil de usuário');
+
+-- Contratada reenvia e o técnico aprova
+select testes.como('00000000-0000-0000-0000-0000000000a4');
+insert into public.registros (tipo_id, alvo, ref_id, emissao, vencimento)
+  values ('aso', 'colaborador', '00c00000-0000-0000-0000-0000000000a2', current_date, current_date + 300);
+select testes.como('00000000-0000-0000-0000-0000000000a2');
+select public.analisar_registro((select id from public.registros where status = 'pendente' limit 1), true);
+select testes.ok((select situacao = 'ok' and analise is null from public.obrigacoes where ref_id = '00c00000-0000-0000-0000-0000000000a2' and tipo_id = 'aso'), 'Aprovado passa a contar');
+
+-- =====================================================================
+-- 5. Administrador
+-- =====================================================================
+select testes.como('00000000-0000-0000-0000-0000000000a1');
+select testes.erro($$update public.registros set status = 'aprovado' where status = 'reprovado'$$, 'Nem o admin muda o status fora da tela Aprovações');
+select testes.ok(testes.linhas($$delete from public.auditoria$$) = 0 and (select count(*) from public.auditoria) > 0, 'Ninguém apaga o histórico');
+select testes.ok(testes.linhas($$update public.auditoria set resumo = 'x'$$) = 0, 'Ninguém edita o histórico');
+select testes.erro($$insert into public.auditoria (conta_id, tabela, acao) values (testes.conta_a(), 'x', 'incluiu')$$, 'Ninguém grava no histórico pelo app');
+select testes.ok((select count(*) from public.auditoria where conta_id <> (select id from public.contas)) = 0, 'Histórico só da própria conta');
+select testes.ok(testes.linhas($$update public.profiles set papel = 'tecnico' where id = '00000000-0000-0000-0000-0000000000a3'$$) = 1, 'Admin muda perfil de usuário');
+reset role;
+
+-- =====================================================================
+-- 6. Servidor: avisos por e-mail
+-- =====================================================================
+select testes.ok(not exists (select 1 from public.alertas_do_dia() a join public.registros r on r.id = a.registro_id where r.status <> 'aprovado'), 'Avisos usam só documentos aprovados');
+select testes.ok((select file_size_limit = 10485760 and allowed_mime_types = array['application/pdf','image/jpeg','image/png'] from storage.buckets where id = 'anexos'), 'Anexos: 10 MB e só PDF, JPG e PNG no servidor');
+
+-- =====================================================================
+-- Resultado
+-- =====================================================================
+\echo
+select case when ok then 'OK      ' else 'FALHOU  ' end || nome || coalesce(' (' || detalhe || ')', '') as resultado from testes.resultado order by n;
+select count(*) filter (where ok) || ' de ' || count(*) || ' testes passaram' as resumo from testes.resultado;
+do $$ begin if exists (select 1 from testes.resultado where not ok) then raise exception 'Há testes que falharam'; end if; end $$;
