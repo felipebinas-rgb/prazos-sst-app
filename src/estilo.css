@@ -385,3 +385,13 @@ button.icone { display: inline-flex; align-items: center; justify-content: cente
 .hist-tab td:first-child { white-space: nowrap }
 .mudancas { margin: 0; padding-left: 18px } .mudancas li { margin: 1px 0 }
 .acao-incluiu { color: var(--ok); font-weight: 600 } .acao-alterou { color: var(--azul); font-weight: 600 } .acao-excluiu { color: var(--red); font-weight: 600 }
+
+/* Importar colaboradores */
+dialog:has(.previa) { width: min(980px, 96vw) }
+.previa { max-height: 52vh; overflow: auto; margin-bottom: 10px; border: 1px solid var(--line); border-radius: 8px }
+.previa table { border: 0; font-size: 14px } .previa th { position: sticky; top: 0; background: var(--panel) }
+.previa th, .previa td { padding: 6px 8px; vertical-align: top }
+.previa tr.linha-erro td { background: light-dark(#fdf0ee, #3a2220) }
+label.arquivo { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px; border-radius: 6px; background: var(--yel); color: #111; font-weight: 600; cursor: pointer }
+label.arquivo input { position: absolute; width: 1px; height: 1px; opacity: 0 }
+.tools > button svg { vertical-align: -4px; margin-inline-end: 4px }

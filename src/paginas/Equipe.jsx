@@ -5,6 +5,8 @@ import { useAuth } from '../auth'
 import { useDados } from '../dados'
 import { BarraStatus, Dialogo, DocumentosDoItem, Pill } from '../componentes'
 import { traduzErro } from '../lib'
+import ImportarColaboradores, { exportarColaboradores } from '../ImportarColaboradores'
+import { IconFileImport, IconFileExport } from '@tabler/icons-react'
 
 export default function Equipe() {
   const { perfil } = useAuth()
@@ -17,6 +19,7 @@ export default function Equipe() {
   const [tipos, setTipos] = useState([])
   const [mostrarDesligados, setMostrarDesligados] = useState(false)
   const [novo, setNovo] = useState(false)
+  const [importando, setImportando] = useState(false)
   const [editando, setEditando] = useState(null)
   const [vendoDocs, setVendoDocs] = useState(null)
   const [erro, setErro] = useState('')
@@ -64,6 +67,9 @@ export default function Equipe() {
       <BarraStatus alvo="colaborador" itens={obrigacoes.filter(naObra)} />
       <div className="tools">
         <button className="pri" onClick={() => setNovo(true)}>Novo colaborador</button>
+        <button onClick={() => setImportando(true)}><IconFileImport size={18} stroke={1.75} aria-hidden="true" /> Importar planilha</button>
+        <button onClick={() => exportarColaboradores(visiveis, { funcoes, empresas, obras, obrigacoes }).catch((x) => setErro(x.message))} disabled={!visiveis.length}
+          title="Baixa em Excel a lista que está na tela (obra escolhida e, se marcado, os desligados)"><IconFileExport size={18} stroke={1.75} aria-hidden="true" /> Exportar lista</button>
         <label className="check"><input type="checkbox" checked={mostrarDesligados} onChange={(e) => setMostrarDesligados(e.target.checked)} /> Mostrar desligados</label>
       </div>
       {erro && <p className="erro" role="alert">{erro}</p>}
@@ -102,6 +108,14 @@ export default function Equipe() {
         </table>
       )}
 
+      <ImportarColaboradores
+        aberto={importando}
+        onFechar={() => setImportando(false)}
+        onImportado={async () => { await carregar(); recarregar() }}
+        contratada={contratada}
+        empresaDaContratada={perfil.empresa_id}
+        colabs={colabs} funcoes={funcoes} empresas={empresas} obras={obras}
+      />
       <DocumentosDoItem alvo="colaborador" item={vendoDocs} onFechar={() => setVendoDocs(null)} />
       <FormColaborador
         aberto={novo || Boolean(editando)}
