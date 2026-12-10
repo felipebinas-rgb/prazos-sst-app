@@ -131,6 +131,7 @@ function Moldura2() {
               </select>
             </label>
             <Avisos />
+            <a className="ajuda" href={`${import.meta.env.BASE_URL}tutorial/`} target="_blank" rel="noopener" title="Tutorial: como usar o DocUpdate" aria-label="Ajuda: abrir o tutorial">?</a>
             <div className="quem">
               <b>{perfil.nome || perfil.email}</b>
               <small>{PAPEL[perfil.papel]}{perfil.empresas?.nome ? ` · ${perfil.empresas.nome}` : ''}</small>
