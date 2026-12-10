@@ -43,6 +43,7 @@ export function traduzErro(e) {
   if (/Password should be at least/i.test(msg)) return 'A senha precisa ter pelo menos 8 caracteres.'
   if (/row-level security/i.test(msg)) return 'Seu perfil não tem permissão para essa ação.'
   if (/rate limit/i.test(msg)) return 'Muitas tentativas seguidas. Aguarde alguns minutos.'
+  if (/captcha/i.test(msg)) return 'A verificação anti-robô falhou ou expirou. Aguarde ela concluir e tente de novo.'
   if (/Failed to fetch|NetworkError/i.test(msg)) return 'Sem conexão com o servidor. Verifique a internet.'
   return msg || 'Algo deu errado.'
 }

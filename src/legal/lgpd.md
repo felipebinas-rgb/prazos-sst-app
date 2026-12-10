@@ -43,6 +43,7 @@ O DocUpdate:
 - Limite de formato e tamanho dos arquivos enviados.
 - Senhas guardadas de forma cifrada pelo provedor de login; o DocUpdate não tem acesso a elas.
 - Histórico de alterações (quem fez o quê e quando), que os usuários não podem editar nem apagar.
+- Registro de acessos (data, hora, IP e navegador), guardado por 12 meses e visível ao administrador da conta.
 - Aprovação, pelo Cliente, dos documentos enviados por contratadas antes de contarem como válidos.
 
 ## 5. Suboperadores

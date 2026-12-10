@@ -63,6 +63,19 @@ Deno.serve(async (req) => {
   if (digitos(telefone).length < 10) return resposta(400, { erro: "Informe um telefone com DDD." });
   if (!nome) return resposta(400, { erro: "Informe o nome do responsável." });
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return resposta(400, { erro: "E-mail inválido." });
+  // Verificação anti-robô (Cloudflare Turnstile): só vale quando o secret TURNSTILE_SECRET existe
+  const segredoCaptcha = Deno.env.get("TURNSTILE_SECRET");
+  if (segredoCaptcha) {
+    const form = new URLSearchParams({ secret: segredoCaptcha, response: texto(corpo.captcha, 4096) });
+    const ip = req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+    if (ip) form.set("remoteip", ip);
+    let valido = false;
+    try {
+      const r = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: form });
+      valido = (await r.json())?.success === true;
+    } catch { valido = false; }
+    if (!valido) return resposta(400, { erro: "A verificação anti-robô falhou ou expirou. Aguarde ela concluir e tente de novo." });
+  }
   if (!versaoTermos) return resposta(400, { erro: "Para criar a conta, aceite os Termos de Uso, a Política de Privacidade e o Acordo de Tratamento de Dados." });
 
   // CNPJ já cadastrado? (compara só os dígitos)

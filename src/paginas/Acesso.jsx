@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { supabase, urlInicial } from '../supabase'
 import { useAuth } from '../auth'
 import { LinksLegais } from './Legal'
+import { Captcha, captchaAtivo } from '../captcha'
 import { VERSAO } from '../legal/empresa'
 import { traduzErro, mascara, cnpjValido, digitos } from '../lib'
 
@@ -31,6 +32,8 @@ export function Entrar() {
   const [senha, setSenha] = useState('')
   const [erro, setErro] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const [captcha, setCaptcha] = useState(null)
+  const refCaptcha = useRef(null)
 
   if (sessao) {
     let destino = '/'
@@ -41,10 +44,11 @@ export function Entrar() {
   async function enviar(e) {
     e.preventDefault()
     setErro('')
+    if (captchaAtivo && !captcha) return setErro('Aguarde a verificação anti-robô terminar e tente de novo.')
     setEnviando(true)
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password: senha })
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password: senha, options: captchaAtivo ? { captchaToken: captcha } : undefined })
     setEnviando(false)
-    if (error) setErro(traduzErro(error))
+    if (error) { setErro(traduzErro(error)); refCaptcha.current?.reset() }
   }
 
   return (
@@ -53,6 +57,7 @@ export function Entrar() {
         <label>E-mail<input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
         <label>Senha<input type="password" autoComplete="current-password" required value={senha} onChange={(e) => setSenha(e.target.value)} /></label>
         {erro && <p className="erro" role="alert">{erro}</p>}
+        <Captcha ref={refCaptcha} onToken={setCaptcha} />
         <button className="pri" disabled={enviando}>{enviando ? 'Entrando…' : 'Entrar'}</button>
         <Link to="/esqueci-senha">Esqueci minha senha</Link>
       </form>
@@ -83,6 +88,8 @@ export function CriarConta() {
   const [aceite, setAceite] = useState(false)
   const [erro, setErro] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const [captcha, setCaptcha] = useState(null)
+  const refCaptcha = useRef(null)
   const [feito, setFeito] = useState(null)
 
   if (sessao) return <Navigate to="/" replace />
@@ -95,9 +102,11 @@ export function CriarConta() {
     if (!cnpjValido(form.cnpj)) return setErro('CNPJ inválido. Confira os números.')
     if (digitos(form.telefone).length < 10) return setErro('Informe o telefone da empresa com DDD.')
     if (!aceite) return setErro('Para criar a conta, confirme que responde pela empresa e aceita os Termos.')
+    if (captchaAtivo && !captcha) return setErro('Aguarde a verificação anti-robô terminar e tente de novo.')
     setEnviando(true)
-    const { data, error } = await supabase.functions.invoke('criar-conta', { body: { ...form, aceite_termos: VERSAO } })
+    const { data, error } = await supabase.functions.invoke('criar-conta', { body: { ...form, aceite_termos: VERSAO, captcha } })
     setEnviando(false)
+    refCaptcha.current?.reset()
     if (error) {
       let msg = error.message
       try { msg = (await error.context.json()).erro || msg } catch { /* mensagem padrão */ }
@@ -133,6 +142,7 @@ export function CriarConta() {
         <label className="armadilha" aria-hidden="true">Site<input type="text" tabIndex={-1} autoComplete="off" {...campo('site')} /></label>
         <label className="check"><input type="checkbox" checked={aceite} onChange={(e) => setAceite(e.target.checked)} /> <span>Declaro que respondo por esta empresa e aceito, em nome dela, os <Link to="/termos" target="_blank">Termos de Uso</Link>, a <Link to="/privacidade" target="_blank">Política de Privacidade</Link> e o <Link to="/lgpd" target="_blank">Acordo de Tratamento de Dados</Link>.</span></label>
         {erro && <p className="erro" role="alert">{erro}</p>}
+        <Captcha ref={refCaptcha} onToken={setCaptcha} />
         <button className="pri" disabled={enviando}>{enviando ? 'Criando…' : 'Criar conta e começar o teste'}</button>
       </form>
       <p><Link to="/entrar">Já tenho conta</Link></p>
@@ -145,17 +155,22 @@ export function EsqueciSenha() {
   const [feito, setFeito] = useState(false)
   const [erro, setErro] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const [captcha, setCaptcha] = useState(null)
+  const refCaptcha = useRef(null)
 
   async function enviar(e) {
     e.preventDefault()
     setErro('')
+    if (captchaAtivo && !captcha) return setErro('Aguarde a verificação anti-robô terminar e tente de novo.')
     setEnviando(true)
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
       redirectTo: `${window.location.origin}${import.meta.env.BASE_URL}definir-senha`,
+      ...(captchaAtivo ? { captchaToken: captcha } : {}),
     })
+    refCaptcha.current?.reset()
     setEnviando(false)
     // Mesma resposta exista ou não o e-mail, para não revelar quem tem cadastro.
-    if (error && /rate limit|fetch/i.test(error.message)) setErro(traduzErro(error))
+    if (error && /rate limit|fetch|captcha/i.test(error.message)) setErro(traduzErro(error))
     else setFeito(true)
   }
 
@@ -167,6 +182,7 @@ export function EsqueciSenha() {
         <form onSubmit={enviar} className="form">
           <label>E-mail cadastrado<input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
           {erro && <p className="erro" role="alert">{erro}</p>}
+          <Captcha ref={refCaptcha} onToken={setCaptcha} />
           <button className="pri" disabled={enviando}>{enviando ? 'Enviando…' : 'Enviar link'}</button>
         </form>
       )}

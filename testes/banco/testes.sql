@@ -143,8 +143,9 @@ select testes.ok((select situacao = 'ok' and analise is null from public.obrigac
 -- =====================================================================
 select testes.como('00000000-0000-0000-0000-0000000000a1');
 select testes.erro($$update public.registros set status = 'aprovado' where status = 'reprovado'$$, 'Nem o admin muda o status fora da tela Aprovações');
-select testes.ok(testes.linhas($$delete from public.auditoria$$) = 0 and (select count(*) from public.auditoria) > 0, 'Ninguém apaga o histórico');
-select testes.ok(testes.linhas($$update public.auditoria set resumo = 'x'$$) = 0, 'Ninguém edita o histórico');
+select testes.erro($$delete from public.auditoria$$, 'Ninguém apaga o histórico');
+select testes.erro($$update public.auditoria set resumo = 'x'$$, 'Ninguém edita o histórico');
+select testes.ok((select count(*) from public.auditoria) > 0, 'Admin lê o histórico');
 select testes.erro($$insert into public.auditoria (conta_id, tabela, acao) values (testes.conta_a(), 'x', 'incluiu')$$, 'Ninguém grava no histórico pelo app');
 select testes.ok((select count(*) from public.auditoria where conta_id <> (select id from public.contas)) = 0, 'Histórico só da própria conta');
 select testes.ok(testes.linhas($$update public.profiles set papel = 'tecnico' where id = '00000000-0000-0000-0000-0000000000a3'$$) = 1, 'Admin muda perfil de usuário');
@@ -170,9 +171,35 @@ select testes.ok((select count(*) from public.aceites where tipo = 'aviso_privac
 select testes.como('00000000-0000-0000-0000-0000000000a1');
 select public.registrar_aceite('termos', '1.0');
 select testes.ok((select count(*) from public.aceites) = 2, 'Admin aceita os Termos e vê os aceites da conta');
-select testes.ok(testes.linhas($$delete from public.aceites$$) = 0 and testes.linhas($$update public.aceites set versao = 'x'$$) = 0, 'Ninguém apaga nem altera aceites');
+select testes.erro($$delete from public.aceites$$, 'Ninguém apaga aceites');
+select testes.erro($$update public.aceites set versao = 'x'$$, 'Ninguém altera aceites');
 select testes.como('00000000-0000-0000-0000-0000000000b1');
 select testes.ok((select count(*) from public.aceites) = 0, 'Outra conta não vê os aceites da A');
+reset role;
+
+-- =====================================================================
+-- 9. Segurança extra: histórico só leitura e registro de acessos
+-- =====================================================================
+set role authenticated;
+select testes.como('00000000-0000-0000-0000-0000000000a1');
+select testes.erro($$insert into public.auditoria (conta_id, tabela, acao) values (testes.conta_a(), 'x', 'incluiu')$$, 'Histórico: ninguém grava direto (permissão da tabela)');
+select set_config('request.jwt.claims', '{"session_id":"s-a1"}', false);
+select set_config('request.headers', '{"x-forwarded-for":"200.1.2.3, 10.0.0.1","user-agent":"x"}', false);
+select public.registrar_acesso('Teste/1.0');
+select public.registrar_acesso('Teste/1.0');
+select testes.ok((select count(*) = 1 and min(ip) = '200.1.2.3' from public.acessos), 'Acesso registrado uma vez por sessão, com o IP');
+select testes.erro($$insert into public.acessos (conta_id, usuario_id) values (testes.conta_a(), auth.uid())$$, 'Ninguém grava acesso direto na tabela');
+select testes.erro($$delete from public.acessos$$, 'Ninguém apaga o registro de acessos');
+select testes.como('00000000-0000-0000-0000-0000000000a2');
+select set_config('request.jwt.claims', '{"session_id":"s-a2"}', false);
+select public.registrar_acesso(null);
+select testes.ok((select count(*) from public.acessos) = 1, 'Técnico vê só os próprios acessos');
+select testes.como('00000000-0000-0000-0000-0000000000a1');
+select testes.ok((select count(*) from public.acessos) = 2, 'Admin vê os acessos da conta');
+select testes.erro($$select public.limpar_acessos()$$, 'Usuário não roda a limpeza de acessos');
+select testes.como('00000000-0000-0000-0000-0000000000b1');
+select testes.ok((select count(*) from public.acessos) = 0, 'Outra conta não vê os acessos da A');
+select set_config('request.headers', '', false);
 reset role;
 
 -- =====================================================================

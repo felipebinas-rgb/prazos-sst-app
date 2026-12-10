@@ -19,3 +19,9 @@ create function storage.foldername(name text) returns text[] language sql immuta
 grant usage on schema storage to authenticated, service_role;
 grant select, insert, update, delete on storage.objects to authenticated, service_role;
 grant usage on schema public to authenticated, service_role, anon;
+
+-- Como no Supabase: objetos novos do schema public já nascem liberados para os papéis da API
+-- (quem fecha o acesso são as regras RLS e os revoke das migrações).
+alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
+alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;

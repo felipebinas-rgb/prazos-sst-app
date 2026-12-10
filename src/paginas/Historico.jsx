@@ -45,7 +45,7 @@ export function descreverMudancas(a) {
     .map(([k, v]) => `${CAMPO[k] ?? k}: ${a.acao === 'alterou' && Array.isArray(v) ? `${valor(v[0])} → ${valor(v[1])}` : valor(v)}`)
 }
 
-function diasAtras(n) {
+export function diasAtras(n) {
   const d = new Date(); d.setDate(d.getDate() - n)
   d.setMinutes(d.getMinutes() - d.getTimezoneOffset())
   return d.toISOString().slice(0, 10)

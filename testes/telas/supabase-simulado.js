@@ -113,7 +113,11 @@ const auditoria = [
 const semAceite = (() => { try { return localStorage.getItem('tut-aceite') === 'nao' } catch { return false } })()
 const aceites = semAceite ? [] : [{ tipo: 'termos', versao: VERSAO, usuario_id: profiles.find((p) => p.papel === 'admin').id }, ...profiles.map((p) => ({ tipo: 'aviso_privacidade', versao: VERSAO, usuario_id: p.id }))]
 
-const TAB = { contas, aceites, empresas, obras, empresa_obras, tipos_documento, funcoes, matriz, colaboradores, equipamentos, equipamento_tipos, obra_tipos, nao_aplica, registros, profiles, auditoria,
+const UA = ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1']
+const acessos = [[2, 0, '189.40.12.7', 0], [5, 1, '177.92.3.141', 1], [26, 0, '189.40.12.7', 0], [29, 2, '201.17.88.20', 0], [50, 3, '177.92.3.141', 1]]
+  .map(([h, u, ip, n], i) => ({ id: i + 1, quando: new Date(hoje.getTime() - h * 3600e3).toISOString(), email: profiles[u].email, ip, navegador: UA[n], conta_id: CONTA }))
+
+const TAB = { contas, aceites, acessos, empresas, obras, empresa_obras, tipos_documento, funcoes, matriz, colaboradores, equipamentos, equipamento_tipos, obra_tipos, nao_aplica, registros, profiles, auditoria,
   planos: [], plataforma_config: [{ dias_teste: 7, conta_modelo: null }] }
 function linhas(nome) {
   if (nome === 'obrigacoes') return obrigacoes()

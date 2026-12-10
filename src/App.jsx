@@ -15,11 +15,12 @@ import Plataforma from './paginas/Plataforma'
 import Relatorio from './paginas/Relatorio'
 import Historico from './paginas/Historico'
 import Aprovacoes from './paginas/Aprovacoes'
+import Acessos from './paginas/Acessos'
 import Avisos from './Avisos'
 import AceiteLegal from './AceiteLegal'
 import Legal, { LinksLegais } from './paginas/Legal'
 import { useTema } from './tema'
-import { IconLayoutDashboard, IconFiles, IconFolders, IconTable, IconUsers, IconBuilding, IconIdBadge2, IconBuildingSkyscraper, IconCrane, IconWorld, IconBriefcase, IconCalendarTime, IconReportAnalytics, IconHistory, IconClipboardList, IconChecklist } from '@tabler/icons-react'
+import { IconLayoutDashboard, IconFiles, IconFolders, IconTable, IconUsers, IconBuilding, IconIdBadge2, IconBuildingSkyscraper, IconCrane, IconWorld, IconBriefcase, IconCalendarTime, IconReportAnalytics, IconHistory, IconClipboardList, IconChecklist, IconLogin } from '@tabler/icons-react'
 
 const MENU = [
   { to: '/', icone: IconLayoutDashboard, rotulo: 'Painel', papeis: ['admin', 'tecnico', 'operador', 'terceirizada'], end: true },
@@ -44,6 +45,7 @@ const SUBMENU_MATRIZ = [
 const SUBMENU_RELATORIOS = [
   { to: '/relatorios', icone: IconClipboardList, rotulo: 'Fiscalização e auditoria', end: true },
   { to: '/relatorios/historico', icone: IconHistory, rotulo: 'Histórico de alterações' },
+  { to: '/relatorios/acessos', icone: IconLogin, rotulo: 'Registro de acessos', papeis: ['admin'] },
 ]
 
 // Abas do submenu Cadastros
@@ -164,7 +166,7 @@ function Moldura2() {
         )}
         {pathname.startsWith('/relatorios') && ['admin', 'tecnico'].includes(perfil.papel) && (
           <nav className="subnav" aria-label="Relatórios">
-            {SUBMENU_RELATORIOS.map((m) => <NavLink key={m.to} to={m.to} end={m.end}><m.icone size={17} stroke={1.75} aria-hidden="true" />{m.rotulo}</NavLink>)}
+            {SUBMENU_RELATORIOS.filter((m) => !m.papeis || m.papeis.includes(perfil.papel)).map((m) => <NavLink key={m.to} to={m.to} end={m.end}><m.icone size={17} stroke={1.75} aria-hidden="true" />{m.rotulo}</NavLink>)}
           </nav>
         )}
         {emCadastros && abas.length > 1 && (
@@ -249,6 +251,7 @@ export default function App() {
               <Route element={<Protegida papeis={['admin']} />}>
                 <Route path="/conta" element={<Conta />} />
                 <Route path="/usuarios" element={<Usuarios />} />
+                <Route path="/relatorios/acessos" element={<Acessos />} />
               </Route>
               <Route element={<SoDono />}>
                 <Route path="/plataforma" element={<Plataforma />} />
