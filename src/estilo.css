@@ -217,7 +217,7 @@ tr.linha-propria td { background: color-mix(in srgb, var(--yel) 12%, transparent
 .barra-seg { min-width: 4px; flex-basis: 0 }
 .s-venc { background: var(--red) }
 .s-crit { background: repeating-linear-gradient(135deg, var(--org) 0 3px, color-mix(in srgb, var(--org) 45%, var(--panel)) 3px 6px) } .s-aten { background: var(--amb) } .s-ok { background: var(--ok) }
-.s-pend { background: repeating-linear-gradient(45deg, var(--pend) 0 3px, color-mix(in srgb, var(--pend) 45%, var(--panel)) 3px 6px) }
+.s-pend { background: var(--pend) }
 .barra-legenda { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 10px 0 0; padding: 0; font-size: 14px }
 .barra-legenda li { display: flex; align-items: center; gap: 6px }
 .barra-legenda li.zero { color: var(--mut) }

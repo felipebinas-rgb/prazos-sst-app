@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../supabase'
 import { useAuth } from '../auth'
 import { useDados } from '../dados'
-import { DocumentosDoItem, Pill } from '../componentes'
+import { BarraStatus, DocumentosDoItem, Pill } from '../componentes'
 import FormEmpresa, { cadastroIncompleto } from '../FormEmpresa'
 import { dataBR, traduzErro } from '../lib'
 
@@ -31,6 +31,7 @@ export default function MinhaEmpresa() {
       <h2>{empresa.nome}</h2>
       <p className="sub">{empresa.cnpj ? `CNPJ ${empresa.cnpj}` : 'CNPJ não informado'} · documentos e dados da sua empresa</p>
       {erro && <p className="erro" role="alert">{erro}</p>}
+      <BarraStatus alvo="empresa" itens={lista} />
 
       <section className="card secao">
         <div className="cab-secao"><h3>Documentos da empresa</h3><button className="pri" onClick={() => setDocs(true)}>Enviar ou renovar documentos</button></div>

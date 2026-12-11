@@ -168,13 +168,12 @@ for (const papel of ['tecnico', 'terceirizada']) {
   await t.ctx.close()
 }
 
-// Painel: números dos quadros batem com as listas
+// Painel: os blocos "Documentos vencidos" e "Próximos a vencer" saíram (os quadros do topo fazem o mesmo)
 for (const papel of ['admin', 'tecnico', 'operador', 'terceirizada']) {
   const t = await abrir(papel, '/')
-  const num = async (rotulo) => Number((await t.pg.locator('.kpis > *', { hasText: rotulo }).first().innerText().catch(() => '')).match(/\d+/)?.[0] ?? -1)
-  const lista = async (titulo) => Number((await t.pg.locator('section.bloco h3', { hasText: titulo }).first().innerText().catch(() => '')).match(/(\d+)\s*$/)?.[1] ?? -2)
-  const [kv, lv, kc, lc] = [await num('Documentos vencidos'), await lista('Documentos vencidos'), await num('Vencem em até 30 dias'), await lista('Próximos a vencer')]
-  registrar(kv === lv && kc === lc, papel, 'painel: quadros e listas com os mesmos números', `vencidos ${kv}/${lv}, até 30 dias ${kc}/${lc}`)
+  const kv = Number((await t.pg.locator('.kpis > *', { hasText: 'Documentos vencidos' }).first().innerText().catch(() => '')).match(/\d+/)?.[0] ?? -1)
+  const blocos = await t.pg.locator('section.bloco h3', { hasText: /^(Documentos vencidos|Próximos a vencer)/ }).count()
+  registrar(kv >= 0 && blocos === 0, papel, 'painel: quadro de vencidos no topo e sem os blocos repetidos', `vencidos ${kv}, blocos repetidos ${blocos}`)
   await t.ctx.close()
 }
 
@@ -188,15 +187,7 @@ for (const [papel, esperado, ausente] of [
   const t = await abrir(papel, '/')
   const txt = await t.pg.locator('main').innerText()
   const faltando = esperado.filter((x) => !txt.includes(x)), sobrando = ausente.filter((x) => txt.includes(x))
-  const renovar = await t.pg.getByRole('button', { name: 'Renovar' }).count()
-  registrar(!faltando.length && !sobrando.length && renovar > 0 && t.erros.length === 0, papel, 'painel: blocos do perfil e botões Renovar', `falta: ${faltando.join(', ')} | sobra: ${sobrando.join(', ')} | renovar=${renovar} ${t.erros.join(' | ')}`)
-  await t.ctx.close()
-}
-{
-  const t = await abrir('admin', '/')
-  await t.pg.getByRole('button', { name: 'Renovar' }).first().click()
-  const janela = await t.pg.getByRole('dialog').isVisible().catch(() => false)
-  registrar(janela, 'admin', 'painel: Renovar abre a janela de registro', '')
+  registrar(!faltando.length && !sobrando.length && t.erros.length === 0, papel, 'painel: blocos do perfil', `falta: ${faltando.join(', ')} | sobra: ${sobrando.join(', ')} ${t.erros.join(' | ')}`)
   await t.ctx.close()
 }
 

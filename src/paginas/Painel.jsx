@@ -29,8 +29,6 @@ const PAINEIS = [
   { id: 'propria', nome: 'Empresa própria', interna: true },
   { id: 'terceiras', nome: 'Empresas terceiras', interna: true },
   { id: 'obras', nome: 'Obras', interna: true },
-  { id: 'vencidos', nome: 'Documentos vencidos' },
-  { id: 'proximos', nome: 'Próximos a vencer (até 30 dias)' },
   { id: 'pendentes', nome: 'Sem registro' },
 ]
 
@@ -133,8 +131,6 @@ export default function Painel() {
   const abrir = (alvo, id) => navegar(`/abrir?alvo=${alvo}&id=${id}`)
 
   // Listas com tudo (inclusive documentos de empresa), para baterem com os quadros do topo
-  const vencidos = itens.filter((i) => i.situacao === 'venc').sort((a, b) => a.dias - b.dias)
-  const proximos = itens.filter((i) => i.situacao === 'crit').sort((a, b) => a.dias - b.dias)
   const pend = itens.filter((i) => i.situacao === 'pend')
 
   // Impedidos de trabalhar: colaborador com alguma exigência da função marcada como "impede o trabalho" vencida ou sem registro
@@ -311,44 +307,6 @@ export default function Painel() {
               </ul>
             )}
             {listaObras.length > LIM && <p className="ver-todos"><Link to="/cadastros/obras">Ver todas ({listaObras.length})</Link></p>}
-          </Bloco>
-        )}
-
-        {mostrar('vencidos') && (
-          <Bloco ordem={pos('vencidos')} celular={celular} cor="r" Icone={IconFileAlert} prio titulo="Documentos vencidos" extra={`${vencidos.length}`}>
-            {vencidos.length === 0 ? <p className="vazio">Nenhum documento vencido.</p> : (
-              <ul className="linhas">
-                {vencidos.slice(0, LIM).map((i) => (
-                  <li key={i.tipo_id + i.ref_id} className="com-acao">
-                    <button type="button" onClick={() => abrir(i.alvo, i.ref_id)}>
-                      <span><b>{i.ref_nome}</b><br /><span className="mut">{ALVO_TXT[i.alvo]} · {i.tipo_nome}</span></span>
-                      <span className="dir-txt venc"><b>{dataBR(i.vencimento)}</b><br />venceu {quando(i.dias)}</span>
-                    </button>
-                    <button className="sm" onClick={() => setEditando(i)}>Renovar</button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {verTodos('venc', vencidos.length)}
-          </Bloco>
-        )}
-
-        {mostrar('proximos') && (
-          <Bloco ordem={pos('proximos')} celular={celular} cor="o" Icone={IconClockExclamation} titulo="Próximos a vencer" extra={`até 30 dias · ${proximos.length}`}>
-            {proximos.length === 0 ? <p className="vazio">Nada vence nos próximos 30 dias.</p> : (
-              <ul className="linhas">
-                {proximos.slice(0, LIM).map((i) => (
-                  <li key={i.tipo_id + i.ref_id} className="com-acao">
-                    <button type="button" onClick={() => abrir(i.alvo, i.ref_id)}>
-                      <span><b>{i.ref_nome}</b><br /><span className="mut">{ALVO_TXT[i.alvo]} · {i.tipo_nome}</span></span>
-                      <span className="dir-txt crit"><b>{dataBR(i.vencimento)}</b><br />vence {quando(i.dias)}</span>
-                    </button>
-                    <button className="sm" onClick={() => setEditando(i)}>Renovar</button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {verTodos('crit', proximos.length)}
           </Bloco>
         )}
 
