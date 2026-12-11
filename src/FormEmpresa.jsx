@@ -12,12 +12,23 @@ export const cadastroIncompleto = (e) => !e.propria && OBRIGATORIOS.some((c) => 
 
 const vazio = Object.fromEntries(CAMPOS.map((c) => [c, '']))
 
-export default function FormEmpresa({ aberto, empresa, modo = 'admin', onFechar, onSalvo }) {
+// Janela fixa (sem fechar por Esc ou clique fora), usada quando completar os dados é obrigatório
+function Obrigatoria({ aberto, titulo, children }) {
+  if (!aberto) return null
+  return (
+    <div className="fundo-dialogo aceite" role="dialog" aria-modal="true" aria-labelledby="titulo-empresa">
+      <div className="dialogo"><h2 id="titulo-empresa">{titulo}</h2>{children}</div>
+    </div>
+  )
+}
+
+export default function FormEmpresa({ aberto, empresa, modo = 'admin', onFechar, onSalvo, obrigatorio = false, onSair }) {
   const [f, setF] = useState(vazio)
   const [erro, setErro] = useState('')
   const [salvando, setSalvando] = useState(false)
   const [buscandoCep, setBuscandoCep] = useState(false)
   const travado = modo === 'contratada'
+  const Moldura = obrigatorio ? Obrigatoria : Dialogo
 
   useEffect(() => {
     if (!aberto) return
@@ -66,7 +77,8 @@ export default function FormEmpresa({ aberto, empresa, modo = 'admin', onFechar,
   }
 
   return (
-    <Dialogo aberto={aberto} onFechar={onFechar} titulo={travado ? 'Dados da minha empresa' : empresa ? 'Editar contratada' : 'Nova contratada'}>
+    <Moldura aberto={aberto} onFechar={onFechar} titulo={obrigatorio ? 'Complete os dados da sua empresa para continuar' : travado ? 'Dados da minha empresa' : empresa ? 'Editar contratada' : 'Nova contratada'}>
+      {obrigatorio && <p className="mut">A construtora precisa destes dados para o cadastro da sua empresa. Leva uns 2 minutos e só é pedido uma vez.</p>}
       <form className="form form-empresa" onSubmit={salvar}>
         <fieldset><legend>Empresa</legend>
           <label>Nome da empresa<input type="text" required readOnly={travado} {...campo('nome')} /></label>
@@ -98,10 +110,10 @@ export default function FormEmpresa({ aberto, empresa, modo = 'admin', onFechar,
         </fieldset>
         {erro && <p className="erro" role="alert">{erro}</p>}
         <div className="acts">
-          <button type="button" onClick={onFechar}>Cancelar</button>
-          <button className="pri" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar'}</button>
+          {obrigatorio ? <button type="button" onClick={onSair}>Sair (completo depois)</button> : <button type="button" onClick={onFechar}>Cancelar</button>}
+          <button className="pri" disabled={salvando}>{salvando ? 'Salvando…' : obrigatorio ? 'Salvar e continuar' : 'Salvar'}</button>
         </div>
       </form>
-    </Dialogo>
+    </Moldura>
   )
 }

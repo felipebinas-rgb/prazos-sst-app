@@ -542,3 +542,7 @@ label.arquivo input { position: absolute; width: 1px; height: 1px; opacity: 0 }
 .form-empresa .linha-cep { display: flex; gap: 8px } .form-empresa .linha-cep input { flex: 1 }
 .form-empresa input[readonly] { background: var(--bg); color: var(--mut) }
 @media (max-width: 600px) { .form-empresa .duas { grid-template-columns: 1fr } }
+.cab-secao { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px }
+.cab-secao h3 { margin: 0 }
+.dados-empresa { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 0 }
+.dados-empresa dt { font-size: 13px; color: var(--mut) } .dados-empresa dd { margin: 0; font-weight: 600 }

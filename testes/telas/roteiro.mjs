@@ -410,6 +410,26 @@ for (const modo of ['cartoes', 'tabela']) {
   await t.ctx.close()
 }
 
+// Contratada: aba Minha empresa e janela obrigatória quando o cadastro está incompleto
+{
+  const t = await abrir('terceirizada', '/cadastros/minha-empresa')
+  const menu = await t.pg.locator('nav a', { hasText: 'Minha empresa' }).count()
+  const txt = await t.pg.locator('main').innerText()
+  const janela0 = await t.pg.locator('.fundo-dialogo.aceite').count()
+  registrar(menu === 1 && txt.includes('Documentos da empresa') && txt.includes('Dados da empresa') && janela0 === 0 && t.erros.length === 0, 'terceirizada',
+    'Minha empresa: documentos e dados; cadastro completo não pede nada', `menu=${menu} janela=${janela0}`)
+  await t.ctx.close()
+  const i = await abrir('terceirizada', '/', 1366, { 'tut-empresa-incompleta': 'sim' })
+  const janela = await i.pg.locator('.fundo-dialogo.aceite', { hasText: 'Complete os dados da sua empresa' }).isVisible().catch(() => false)
+  const sair = await i.pg.getByRole('button', { name: /Sair \(completo depois\)/ }).count()
+  const travado = await i.pg.locator('.fundo-dialogo.aceite input[readonly]').count()
+  registrar(janela && sair === 1 && travado === 2, 'terceirizada', 'Cadastro incompleto: janela obrigatória com Sair, nome e CNPJ travados', `janela=${janela} sair=${sair} travados=${travado}`)
+  await i.ctx.close()
+  const a = await abrir('admin', '/cadastros/minha-empresa')
+  registrar(new URL(a.pg.url()).pathname === '/', 'admin', 'Minha empresa é só da contratada', a.pg.url())
+  await a.ctx.close()
+}
+
 await navegador.close()
 servidor.close()
 for (const r of resultados) console.log(`${r.ok ? 'OK    ' : 'FALHOU'}  ${r.perfil.padEnd(12)} ${r.teste}${r.detalhe ? '  (' + r.detalhe + ')' : ''}`)

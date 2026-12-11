@@ -19,6 +19,8 @@ import Acessos from './paginas/Acessos'
 import Leituras from './paginas/Leituras'
 import Avisos from './Avisos'
 import AceiteLegal from './AceiteLegal'
+import CompletarEmpresa from './CompletarEmpresa'
+import MinhaEmpresa from './paginas/MinhaEmpresa'
 import Legal, { LinksLegais } from './paginas/Legal'
 import Cracha from './paginas/Cracha'
 import { useTema } from './tema'
@@ -55,6 +57,7 @@ const SUBMENU_RELATORIOS = [
 const SUBMENU_CADASTROS = [
   { to: '/cadastros/empresas', icone: IconBuilding, rotulo: 'Empresas', papeis: ['admin', 'tecnico', 'operador'] },
   { to: '/cadastros/equipe', icone: IconIdBadge2, rotulo: 'Equipe', papeis: ['admin', 'tecnico', 'operador', 'terceirizada'] },
+  { to: '/cadastros/minha-empresa', icone: IconBuilding, rotulo: 'Minha empresa', papeis: ['terceirizada'] },
   { to: '/cadastros/obras', icone: IconBuildingSkyscraper, rotulo: 'Obras', papeis: ['admin', 'tecnico', 'operador'] },
   { to: '/cadastros/equipamentos', icone: IconCrane, rotulo: 'Equipamentos', papeis: ['admin', 'tecnico', 'operador'] },
   { to: '/cadastros/aprovacoes', icone: IconChecklist, rotulo: 'Aprovações', papeis: ['admin', 'tecnico'], contador: true },
@@ -189,6 +192,7 @@ function Moldura2() {
         )
       })()}
       <AceiteLegal />
+      <CompletarEmpresa />
       <main>
         {erro && <p className="erro" role="alert">Falha ao carregar dados: {erro}</p>}
         <Outlet />
@@ -237,6 +241,9 @@ export default function App() {
               <Route path="/cadastros" element={<PrimeiraAba />} />
               <Route path="/abrir" element={<Abrir />} />
               <Route path="/cadastros/equipe" element={<Equipe />} />
+              <Route element={<Protegida papeis={['terceirizada']} />}>
+                <Route path="/cadastros/minha-empresa" element={<MinhaEmpresa />} />
+              </Route>
               <Route path="/equipe" element={<Navigate to="/cadastros/equipe" replace />} />
               <Route element={<Protegida papeis={['admin', 'tecnico', 'operador']} />}>
                 <Route path="/cadastros/equipamentos" element={<Cadastros secao="equipamentos" />} />

@@ -14,9 +14,12 @@ const contas = [{ id: CONTA, razao_social: 'Construtora Exemplo Ltda', nome_fant
   responsavel_nome: 'Ana Gestora', responsavel_email: 'ana@exemplo.com.br', inscricao_estadual: '', inscricao_municipal: '' }]
 const empresas = [
   { id: 'emp-p', nome: 'Construtora Exemplo', cnpj: '12.345.678/0001-95', propria: true, ativa: true, conta_id: CONTA },
-  { id: 'emp-a', nome: 'Alfa Elétrica Ltda', cnpj: '23.456.789/0001-10', propria: false, ativa: true, conta_id: CONTA },
+  { id: 'emp-a', nome: 'Alfa Elétrica Ltda', cnpj: '23.456.789/0001-10', propria: false, ativa: true, conta_id: CONTA,
+    telefone: '(41) 3222-1000', email: 'contato@alfaeletrica.com.br', responsavel: 'Marcos Alfa', cep: '80010-000', logradouro: 'Rua das Flores', numero: '120', complemento: null, bairro: 'Centro', cidade: 'Curitiba', uf: 'PR' },
   { id: 'emp-b', nome: 'Beta Estruturas Ltda', cnpj: '34.567.890/0001-20', propria: false, ativa: true, conta_id: CONTA },
 ]
+// Simula contratada com cadastro incompleto (janela obrigatória): localStorage 'tut-empresa-incompleta' = 'sim'
+try { if (localStorage.getItem('tut-empresa-incompleta') === 'sim') Object.assign(empresas[1], { telefone: null, responsavel: null }) } catch { /* sem localStorage */ }
 const obras = [
   { id: 'obra-1', nome: 'Residencial Aurora', endereco: 'Rua A, 10', ativa: true, conta_id: CONTA },
   { id: 'obra-2', nome: 'Galpão Logístico Norte', endereco: 'Rod. BR-277, km 5', ativa: true, conta_id: CONTA },
