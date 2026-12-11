@@ -158,7 +158,7 @@ function consulta(nome) {
     then(ok, erro) {
       // Inclusão: grava na tabela simulada (para a tela ver o item novo) e devolve o que foi incluído
       if (inserido) {
-        const novos = (Array.isArray(inserido) ? inserido : [inserido]).map((o) => ({ id: `novo-${Math.random().toString(36).slice(2, 8)}`, conta_id: CONTA, ...o }))
+        const novos = (Array.isArray(inserido) ? inserido : [inserido]).map((o) => ({ id: `novo-${Math.random().toString(36).slice(2, 8)}`, conta_id: CONTA, ...(nome === 'colaboradores' ? { ativo: true, cracha_codigo: 'novo' + Math.random().toString(36).slice(2) } : {}), ...o }))
         if (TAB[nome]) TAB[nome].push(...novos)
         return Promise.resolve({ data: unico ? novos[0] : novos, error: null }).then(ok, erro)
       }

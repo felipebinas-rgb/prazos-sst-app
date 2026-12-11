@@ -342,6 +342,25 @@ for (const modo of ['cartoes', 'tabela']) {
   await t.ctx.close()
 }
 
+// Importar de verdade: depois de gravar, a lista da Equipe já mostra os novos
+{
+  const t = await abrir('admin', '/cadastros/equipe')
+  const antes = await t.pg.locator('main tbody tr').count()
+  await t.pg.getByRole('button', { name: 'Importar planilha' }).click()
+  await t.pg.locator('dialog input[type=file]').setInputFiles(new URL('./planilha-importar.xlsx', import.meta.url).pathname)
+  await t.pg.waitForTimeout(800)
+  await t.pg.locator('dialog[open]').getByRole('button', { name: /^Importar \d/ }).click()
+  await t.pg.waitForTimeout(1000)
+  const msg = await t.pg.locator('dialog[open]').innerText().catch(() => '')
+  await t.pg.locator('dialog[open]').getByRole('button', { name: 'Fechar' }).click().catch(() => {})
+  await t.pg.waitForTimeout(400)
+  const depois = await t.pg.locator('main tbody tr').count()
+  const temPedro = (await t.pg.locator('main tbody').innerText()).includes('Pedro Teste')
+  registrar(/1 colaborador importado/.test(msg) && depois === antes + 1 && temPedro && t.erros.length === 0, 'admin', 'Importar: depois de gravar, a lista já mostra o novo colaborador',
+    `antes=${antes} depois=${depois} pedro=${temPedro} ${t.erros.join(' | ')}`)
+  await t.ctx.close()
+}
+
 await navegador.close()
 servidor.close()
 for (const r of resultados) console.log(`${r.ok ? 'OK    ' : 'FALHOU'}  ${r.perfil.padEnd(12)} ${r.teste}${r.detalhe ? '  (' + r.detalhe + ')' : ''}`)

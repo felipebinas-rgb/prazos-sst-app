@@ -202,7 +202,7 @@ export default function ImportarColaboradores({ aberto, onFechar, onImportado, c
     }
     setGravando(false)
     setResultado(ok)
-    setLinhas(null)
+    recomecar()
     if (ok) onImportado()
   }
 
