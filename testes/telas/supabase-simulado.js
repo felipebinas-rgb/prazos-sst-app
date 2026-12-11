@@ -187,6 +187,7 @@ export const supabase = {
         obra: obras.find((o) => o.id === c.obra_id)?.nome, conta: contas[0].nome_fantasia, logo_path: null, consultado_em: new Date().toISOString(),
         detalhe: sessao ? docs.map((o) => ({ documento: o.tipo_nome, impede: imp(o.tipo_id), vencimento: o.vencimento, situacao: o.situacao === 'aten' ? 'ok' : o.situacao, em_analise: o.analise === 'pendente' })) : null }, error: null }
     }
+    if (n === 'convites_pendentes') return { data: [{ id: profiles[profiles.length - 1].id, convidado_em: new Date(hoje.getTime() - 2 * 864e5).toISOString() }], error: null }
     return { data: n === 'eh_dono_plataforma' ? false : null, error: null }
   },
   auth: {

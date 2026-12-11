@@ -320,6 +320,22 @@ reset role;
 select testes.ok((select public and file_size_limit = 204800 from storage.buckets where id = 'fotos'), 'Fotos: bucket com limite de 200 KB');
 
 -- =====================================================================
+-- 14. Convites pendentes
+-- =====================================================================
+reset role;
+update auth.users set last_sign_in_at = now() where id = '00000000-0000-0000-0000-0000000000a1';
+update auth.users set last_sign_in_at = null, invited_at = now() where id = '00000000-0000-0000-0000-0000000000a2';
+set role authenticated;
+select testes.como('00000000-0000-0000-0000-0000000000a1');
+select testes.ok((select count(*) from public.convites_pendentes() where id = '00000000-0000-0000-0000-0000000000a2') = 1
+  and (select count(*) from public.convites_pendentes() where id = '00000000-0000-0000-0000-0000000000a1') = 0, 'Convites pendentes: admin vê quem ainda não entrou');
+select testes.como('00000000-0000-0000-0000-0000000000a3');
+select testes.ok((select count(*) from public.convites_pendentes()) = 0, 'Convites pendentes: só o admin vê');
+select testes.como('00000000-0000-0000-0000-0000000000b1');
+select testes.ok((select count(*) from public.convites_pendentes() where id = '00000000-0000-0000-0000-0000000000a2') = 0, 'Convites pendentes: outra conta não vê');
+reset role;
+
+-- =====================================================================
 -- Resultado
 -- =====================================================================
 \echo

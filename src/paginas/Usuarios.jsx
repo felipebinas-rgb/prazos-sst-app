@@ -11,14 +11,18 @@ export default function Usuarios() {
   const [erro, setErro] = useState('')
   const [aviso, setAviso] = useState('')
   const [convidando, setConvidando] = useState(false)
+  const [pendentes, setPendentes] = useState({}) // id -> data do último convite (quem ainda não criou a senha)
+  const [reenviando, setReenviando] = useState(null)
 
   const carregar = useCallback(async () => {
-    const [u, e] = await Promise.all([
+    const [u, e, p] = await Promise.all([
       supabase.from('profiles').select('id, email, nome, papel, empresa_id, ativo, criado_em').order('nome'),
       supabase.from('empresas').select('id, nome, propria').eq('propria', false).eq('ativa', true).order('nome'),
+      supabase.rpc('convites_pendentes'),
     ])
     if (u.error || e.error) setErro(traduzErro(u.error || e.error))
     setUsuarios(u.data ?? []); setEmpresas(e.data ?? [])
+    setPendentes(Object.fromEntries((p.data ?? []).map((x) => [x.id, x.convidado_em])))
   }, [])
   useEffect(() => { carregar() }, [carregar])
 
@@ -34,6 +38,20 @@ export default function Usuarios() {
     if (novo.papel !== 'terceirizada') mudancas.empresa_id = null
     const { error } = await supabase.from('profiles').update(mudancas).eq('id', u.id)
     if (error) setErro(traduzErro(error))
+    await carregar()
+  }
+
+  async function reenviar(u) {
+    if (!window.confirm(`Reenviar o convite para ${u.email}?\n\nConfira se o e-mail está certo. O link anterior deixa de valer.`)) return
+    setErro(''); setAviso(''); setReenviando(u.id)
+    const { data, error } = await supabase.functions.invoke('reenviar-convite', { body: { usuario_id: u.id } })
+    setReenviando(null)
+    if (error) {
+      let msg = error.message
+      try { msg = (await error.context.json()).erro ?? msg } catch { /* mantém a mensagem */ }
+      return setErro(msg)
+    }
+    setAviso(`Convite reenviado para ${data?.email ?? u.email}. O link do e-mail anterior deixou de valer.`)
     await carregar()
   }
 
@@ -67,7 +85,7 @@ export default function Usuarios() {
             return (
               <tr key={u.id} className={u.ativo ? '' : 'desligado'}>
                 <td data-l="Nome"><b>{u.nome || '—'}</b>{souEu && <span className="mut peq"> (você)</span>}</td>
-                <td data-l="E-mail">{u.email}</td>
+                <td data-l="E-mail">{u.email}{u.id in pendentes && <><br /><span className="pill crit peq" title={pendentes[u.id] ? `Último convite: ${new Date(pendentes[u.id]).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}` : ''}>Convite pendente</span></>}</td>
                 <td data-l="Perfil">
                   <select aria-label={`Perfil de ${u.email}`} value={u.papel} disabled={souEu} onChange={(e) => alterar(u, { papel: e.target.value })}>
                     {Object.entries(PAPEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
@@ -84,6 +102,11 @@ export default function Usuarios() {
                 <td data-l="Acesso">
                   {souEu ? <span className="mut">Ativo</span> : (
                     <span className="acoes-usuario">
+                      {u.id in pendentes && u.ativo && (() => {
+                        const falta = pendentes[u.id] ? Math.ceil((new Date(pendentes[u.id]).getTime() + 5 * 60e3 - Date.now()) / 60e3) : 0
+                        return <button className="sm" disabled={reenviando === u.id || falta > 0} title={falta > 0 ? `Aguarde ${falta} min para reenviar` : 'Envia um novo e-mail de convite'}
+                          onClick={() => reenviar(u)}>{reenviando === u.id ? 'Enviando…' : 'Reenviar convite'}</button>
+                      })()}
                       <button className="sm" onClick={() => alterar(u, { ativo: !u.ativo })}>{u.ativo ? 'Desativar' : 'Ativar'}</button>
                       <button className="sm perigo" onClick={() => remover(u)}>Remover</button>
                     </span>

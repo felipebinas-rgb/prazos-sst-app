@@ -361,6 +361,15 @@ for (const modo of ['cartoes', 'tabela']) {
   await t.ctx.close()
 }
 
+// Usuários: convite pendente e reenviar
+{
+  const t = await abrir('admin', '/usuarios')
+  const pill = await t.pg.locator('main .pill', { hasText: 'Convite pendente' }).count()
+  const botao = await t.pg.getByRole('button', { name: 'Reenviar convite' }).count()
+  registrar(pill === 1 && botao === 1 && t.erros.length === 0, 'admin', 'Usuários: convite pendente com botão Reenviar convite', `pill=${pill} botao=${botao}`)
+  await t.ctx.close()
+}
+
 await navegador.close()
 servidor.close()
 for (const r of resultados) console.log(`${r.ok ? 'OK    ' : 'FALHOU'}  ${r.perfil.padEnd(12)} ${r.teste}${r.detalhe ? '  (' + r.detalhe + ')' : ''}`)
