@@ -19,7 +19,7 @@ const empresas = [
   { id: 'emp-b', nome: 'Beta Estruturas Ltda', cnpj: '34.567.890/0001-20', propria: false, ativa: true, conta_id: CONTA },
 ]
 // Simula contratada com cadastro incompleto (janela obrigatória): localStorage 'tut-empresa-incompleta' = 'sim'
-try { if (localStorage.getItem('tut-empresa-incompleta') === 'sim') Object.assign(empresas[1], { telefone: null, responsavel: null }) } catch { /* sem localStorage */ }
+try { const x = localStorage.getItem('tut-empresa-incompleta'); if (x) Object.assign(empresas[1], { telefone: null, responsavel: null }, x === 'sem-cnpj' ? { cnpj: null } : {}) } catch { /* sem localStorage */ }
 const obras = [
   { id: 'obra-1', nome: 'Residencial Aurora', endereco: 'Rua A, 10', ativa: true, conta_id: CONTA },
   { id: 'obra-2', nome: 'Galpão Logístico Norte', endereco: 'Rod. BR-277, km 5', ativa: true, conta_id: CONTA },

@@ -7,6 +7,7 @@ import { UFS, cnpjValido, digitos, mascara, traduzErro } from './lib'
 // modo 'admin': cria ou edita. modo 'contratada': o usuário da contratada atualiza a própria empresa (nome e CNPJ travados).
 const CAMPOS = ['nome', 'cnpj', 'telefone', 'email', 'cep', 'logradouro', 'numero', 'complemento', 'bairro', 'cidade', 'uf', 'responsavel']
 const OBRIGATORIOS = CAMPOS.filter((c) => c !== 'complemento')
+const ROTULO = { nome: 'nome', cnpj: 'CNPJ', telefone: 'telefone', email: 'e-mail', cep: 'CEP', logradouro: 'rua', numero: 'número', bairro: 'bairro', cidade: 'cidade', uf: 'UF', responsavel: 'responsável' }
 
 export const cadastroIncompleto = (e) => !e.propria && OBRIGATORIOS.some((c) => !String(e[c] ?? '').trim())
 
@@ -28,6 +29,8 @@ export default function FormEmpresa({ aberto, empresa, modo = 'admin', onFechar,
   const [salvando, setSalvando] = useState(false)
   const [buscandoCep, setBuscandoCep] = useState(false)
   const travado = modo === 'contratada'
+  // Na contratada, o CNPJ só fica travado se já estiver preenchido (se vazio, ela mesma preenche)
+  const cnpjTravado = travado && digitos(empresa?.cnpj).length > 0
   const Moldura = obrigatorio ? Obrigatoria : Dialogo
 
   useEffect(() => {
@@ -59,14 +62,15 @@ export default function FormEmpresa({ aberto, empresa, modo = 'admin', onFechar,
   async function salvar(e) {
     e.preventDefault()
     const v = Object.fromEntries(CAMPOS.map((c) => [c, String(f[c] ?? '').trim()]))
-    const falta = OBRIGATORIOS.filter((c) => !v[c])
-    if (falta.length) return setErro('Preencha todos os campos (só o complemento é opcional).')
-    if (!travado && !cnpjValido(v.cnpj)) return setErro('CNPJ inválido. Confira os números.')
+    const falta = OBRIGATORIOS.filter((c) => !v[c] && !(travado && c === 'nome'))
+    if (falta.length) return setErro(`Falta preencher: ${falta.map((c) => ROTULO[c]).join(', ')}.`)
+    if (!cnpjTravado && !cnpjValido(v.cnpj)) return setErro('CNPJ inválido. Confira os números.')
     if (digitos(v.telefone).length < 10) return setErro('Informe o telefone com DDD.')
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)) return setErro('E-mail inválido.')
     if (digitos(v.cep).length !== 8) return setErro('CEP inválido.')
     const dados = { ...v, complemento: v.complemento || null, email: v.email.toLowerCase(), uf: v.uf.toUpperCase() }
-    if (travado) { delete dados.nome; delete dados.cnpj }
+    if (travado) delete dados.nome
+    if (cnpjTravado) delete dados.cnpj
     setSalvando(true); setErro('')
     const { error } = empresa
       ? await supabase.from('empresas').update(dados).eq('id', empresa.id)
@@ -83,8 +87,8 @@ export default function FormEmpresa({ aberto, empresa, modo = 'admin', onFechar,
       <form className="form form-empresa" onSubmit={salvar}>
         <fieldset><legend>Empresa</legend>
           <label>Nome da empresa<input type="text" required readOnly={travado} {...campo('nome')} /></label>
-          <label>CNPJ<input type="text" inputMode="numeric" required readOnly={travado} placeholder="00.000.000/0000-00" {...campo('cnpj', mascara.cnpj)} /></label>
-          {travado && <p className="mut peq">Nome e CNPJ só a construtora altera.</p>}
+          <label>CNPJ<input type="text" inputMode="numeric" required readOnly={cnpjTravado} placeholder="00.000.000/0000-00" {...campo('cnpj', mascara.cnpj)} /></label>
+          {travado && <p className="mut peq">{cnpjTravado ? 'Nome e CNPJ só a construtora altera.' : 'O nome só a construtora altera. Informe o CNPJ da sua empresa: depois de salvo, só a construtora muda.'}</p>}
         </fieldset>
         <fieldset><legend>Contato</legend>
           <label>Telefone<input type="tel" required placeholder="(00) 00000-0000" {...campo('telefone', mascara.tel)} /></label>

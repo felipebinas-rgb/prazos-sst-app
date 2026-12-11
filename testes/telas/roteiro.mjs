@@ -440,6 +440,22 @@ for (const modo of ['cartoes', 'tabela']) {
   await a.ctx.close()
 }
 
+// Contratada sem CNPJ: pode informar o CNPJ (só o nome fica travado) e consegue salvar
+{
+  const t = await abrir('terceirizada', '/', 1366, { 'tut-empresa-incompleta': 'sem-cnpj' })
+  const d = t.pg.locator('.fundo-dialogo.aceite')
+  const travados = await d.locator('input[readonly]').count()
+  await d.locator('label:has-text("CNPJ") input').fill('45723174000110')
+  await d.locator('label:has-text("Telefone") input').fill('41999990000')
+  await d.locator('label:has-text("Responsável") input').fill('Marcos Alfa')
+  await d.getByRole('button', { name: 'Salvar e continuar' }).click()
+  await t.pg.waitForTimeout(500)
+  const fechou = !(await d.isVisible().catch(() => false))
+  const msg = fechou ? '' : await d.locator('.erro').last().innerText().catch(() => '')
+  registrar(travados === 1 && fechou, 'terceirizada', 'Contratada sem CNPJ: informa o CNPJ e consegue salvar', `travados=${travados} fechou=${fechou} ${msg}`)
+  await t.ctx.close()
+}
+
 await navegador.close()
 servidor.close()
 for (const r of resultados) console.log(`${r.ok ? 'OK    ' : 'FALHOU'}  ${r.perfil.padEnd(12)} ${r.teste}${r.detalhe ? '  (' + r.detalhe + ')' : ''}`)
