@@ -4,7 +4,8 @@ import { supabase } from '../supabase'
 import { useAuth } from '../auth'
 import { useDados } from '../dados'
 import { BarraStatus, Dialogo, DocumentosDoItem, Pill } from '../componentes'
-import { temModulo, traduzErro } from '../lib'
+import { temModulo, traduzErro, urlFoto } from '../lib'
+import { prepararFotoRosto } from '../anexo'
 import Crachas from '../Crachas'
 import ImportarColaboradores, { exportarColaboradores } from '../ImportarColaboradores'
 import { IconFileImport, IconFileExport, IconId } from '@tabler/icons-react'
@@ -29,7 +30,7 @@ export default function Equipe() {
 
   const carregar = useCallback(async () => {
     const [c, f, e, m, t] = await Promise.all([
-      supabase.from('colaboradores').select('id, nome, cpf, ativo, funcao_id, empresa_id, obra_id, cracha_codigo').order('nome'),
+      supabase.from('colaboradores').select('id, nome, cpf, ativo, funcao_id, empresa_id, obra_id, cracha_codigo, foto_path').order('nome'),
       supabase.from('funcoes').select('id, nome').order('nome'),
       supabase.from('empresas').select('id, nome, propria').eq('ativa', true).order('nome'),
       supabase.from('matriz').select('funcao_id, tipo_id'),
@@ -124,7 +125,7 @@ export default function Equipe() {
       <DocumentosDoItem alvo="colaborador" item={vendoDocs} onFechar={() => setVendoDocs(null)} />
       <Crachas aberto={imprimindo} onFechar={() => setImprimindo(false)} colaboradores={visiveis.filter((c) => c.ativo)}
         nomeDe={{ funcao: (id) => nome(funcoes, id), empresa: (id) => nome(empresas, id) }} conta={perfil.contas} />
-      <FormColaborador cracha={cracha}
+      <FormColaborador cracha={cracha} contaId={perfil.conta_id}
         aberto={novo || Boolean(editando)}
         colaborador={editando}
         onFechar={() => { setNovo(false); setEditando(null) }}
@@ -141,7 +142,7 @@ export default function Equipe() {
 }
 
 // Cadastro (colaborador = null) ou edição de um colaborador existente.
-function FormColaborador({ aberto, colaborador, onFechar, onSalvo, funcoes, empresas, obras, obraSel, matriz, tipos, cracha }) {
+function FormColaborador({ aberto, colaborador, onFechar, onSalvo, funcoes, empresas, obras, obraSel, matriz, tipos, cracha, contaId }) {
   const editar = Boolean(colaborador)
   const [form, setForm] = useState({ nome: '', cpf: '', funcao_id: '', empresa_id: '', obra_id: '' })
   const [erro, setErro] = useState('')
@@ -214,6 +215,7 @@ function FormColaborador({ aberto, colaborador, onFechar, onSalvo, funcoes, empr
           {opcoesObra.map((o) => <option key={o.id} value={o.id}>{o.nome}</option>)}
         </select></label>
         {resumo && <p className="mut">{resumo}</p>}
+        {editar && cracha && <FotoColaborador colaborador={colaborador} contaId={contaId} onMudou={onSalvo} />}
         {editar && cracha && (
           <p className="cracha-novo mut peq">Crachá perdido? <button type="button" className="sm" onClick={async () => {
             if (!window.confirm(`Gerar um novo código para o crachá de ${colaborador.nome}? O crachá impresso atual deixa de funcionar e é preciso imprimir outro.`)) return
@@ -229,5 +231,54 @@ function FormColaborador({ aberto, colaborador, onFechar, onSalvo, funcoes, empr
         </div>
       </form>
     </Dialogo>
+  )
+}
+
+// Foto de rosto do colaborador (crachá). No celular, o botão abre a câmera frontal.
+function FotoColaborador({ colaborador, contaId, onMudou }) {
+  const [foto, setFoto] = useState(colaborador.foto_path)
+  const [enviando, setEnviando] = useState(false)
+  const [erro, setErro] = useState('')
+  useEffect(() => { setFoto(colaborador.foto_path); setErro('') }, [colaborador])
+
+  async function enviar(e) {
+    const f = e.target.files?.[0]
+    e.target.value = ''
+    if (!f) return
+    setErro(''); setEnviando(true)
+    try {
+      const blob = await prepararFotoRosto(f)
+      const caminho = `${contaId}/${colaborador.id}-${crypto.randomUUID().slice(0, 8)}.jpg`
+      const up = await supabase.storage.from('fotos').upload(caminho, blob, { contentType: 'image/jpeg' })
+      if (up.error) throw up.error
+      const { error } = await supabase.from('colaboradores').update({ foto_path: caminho }).eq('id', colaborador.id)
+      if (error) { await supabase.storage.from('fotos').remove([caminho]); throw error }
+      if (foto) await supabase.storage.from('fotos').remove([foto])
+      setFoto(caminho); onMudou?.()
+    } catch (x) { setErro(x.message?.includes('row-level') ? 'Sem permissão para alterar a foto deste colaborador.' : traduzErro(x)) }
+    setEnviando(false)
+  }
+
+  async function remover() {
+    if (!window.confirm(`Remover a foto de ${colaborador.nome}?`)) return
+    const { error } = await supabase.from('colaboradores').update({ foto_path: null }).eq('id', colaborador.id)
+    if (error) return setErro(traduzErro(error))
+    await supabase.storage.from('fotos').remove([foto])
+    setFoto(null); onMudou?.()
+  }
+
+  return (
+    <div className="foto-colab">
+      {foto ? <img src={urlFoto(foto)} alt={`Foto de ${colaborador.nome}`} /> : <div className="foto-vazia" aria-hidden="true">sem foto</div>}
+      <div>
+        <p className="peq"><b>Foto do crachá</b><br /><span className="mut">Aparece no crachá e na tela do QR code, para a portaria conferir o rosto.</span></p>
+        <label className={`btn-arquivo sm${enviando ? ' desab' : ''}`}>
+          <input type="file" accept="image/*" capture="user" onChange={enviar} disabled={enviando} />
+          {enviando ? 'Enviando…' : foto ? 'Trocar foto' : 'Adicionar foto'}
+        </label>
+        {foto && !enviando && <button type="button" className="sm" onClick={remover}>Remover</button>}
+        {erro && <p className="erro" role="alert">{erro}</p>}
+      </div>
+    </div>
   )
 }

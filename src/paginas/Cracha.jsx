@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { IconCircleCheckFilled, IconAlertOctagonFilled, IconQrcodeOff } from '@tabler/icons-react'
 import { supabase } from '../supabase'
-import { dataBR, urlLogo } from '../lib'
+import { dataBR, urlFoto, urlLogo } from '../lib'
 
 // Página aberta pelo QR code do crachá. Pública: mostra só liberado/impedido e a identificação.
 // Usuário logado da mesma conta (com acesso ao colaborador) vê também cada exigência.
@@ -47,8 +47,10 @@ export default function Cracha() {
             {ok ? <IconCircleCheckFilled size={64} aria-hidden="true" /> : <IconAlertOctagonFilled size={64} aria-hidden="true" />}
             <h1>{ok ? 'LIBERADO' : 'IMPEDIDO'}</h1>
             <p>{ok ? 'Documentação exigida em dia.' : 'Pendência de documentação. Procure o responsável pela segurança da obra.'}</p>
+            <p className="cracha-confira">Confira o rosto com a foto e não aceite print de tela.</p>
           </div>
           <dl className="cracha-dados card">
+            {r.foto_path && <img className="cracha-foto" src={urlFoto(r.foto_path)} alt={`Foto de ${r.nome}`} />}
             <div><dt>Nome</dt><dd>{r.nome}</dd></div>
             <div><dt>Função</dt><dd>{r.funcao ?? '—'}</dd></div>
             <div><dt>Empresa</dt><dd>{r.empresa ?? '—'}</dd></div>

@@ -117,6 +117,10 @@ export function diasRestantes(dataISO) {
 export const urlLogo = (caminho) =>
   caminho ? `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/logos/${caminho}` : null
 
+// Foto do colaborador (bucket público 'fotos', endereço aleatório)
+export const urlFoto = (caminho) =>
+  caminho ? `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/fotos/${caminho}` : null
+
 // Planilha CSV que abre direto no Excel (BOM + ponto e vírgula)
 export function baixarCSV(nomeArquivo, linhas) {
   const cel = (v) => { const s = String(v ?? ''); return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s }

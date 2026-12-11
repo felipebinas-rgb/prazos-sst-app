@@ -283,6 +283,43 @@ update public.tipos_documento set impede = true where conta_id = testes.conta_a(
 select testes.ok(length(testes.algum_codigo()) = 32, 'Todo colaborador tem código de crachá de 32 caracteres');
 
 -- =====================================================================
+-- 13. Foto do colaborador e leituras do crachá
+-- =====================================================================
+reset role;
+create function testes.colab_de_empresa(p_empresa_outra boolean) returns uuid language sql security definer as
+  $$ select k.id from public.colaboradores k where k.conta_id = testes.conta_a() and k.ativo
+       and (k.empresa_id is not distinct from (select empresa_id from public.profiles where id = '00000000-0000-0000-0000-0000000000a4')) <> p_empresa_outra
+     order by k.nome limit 1 $$;
+grant execute on function testes.colab_de_empresa(boolean) to authenticated;
+create function testes.n_leituras() returns bigint language sql security definer as $$ select count(*) from public.leituras_cracha $$;
+grant execute on function testes.n_leituras() to anon, authenticated;
+delete from public.leituras_cracha; -- as leituras das seções anteriores não entram nesta conta
+update public.contas set situacao = 'ativa', modulos = '{cracha}' where id = testes.conta_a();
+select set_config('request.jwt.claim.sub', '', false);
+set role anon;
+select public.consulta_cracha(testes.algum_codigo());
+select public.consulta_cracha(testes.algum_codigo());
+select testes.ok(testes.n_leituras() = 1, 'Leitura do crachá registrada (leituras seguidas não duplicam)');
+reset role;
+set role authenticated;
+select testes.como('00000000-0000-0000-0000-0000000000a1');
+select testes.ok((select count(*) from public.leituras_cracha) = 1 and (select lido_por is null from public.leituras_cracha limit 1), 'Admin vê as leituras; leitura sem login fica sem leitor');
+select testes.erro($$delete from public.leituras_cracha$$, 'Ninguém apaga leituras');
+select testes.erro($$insert into public.leituras_cracha (conta_id, nome, resultado) values (testes.conta_a(), 'x', 'liberado')$$, 'Ninguém grava leitura direto');
+-- Foto: equipe interna envia; contratada só da própria empresa; ninguém em outra conta
+insert into storage.objects (bucket_id, name) values ('fotos', testes.conta_a() || '/' || testes.colab_de_empresa(true) || '-a1.jpg');
+select testes.ok(true, 'Foto: equipe interna envia foto de colaborador');
+select testes.como('00000000-0000-0000-0000-0000000000a4');
+insert into storage.objects (bucket_id, name) values ('fotos', testes.conta_a() || '/' || testes.colab_de_empresa(false) || '-a4.jpg');
+select testes.ok(true, 'Foto: contratada envia foto de colaborador da própria empresa');
+select testes.erro(format($$insert into storage.objects (bucket_id, name) values ('fotos', %L)$$, testes.conta_a() || '/' || testes.colab_de_empresa(true) || '-x.jpg'), 'Foto: contratada não envia foto de colaborador de outra empresa');
+select testes.como('00000000-0000-0000-0000-0000000000b1');
+select testes.erro(format($$insert into storage.objects (bucket_id, name) values ('fotos', %L)$$, testes.conta_a() || '/' || testes.colab_de_empresa(true) || '-b.jpg'), 'Foto: outra conta não envia para a pasta da A');
+select testes.ok((select count(*) from public.leituras_cracha) = 0, 'Outra conta não vê as leituras da A');
+reset role;
+select testes.ok((select public and file_size_limit = 204800 from storage.buckets where id = 'fotos'), 'Fotos: bucket com limite de 200 KB');
+
+-- =====================================================================
 -- Resultado
 -- =====================================================================
 \echo

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Dialogo } from './componentes'
-import { urlLogo } from './lib'
+import { urlFoto, urlLogo } from './lib'
 
 // Impressão dos crachás: cartões de 85 × 54 mm (tamanho de cartão), 10 por folha A4, com QR code.
 export const linkCracha = (codigo) => `${window.location.origin}${import.meta.env.BASE_URL}cracha/${codigo}`
@@ -63,6 +63,7 @@ export default function Crachas({ aberto, onFechar, colaboradores, nomeDe, conta
                 {conta?.logo_path ? <img src={urlLogo(conta.logo_path)} alt="" /> : <b>{nomeConta}</b>}
               </div>
               <div className="cc-corpo">
+                {c.foto_path && <img className="cc-foto" src={urlFoto(c.foto_path)} alt="" />}
                 <div className="cc-dados">
                   <b className="cc-nome">{c.nome}</b>
                   <span>{nomeDe.funcao(c.funcao_id)}</span>

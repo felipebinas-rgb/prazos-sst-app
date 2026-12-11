@@ -32,7 +32,7 @@ const PERFIS = {
     abre: [['/', PAINEL], ['/cadastros/empresas', 'Empresas'], ['/cadastros/equipe', 'Equipe e terceiros'], ['/cadastros/obras', 'Obras'],
       ['/cadastros/equipamentos', 'Equipamentos'], ['/cadastros/aprovacoes', 'Aprovações'], ['/matriz/funcao', 'Matriz função'],
       ['/matriz/obra', 'Documentos de obra'], ['/matriz/prazos', 'Prazos e avisos'], ['/usuarios', 'Usuários'], ['/relatorios', 'Relatório para fiscalização'],
-      ['/relatorios/historico', 'Histórico de alterações'], ['/relatorios/acessos', 'Registro de acessos'], ['/documentos', 'Documentos e certificados'], ['/conta', 'Minha conta']],
+      ['/relatorios/historico', 'Histórico de alterações'], ['/relatorios/acessos', 'Registro de acessos'], ['/relatorios/leituras', 'Leituras do crachá'], ['/documentos', 'Documentos e certificados'], ['/conta', 'Minha conta']],
     bloqueia: [],
   },
   tecnico: {
@@ -45,13 +45,13 @@ const PERFIS = {
     menu: ['Painel', 'Gestão de documentos', 'Relatórios'],
     semMenu: ['Matrizes e prazos', 'Usuários', 'Consulta documentos'],
     abre: [['/cadastros/equipe', 'Equipe e terceiros'], ['/cadastros/equipamentos', 'Equipamentos'], ['/relatorios', 'Relatório para fiscalização']],
-    bloqueia: ['/matriz/funcao', '/cadastros/aprovacoes', '/relatorios/historico', '/relatorios/acessos', '/usuarios', '/conta'],
+    bloqueia: ['/matriz/funcao', '/cadastros/aprovacoes', '/relatorios/historico', '/relatorios/acessos', '/relatorios/leituras', '/usuarios', '/conta'],
   },
   terceirizada: {
     menu: ['Painel', 'Gestão de documentos', 'Relatórios', 'Consulta documentos'],
     semMenu: ['Matrizes e prazos', 'Usuários'],
     abre: [['/cadastros/equipe', 'Meus colaboradores'], ['/documentos', 'Documentos e certificados'], ['/relatorios', 'Relatório para fiscalização']],
-    bloqueia: ['/cadastros/empresas', '/cadastros/aprovacoes', '/matriz/funcao', '/relatorios/historico', '/relatorios/acessos', '/usuarios', '/conta'],
+    bloqueia: ['/cadastros/empresas', '/cadastros/aprovacoes', '/matriz/funcao', '/relatorios/historico', '/relatorios/acessos', '/relatorios/leituras', '/usuarios', '/conta'],
   },
 }
 // Janelas e botões (perfil administrador): [rota, cliques..., texto esperado]
@@ -260,6 +260,16 @@ for (const [papel, esperado, ausente] of [
   const cartoes = await t.pg.locator('.crachas-impressao .cracha-cartao').count()
   const qr = await t.pg.locator('.crachas-impressao .cc-qr svg').count()
   registrar(cartoes > 0 && qr === cartoes && t.erros.length === 0, 'admin', 'Equipe: imprimir crachás gera um cartão com QR por colaborador', `cartoes=${cartoes} qr=${qr} ${t.erros.join(' | ')}`)
+  await t.ctx.close()
+}
+
+// Foto do colaborador
+{
+  const t = await abrir('admin', '/cadastros/equipe')
+  await t.pg.getByRole('button', { name: /Editar/ }).first().click()
+  const foto = await t.pg.locator('.foto-colab').isVisible().catch(() => false)
+  const input = await t.pg.locator('.foto-colab input[type=file][capture=user]').count()
+  registrar(foto && input === 1, 'admin', 'Editar colaborador: "Adicionar foto" abre a câmera frontal no celular', `foto=${foto} input=${input}`)
   await t.ctx.close()
 }
 

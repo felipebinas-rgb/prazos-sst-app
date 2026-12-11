@@ -2,7 +2,7 @@ import { BrowserRouter, Navigate, NavLink, Outlet, Route, Routes, useLocation } 
 import { AuthProvider, useAuth } from './auth'
 import { DadosProvider, useDados } from './dados'
 import { configurado } from './supabase'
-import { PAPEL, bloqueioDaConta, diasRestantes, urlLogo } from './lib'
+import { PAPEL, bloqueioDaConta, diasRestantes, temModulo, urlLogo } from './lib'
 import { Entrar, EsqueciSenha, DefinirSenha, AcessoPendente, Moldura, CriarConta, AssinaturaBloqueada } from './paginas/Acesso'
 import Painel from './paginas/Painel'
 import Documentos from './paginas/Documentos'
@@ -16,12 +16,13 @@ import Relatorio from './paginas/Relatorio'
 import Historico from './paginas/Historico'
 import Aprovacoes from './paginas/Aprovacoes'
 import Acessos from './paginas/Acessos'
+import Leituras from './paginas/Leituras'
 import Avisos from './Avisos'
 import AceiteLegal from './AceiteLegal'
 import Legal, { LinksLegais } from './paginas/Legal'
 import Cracha from './paginas/Cracha'
 import { useTema } from './tema'
-import { IconLayoutDashboard, IconFiles, IconFolders, IconTable, IconUsers, IconBuilding, IconIdBadge2, IconBuildingSkyscraper, IconCrane, IconWorld, IconBriefcase, IconCalendarTime, IconReportAnalytics, IconHistory, IconClipboardList, IconChecklist, IconLogin } from '@tabler/icons-react'
+import { IconLayoutDashboard, IconFiles, IconFolders, IconTable, IconUsers, IconBuilding, IconIdBadge2, IconBuildingSkyscraper, IconCrane, IconWorld, IconBriefcase, IconCalendarTime, IconReportAnalytics, IconHistory, IconClipboardList, IconChecklist, IconLogin, IconId } from '@tabler/icons-react'
 
 const MENU = [
   { to: '/', icone: IconLayoutDashboard, rotulo: 'Painel', papeis: ['admin', 'tecnico', 'operador', 'terceirizada'], end: true },
@@ -47,6 +48,7 @@ const SUBMENU_RELATORIOS = [
   { to: '/relatorios', icone: IconClipboardList, rotulo: 'Fiscalização e auditoria', end: true },
   { to: '/relatorios/historico', icone: IconHistory, rotulo: 'Histórico de alterações' },
   { to: '/relatorios/acessos', icone: IconLogin, rotulo: 'Registro de acessos', papeis: ['admin'] },
+  { to: '/relatorios/leituras', icone: IconId, rotulo: 'Leituras do crachá', modulo: 'cracha' },
 ]
 
 // Abas do submenu Cadastros
@@ -167,7 +169,7 @@ function Moldura2() {
         )}
         {pathname.startsWith('/relatorios') && ['admin', 'tecnico'].includes(perfil.papel) && (
           <nav className="subnav" aria-label="Relatórios">
-            {SUBMENU_RELATORIOS.filter((m) => !m.papeis || m.papeis.includes(perfil.papel)).map((m) => <NavLink key={m.to} to={m.to} end={m.end}><m.icone size={17} stroke={1.75} aria-hidden="true" />{m.rotulo}</NavLink>)}
+            {SUBMENU_RELATORIOS.filter((m) => (!m.papeis || m.papeis.includes(perfil.papel)) && (!m.modulo || temModulo(perfil.contas, m.modulo))).map((m) => <NavLink key={m.to} to={m.to} end={m.end}><m.icone size={17} stroke={1.75} aria-hidden="true" />{m.rotulo}</NavLink>)}
           </nav>
         )}
         {emCadastros && abas.length > 1 && (
@@ -244,6 +246,7 @@ export default function App() {
               </Route>
               <Route element={<Protegida papeis={['admin', 'tecnico']} />}>
                 <Route path="/relatorios/historico" element={<Historico />} />
+                <Route path="/relatorios/leituras" element={<Leituras />} />
                 <Route path="/cadastros/aprovacoes" element={<Aprovacoes />} />
                 <Route path="/matriz" element={<Navigate to="/matriz/funcao" replace />} />
                 <Route path="/matriz/funcao" element={<Matriz secao="funcao" />} />

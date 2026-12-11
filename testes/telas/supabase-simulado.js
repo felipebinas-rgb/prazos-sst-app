@@ -128,7 +128,14 @@ for (let d = 59; d >= 0; d--) {
   situacao_diaria.push({ id: situacao_diaria.length + 1, dia: dt, empresa_id: 'emp-a', total: 10, em_dia: Math.round((10 * pct(69, 2)) / 100), conta_id: CONTA })
 }
 
-const TAB = { contas, aceites, acessos, situacao_diaria, empresas, obras, empresa_obras, tipos_documento, funcoes, matriz, colaboradores, equipamentos, equipamento_tipos, obra_tipos, nao_aplica, registros, profiles, auditoria,
+// Leituras do crachá (exemplo): últimos 3 dias, entradas de manhã
+const leituras_cracha = []
+for (let d = 0; d < 3; d++) colaboradores.filter((c) => c.ativo).slice(0, 8).forEach((c, i) => leituras_cracha.push({
+  id: leituras_cracha.length + 1, quando: new Date(hoje.getTime() - d * 864e5 - (10 + i) * 60e3 - 3 * 3600e3).toISOString(), nome: c.nome,
+  resultado: i === 0 ? 'impedido' : 'liberado', obra_id: c.obra_id, lido_por_nome: d === 0 && i < 2 ? 'Fernanda Alves' : null,
+  empresas: { nome: empresas.find((e) => e.id === c.empresa_id)?.nome }, conta_id: CONTA }))
+
+const TAB = { contas, aceites, acessos, situacao_diaria, leituras_cracha, empresas, obras, empresa_obras, tipos_documento, funcoes, matriz, colaboradores, equipamentos, equipamento_tipos, obra_tipos, nao_aplica, registros, profiles, auditoria,
   planos: [], plataforma_config: [{ dias_teste: 7, conta_modelo: null }] }
 function linhas(nome) {
   if (nome === 'obrigacoes') return obrigacoes()

@@ -14,7 +14,7 @@ export const EMPRESA = {
   regiaoDados: 'Estados Unidos (Virgínia do Norte)', // região do servidor do Supabase (conferida em 10/12)
 }
 
-export const VERSAO = '1.1' // 1.1 (11/12): adicionais e crachá com QR code
+export const VERSAO = '1.2' // 1.1 (11/12): adicionais e crachá; 1.2 (11/12): foto e leituras do crachá
 export const VIGENCIA = '11/12/2026'
 
 export const completo = ['razaoSocial', 'cnpj', 'endereco', 'foro'].every((k) => EMPRESA[k])

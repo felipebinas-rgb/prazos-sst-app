@@ -66,3 +66,28 @@ export async function prepararAnexo(f, limite = LIMITE_ANEXO) {
     aviso: reduzida.size < f.size ? `Foto reduzida de ${mb(f.size)} MB para ${mb(reduzida.size)} MB.` : '',
   }
 }
+
+// Foto de rosto do colaborador (crachá): recorte quadrado no centro, 480 px, JPG até 200 KB
+export async function prepararFotoRosto(f) {
+  let foto = f
+  if (ehHEIC(f)) {
+    const { default: heic2any } = await import('heic2any')
+    const r = await heic2any({ blob: f, toType: 'image/jpeg', quality: 0.85 })
+    foto = Array.isArray(r) ? r[0] : r
+  } else if (!(/^image\//.test(f.type) || ['jpg', 'jpeg', 'png', 'webp'].includes(ext(f)))) {
+    throw new Error('Envie uma foto (JPG ou PNG; foto do iPhone também serve).')
+  }
+  const img = await carregarImagem(foto)
+  const lado = Math.min(img.width, img.height)
+  const sx = (img.width - lado) / 2, sy = Math.max(0, (img.height - lado) / 2 - lado * 0.08) // um pouco acima do centro: rosto
+  for (const [px, q] of [[480, 0.82], [400, 0.75], [320, 0.7]]) {
+    const c = document.createElement('canvas')
+    c.width = px; c.height = px
+    const ctx = c.getContext('2d')
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, px, px)
+    ctx.drawImage(img, sx, sy, lado, lado, 0, 0, px, px)
+    const saida = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', q))
+    if (saida && saida.size <= 200 * 1024) return saida
+  }
+  throw new Error('Não foi possível reduzir a foto. Tente outra.')
+}

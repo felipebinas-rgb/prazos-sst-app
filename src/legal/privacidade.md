@@ -38,7 +38,7 @@ Documentos como o ASO (atestado de saúde ocupacional) indicam se o colaborador 
 
 ### Crachá com QR code
 
-Se a empresa cliente contratar o adicional de crachá, cada colaborador recebe um crachá com QR code. Quem ler o código com o celular vê o nome, a função, a empresa, a obra e se a pessoa está **liberada** ou **impedida**, sem o detalhe dos documentos e sem dados de saúde. O detalhe aparece só para usuários logados da própria empresa. O código é aleatório, não usa o CPF e deixa de funcionar quando o colaborador é desligado ou quando a empresa gera um código novo.
+Se a empresa cliente contratar o adicional de crachá, cada colaborador recebe um crachá com QR code. Quem ler o código com o celular vê o nome, a **foto** (se a empresa tiver cadastrado), a função, a empresa, a obra e se a pessoa está **liberada** ou **impedida**, sem o detalhe dos documentos e sem dados de saúde. A foto serve só para a portaria conferir que o crachá é da própria pessoa; ela fica num endereço aleatório que só quem tem o crachá consegue abrir. Cada leitura do QR code é registrada (data, hora, colaborador, resultado e, se a pessoa estiver logada, quem leu) e guardada por 12 meses, para a empresa saber quem passou pela portaria. O detalhe aparece só para usuários logados da própria empresa. O código é aleatório, não usa o CPF e deixa de funcionar quando o colaborador é desligado ou quando a empresa gera um código novo.
 
 ## 5. Com quem compartilhamos
 
@@ -72,7 +72,7 @@ Nenhum sistema é totalmente imune a falhas. Se houver incidente de segurança q
 ## 9. Por quanto tempo guardamos
 
 - Dados da conta e dos usuários: enquanto a assinatura estiver ativa e por **{{DIAS}} dias** depois do encerramento, para permitir a exportação; depois, são excluídos.
-- Registro de acessos: 12 meses (o Marco Civil da Internet exige pelo menos 6); depois, é apagado automaticamente.
+- Leituras do crachá e registro de acessos: 12 meses (o Marco Civil da Internet exige pelo menos 6); depois, é apagado automaticamente.
 - Dados de cobrança e notas fiscais: pelo prazo exigido pela legislação fiscal.
 - Dados necessários para defesa em processos: até o fim do prazo legal aplicável.
 
