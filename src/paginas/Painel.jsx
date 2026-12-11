@@ -191,7 +191,7 @@ export default function Painel() {
       </div>
 
       <div className="kpis kpis-b">
-        <Kpi cor="azul" Icone={impedidos.length ? IconUsers : IconUserCheck} num={<>{liberados}<span className="num-de"> de {qtdFuncionarios}</span></>} rotulo="Funcionários liberados hoje" para="/cadastros/equipe" />
+        <Kpi cor="azul" Icone={impedidos.length ? IconUsers : IconUserCheck} num={<>{liberados}<span className="num-de"> de {qtdFuncionarios}</span></>} rotulo="Colaboradores com documentos em dia" para="/cadastros/equipe" />
         <Kpi cor="r" Icone={IconAlertOctagon} num={conta('venc')} rotulo="Documentos vencidos" para={verLista && '/documentos?situacao=venc'} />
         <Kpi cor="o" Icone={IconAlertTriangle} num={conta('crit')} rotulo="Vencem em até 30 dias" para={verLista && '/documentos?situacao=crit'} />
         <Kpi cor="n" Icone={IconCalendarTime} num={conta('aten')} rotulo="Vencem entre 31 e 90 dias" para={verLista && '/documentos?situacao=aten'} />
