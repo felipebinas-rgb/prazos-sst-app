@@ -273,6 +273,23 @@ for (const [papel, esperado, ausente] of [
   await t.ctx.close()
 }
 
+// Modelo de planilha: botão em Equipe, linhas de exemplo ignoradas
+{
+  const t = await abrir('admin', '/cadastros/equipe')
+  const [down] = await Promise.all([t.pg.waitForEvent('download', { timeout: 5000 }).catch(() => null), t.pg.getByRole('button', { name: 'Modelo de planilha' }).click()])
+  registrar(down?.suggestedFilename() === 'modelo-importacao-colaboradores.xlsx', 'admin', 'Equipe: botão "Modelo de planilha" baixa o modelo', down?.suggestedFilename() ?? 'sem download')
+  await t.pg.getByRole('button', { name: 'Importar planilha' }).click()
+  await t.pg.locator('dialog input[type=file]').setInputFiles(new URL('../../public/modelo-importacao-colaboradores.xlsx', import.meta.url).pathname)
+  await t.pg.waitForTimeout(800)
+  const aviso = await t.pg.locator('dialog .erro').innerText().catch(() => '')
+  registrar(aviso.includes('só tem as linhas de exemplo'), 'admin', 'Importar o modelo sem preencher avisa que só há exemplos', aviso)
+  await t.pg.locator('dialog input[type=file]').setInputFiles(new URL('./planilha-com-1.xlsx', import.meta.url).pathname)
+  await t.pg.waitForTimeout(800)
+  const linhas = await t.pg.locator('dialog tbody tr').allInnerTexts()
+  registrar(linhas.length === 1 && linhas[0].startsWith('5') && linhas[0].includes('Pedro Teste'), 'admin', 'Importar: exemplos ignorados e a linha real aparece com o número certo', linhas.join(' | '))
+  await t.ctx.close()
+}
+
 await navegador.close()
 servidor.close()
 for (const r of resultados) console.log(`${r.ok ? 'OK    ' : 'FALHOU'}  ${r.perfil.padEnd(12)} ${r.teste}${r.detalhe ? '  (' + r.detalhe + ')' : ''}`)

@@ -7,8 +7,8 @@ import { BarraStatus, Dialogo, DocumentosDoItem, Pill } from '../componentes'
 import { temModulo, traduzErro, urlFoto } from '../lib'
 import { prepararFotoRosto } from '../anexo'
 import Crachas from '../Crachas'
-import ImportarColaboradores, { exportarColaboradores } from '../ImportarColaboradores'
-import { IconFileImport, IconFileExport, IconId } from '@tabler/icons-react'
+import ImportarColaboradores, { baixarModelo, exportarColaboradores } from '../ImportarColaboradores'
+import { IconFileImport, IconFileExport, IconId, IconTableDown } from '@tabler/icons-react'
 
 export default function Equipe() {
   const { perfil } = useAuth()
@@ -72,6 +72,7 @@ export default function Equipe() {
       <div className="tools">
         <button className="pri" onClick={() => setNovo(true)}>Novo colaborador</button>
         <button onClick={() => setImportando(true)}><IconFileImport size={18} stroke={1.75} aria-hidden="true" /> Importar planilha</button>
+        <button onClick={baixarModelo} title="Planilha Excel com as colunas certas, exemplos e instruções"><IconTableDown size={18} stroke={1.75} aria-hidden="true" /> Modelo de planilha</button>
         <button onClick={() => exportarColaboradores(visiveis, { funcoes, empresas, obras, obrigacoes }).catch((x) => setErro(x.message))} disabled={!visiveis.length}
           title="Baixa em Excel a lista que está na tela (obra escolhida e, se marcado, os desligados)"><IconFileExport size={18} stroke={1.75} aria-hidden="true" /> Exportar lista</button>
         {cracha && <button onClick={() => setImprimindo(true)} disabled={!visiveis.some((c) => c.ativo)}

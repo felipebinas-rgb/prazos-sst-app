@@ -7,7 +7,11 @@ import { baixarCSV, cpfValido, digitos, mascara, traduzErro } from './lib'
 // As bibliotecas de Excel só são baixadas quando o usuário usa estes botões.
 
 const LIMITE = 1000
-const COLUNAS = ['Nome', 'CPF', 'Função', 'Empresa', 'Obra']
+const COLUNAS = ['Nome', 'CPF', 'Função', 'Empresa']
+// Modelo de planilha (o mesmo arquivo do tutorial): abas Colaboradores e Instruções
+export const MODELO = `${import.meta.env.BASE_URL}modelo-importacao-colaboradores.xlsx`
+// Linhas de exemplo do modelo começam com "(exemplo)" e são ignoradas na importação
+const ehExemplo = (nome) => norm(nome).startsWith('(exemplo)')
 
 const norm = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
 const CABECALHO = { nome: 'nome', 'nome completo': 'nome', colaborador: 'nome', funcionario: 'nome', cpf: 'cpf',
@@ -41,19 +45,17 @@ async function lerArquivo(arquivo) {
   throw new Error('Use um arquivo .xlsx (Excel) ou .csv. Arquivos .xls antigos: abra no Excel e salve como .xlsx.')
 }
 
-export async function baixarModelo() {
-  const { default: writeExcelFile } = await import('write-excel-file/browser')
-  await writeExcelFile([
-    COLUNAS.map((value) => ({ value, fontWeight: 'bold' })),
-    ['Maria da Silva', '123.456.789-09', 'Pedreiro', '', ''],
-  ], { columns: [{ width: 34 }, { width: 18 }, { width: 24 }, { width: 28 }, { width: 28 }], sheet: 'Colaboradores', stickyRowsCount: 1 })
-    .toFile('modelo-importacao-colaboradores.xlsx')
+export function baixarModelo() {
+  const a = document.createElement('a')
+  a.href = MODELO
+  a.download = 'modelo-importacao-colaboradores.xlsx'
+  document.body.appendChild(a); a.click(); a.remove()
 }
 
-// Exporta a lista que está na tela (as 5 primeiras colunas servem para importar de novo)
+// Exporta a lista que está na tela (as 4 primeiras colunas servem para importar de novo)
 export async function exportarColaboradores(lista, { funcoes, empresas, obras, obrigacoes }, formato = 'xlsx') {
   const nome = (l, id) => l.find((x) => x.id === id)?.nome ?? ''
-  const cab = [...COLUNAS, 'Situação', 'Documentos vencidos', 'Sem registro', 'Vencem em até 30 dias']
+  const cab = [...COLUNAS, 'Obra', 'Situação', 'Documentos vencidos', 'Sem registro', 'Vencem em até 30 dias']
   const linhas = lista.map((c) => {
     const x = obrigacoes.filter((i) => i.alvo === 'colaborador' && i.ref_id === c.id)
     const n = (k) => x.filter((i) => i.situacao === k).length
@@ -85,15 +87,16 @@ export default function ImportarColaboradores({ aberto, onFechar, onImportado, c
     try {
       const bruto = (await lerArquivo(arquivo)).filter((l) => l.some((c) => String(c ?? '').trim()))
       if (!bruto.length) throw new Error('A planilha está vazia.')
-      // Cabeçalho: reconhece pelos nomes; sem cabeçalho, usa a ordem Nome, CPF, Função, Empresa, Obra
+      // Cabeçalho: reconhece pelos nomes (a coluna Obra é opcional); sem cabeçalho, usa a ordem Nome, CPF, Função, Empresa
       const cab = bruto[0].map((c) => CABECALHO[norm(c)])
-      let pos = { nome: 0, cpf: 1, funcao: 2, empresa: 3, obra: 4 }
+      let pos = { nome: 0, cpf: 1, funcao: 2, empresa: 3 }
       let dados = bruto
       if (cab.includes('nome')) {
         pos = {}; cab.forEach((k, i) => { if (k && pos[k] === undefined) pos[k] = i })
         dados = bruto.slice(1)
       }
       if (pos.funcao === undefined) throw new Error('Não encontrei a coluna "Função". Use o modelo.')
+      if (dados.every((l) => ehExemplo(l[pos.nome]))) throw new Error('A planilha só tem as linhas de exemplo. Preencha os seus colaboradores e tente de novo.')
       if (dados.length > LIMITE) throw new Error(`A planilha tem ${dados.length} linhas; o limite é ${LIMITE} por importação. Divida em partes.`)
       setLinhas(validar(dados, pos, dados === bruto ? 1 : 2))
     } catch (x) {
@@ -110,6 +113,7 @@ export default function ImportarColaboradores({ aberto, onFechar, onImportado, c
     const propria = empresas.find((e) => e.propria)
     const vistos = new Set()
     return dados.map((l, n) => {
+      if (ehExemplo(l[pos.nome])) return null // linha de exemplo do modelo
       const v = (k) => (pos[k] === undefined ? '' : String(l[pos[k]] ?? '').trim())
       const r = { linha: n + inicio, nome: v('nome'), cpf: v('cpf'), funcao: v('funcao'), empresa: v('empresa'), obra: v('obra'), erros: [], avisos: [] }
       const d = digitos(r.cpf)
@@ -138,10 +142,11 @@ export default function ImportarColaboradores({ aberto, onFechar, onImportado, c
       }
       r.dados = { nome: r.nome, cpf: d && cpfValido(d) ? mascara.cpf(d) : null, funcao_id: f?.id, empresa_id: empresa, obra_id: obra }
       return r
-    })
+    }).filter(Boolean)
   }
 
   const validas = (linhas ?? []).filter((r) => !r.erros.length)
+  const temObra = (linhas ?? []).some((r) => r.obra)
   const comErro = (linhas ?? []).length - validas.length
 
   async function importar() {
@@ -168,9 +173,9 @@ export default function ImportarColaboradores({ aberto, onFechar, onImportado, c
         </>
       ) : !linhas ? (
         <>
-          <p className="mut">Planilha Excel (.xlsx) ou CSV com as colunas <b>Nome · CPF · Função · Empresa · Obra</b>. Só Nome e Função são obrigatórios; a função precisa existir na matriz. Até {LIMITE} linhas.</p>
+          <p className="mut">Planilha Excel (.xlsx) ou CSV com as colunas <b>Nome · CPF · Função · Empresa</b>. Só Nome e Função são obrigatórios; a função precisa estar escrita igual à da matriz. Até {LIMITE} linhas. As linhas de exemplo do modelo são ignoradas.</p>
           {contratada && <p className="mut">Todos entram na sua empresa.</p>}
-          <p><button type="button" className="sm" onClick={() => baixarModelo().catch((x) => setErro(x.message))}>Baixar modelo</button></p>
+          <p><button type="button" className="sm" onClick={baixarModelo}>Baixar modelo</button></p>
           <label className="arquivo">
             <span>{lendo ? 'Lendo…' : 'Escolher planilha'}</span>
             <input type="file" accept=".xlsx,.csv,text/csv" onChange={escolher} disabled={lendo} />
@@ -183,11 +188,11 @@ export default function ImportarColaboradores({ aberto, onFechar, onImportado, c
           <p><b>{validas.length}</b> {validas.length === 1 ? 'linha pronta' : 'linhas prontas'} para importar{comErro > 0 && <>; <b className="venc">{comErro}</b> com erro (não serão importadas)</>}. Confira antes de confirmar.</p>
           <div className="previa">
             <table>
-              <thead><tr><th>Linha</th><th>Nome</th><th>CPF</th><th>Função</th><th>Empresa</th><th>Obra</th><th>Situação</th></tr></thead>
+              <thead><tr><th>Linha</th><th>Nome</th><th>CPF</th><th>Função</th><th>Empresa</th>{temObra && <th>Obra</th>}<th>Situação</th></tr></thead>
               <tbody>
                 {linhas.map((r) => (
                   <tr key={r.linha} className={r.erros.length ? 'linha-erro' : ''}>
-                    <td>{r.linha}</td><td>{r.nome || '—'}</td><td>{r.cpf || '—'}</td><td>{r.funcao || '—'}</td><td>{r.empresa || '—'}</td><td>{r.obra || '—'}</td>
+                    <td>{r.linha}</td><td>{r.nome || '—'}</td><td>{r.cpf || '—'}</td><td>{r.funcao || '—'}</td><td>{r.empresa || '—'}</td>{temObra && <td>{r.obra || '—'}</td>}
                     <td>
                       {r.erros.length ? <span className="venc">✖ {r.erros.join('; ')}</span>
                         : r.avisos.length ? <span className="crit">⚠ {r.avisos.join('; ')}</span>

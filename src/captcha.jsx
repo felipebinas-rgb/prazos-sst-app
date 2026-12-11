@@ -7,7 +7,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react'
 //  3) só então ligar a proteção no Supabase (Auth › Attack Protection › Turnstile, com a chave secreta)
 //     e cadastrar a mesma chave secreta como secret TURNSTILE_SECRET (usada pela função criar-conta).
 // Ligar o Supabase antes do passo 2 trava o login.
-export const TURNSTILE_SITE_KEY = ''
+export const TURNSTILE_SITE_KEY = '0x4AAAAAAGrWWZjolqCA0OuG'
 export const captchaAtivo = Boolean(TURNSTILE_SITE_KEY)
 
 let carregando = null
