@@ -391,6 +391,16 @@ select testes.ok(not exists (select 1 from public.colaboradores where id = '00c0
 select testes.ok(exists (select 1 from public.auditoria where tabela = 'colaboradores' and acao = 'excluiu' and chave = '00c00000-0000-0000-0000-0000000000e1'), 'Exclusão fica na trilha de auditoria');
 
 -- =====================================================================
+-- 18. Ordem do painel
+-- =====================================================================
+set role authenticated;
+select testes.como('00000000-0000-0000-0000-0000000000a2');
+select public.salvar_painel(array['obras'], array['g_meses','impedidos']);
+select public.salvar_painel(array['pendentes']);
+select testes.ok((select painel->'ordem' = '["g_meses","impedidos"]'::jsonb and painel->'ocultos' = '["pendentes"]'::jsonb from public.profiles where id = auth.uid()), 'Ordem do painel salva e preservada ao salvar só os ocultos');
+reset role;
+
+-- =====================================================================
 -- Resultado
 -- =====================================================================
 \echo

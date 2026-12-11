@@ -192,6 +192,7 @@ export const supabase = {
         obra: obras.find((o) => o.id === c.obra_id)?.nome, conta: contas[0].nome_fantasia, logo_path: null, consultado_em: new Date().toISOString(),
         detalhe: sessao ? docs.map((o) => ({ documento: o.tipo_nome, impede: imp(o.tipo_id), vencimento: o.vencimento, situacao: o.situacao === 'aten' ? 'ok' : o.situacao, em_analise: o.analise === 'pendente' })) : null }, error: null }
     }
+    if (n === 'salvar_painel') { eu.painel = { ocultos: a.p_ocultos ?? [], ordem: a.p_ordem ?? eu.painel?.ordem ?? [] }; return { data: null, error: null } }
     if (n === 'excluir_colaborador') {
       const i = colaboradores.findIndex((x) => x.id === a?.p_id)
       if (i < 0 || colaboradores[i].ativo) return { data: null, error: { message: 'Desligue o colaborador antes de excluir.' } }

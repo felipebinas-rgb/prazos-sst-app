@@ -10,7 +10,7 @@ import { dataBR, hojeISO, quando, traduzErro } from '../lib'
 import {
   IconUsers, IconAlertOctagon, IconAlertTriangle, IconCalendarTime, IconBuilding, IconBuildingCommunity,
   IconBuildingSkyscraper, IconFileAlert, IconClockExclamation, IconFileUnknown, IconAdjustmentsHorizontal,
-  IconUserX, IconUserCheck, IconChecklist, IconFileX, IconChevronDown, IconChartDonut, IconChartBar, IconChartBarPopular,
+  IconUserX, IconUserCheck, IconChecklist, IconFileX, IconChevronDown, IconChartDonut, IconChartBar, IconChartBarPopular, IconArrowUp, IconArrowDown,
 } from '@tabler/icons-react'
 
 const ALVO_TXT = { colaborador: 'Colaborador', obra: 'Obra', equipamento: 'Equipamento', empresa: 'Empresa' }
@@ -68,12 +68,12 @@ function useCelular() {
 }
 
 // Moldura de um painel: faixa e ícone na cor da situação. No celular, painel não prioritário começa recolhido.
-function Bloco({ cor, Icone, titulo, extra, children, prio = false, celular = false }) {
+function Bloco({ cor, Icone, titulo, extra, children, prio = false, celular = false, ordem }) {
   const [aberto, setAberto] = useState(false)
   const recolhivel = celular && !prio
   const cab = <><Icone size={20} stroke={1.75} aria-hidden="true" /> {titulo}{extra && <span className="mut peq normal"> · {extra}</span>}</>
   return (
-    <section className={`card bloco b-${cor}${prio ? ' prio' : ''}${recolhivel && !aberto ? ' recolhido' : ''}`}>
+    <section className={`card bloco b-${cor}${prio ? ' prio' : ''}${recolhivel && !aberto ? ' recolhido' : ''}`} style={ordem === undefined ? undefined : { order: ordem }}>
       {recolhivel
         ? <h3><button type="button" className="bloco-abrir" aria-expanded={aberto} onClick={() => setAberto(!aberto)}>{cab}<IconChevronDown className="seta" size={18} aria-hidden="true" /></button></h3>
         : <h3>{cab}</h3>}
@@ -116,6 +116,9 @@ export default function Painel() {
   }, [obraSel, contratada, perfil])
   const verLista = !['tecnico', 'operador'].includes(perfil?.papel) // técnico e operador não têm a tela Documentos
   const salvos = perfil?.painel?.ocultos ?? []
+  const ordemSalva = perfil?.painel?.ordem ?? []
+  // Sem ordem salva: undefined mantém a ordem padrão (e no celular os prioritários sobem). Com ordem: posição na lista; novos vão para o fim.
+  const pos = (id) => (ordemSalva.length ? (ordemSalva.includes(id) ? ordemSalva.indexOf(id) : 100 + PAINEIS.findIndex((p) => p.id === id)) : undefined)
   const ocultos = contratada
     ? [...salvos.filter((x) => !x.startsWith('mostrar:')), ...GRAFICOS.filter((g) => !salvos.includes(`mostrar:${g}`))]
     : salvos
@@ -200,7 +203,7 @@ export default function Painel() {
 
       <div className="blocos">
         {mostrar('impedidos') && (
-          <Bloco celular={celular} cor={impedidos.length ? 'r' : 'g'} Icone={impedidos.length ? IconUserX : IconUserCheck}
+          <Bloco ordem={pos('impedidos')} celular={celular} cor={impedidos.length ? 'r' : 'g'} Icone={impedidos.length ? IconUserX : IconUserCheck}
             prio titulo={contratada ? 'O que falta para liberar sua equipe' : 'Impedidos de trabalhar'} extra={`${impedidos.length}`}>
             {impedidos.length === 0 ? <p className="vazio">Todos os funcionários estão liberados.</p> : (
               <ul className="linhas">
@@ -217,7 +220,7 @@ export default function Painel() {
         )}
 
         {mostrar('aprovacoes') && aprovar.length > 0 && (
-          <Bloco celular={celular} cor="azul" Icone={IconChecklist} prio titulo="Aguardando sua aprovação" extra={`${aprovar.length}`}>
+          <Bloco ordem={pos('aprovacoes')} celular={celular} cor="azul" Icone={IconChecklist} prio titulo="Aguardando sua aprovação" extra={`${aprovar.length}`}>
             <ul className="linhas">
               {aprovar.slice(0, LIM).map((i) => (
                 <li key={i.tipo_id + i.ref_id} className="com-acao">
@@ -233,23 +236,23 @@ export default function Painel() {
         )}
 
         {mostrar('g_situacao') && itens.length > 0 && (
-          <Bloco celular={celular} cor="azul" Icone={IconChartDonut} titulo="Situação dos documentos">
+          <Bloco ordem={pos('g_situacao')} celular={celular} cor="azul" Icone={IconChartDonut} titulo="Situação dos documentos">
             <GraficoSituacao itens={itens} onAbrir={(titulo, l) => setLista({ titulo, itens: l })} />
           </Bloco>
         )}
         {mostrar('g_meses') && itens.length > 0 && (
-          <Bloco celular={celular} cor="azul" Icone={IconChartBar} titulo="Vencimentos nos próximos 6 meses">
+          <Bloco ordem={pos('g_meses')} celular={celular} cor="azul" Icone={IconChartBar} titulo="Vencimentos nos próximos 6 meses">
             <GraficoMeses itens={itens} onAbrir={(titulo, l) => setLista({ titulo, itens: l })} />
           </Bloco>
         )}
         {mostrar('g_tipos') && itens.length > 0 && (
-          <Bloco celular={celular} cor="azul" Icone={IconChartBarPopular} titulo="Regularidade por tipo de documento">
+          <Bloco ordem={pos('g_tipos')} celular={celular} cor="azul" Icone={IconChartBarPopular} titulo="Regularidade por tipo de documento">
             <GraficoTipos itens={itens} onAbrir={(titulo, l) => setLista({ titulo, itens: l })} />
           </Bloco>
         )}
 
         {mostrar('reprovados') && reprovados.length > 0 && (
-          <Bloco celular={celular} cor="r" Icone={IconFileX} prio titulo="Envios reprovados" extra={`${reprovados.length}`}>
+          <Bloco ordem={pos('reprovados')} celular={celular} cor="r" Icone={IconFileX} prio titulo="Envios reprovados" extra={`${reprovados.length}`}>
             <ul className="linhas">
               {reprovados.slice(0, LIM).map((i) => (
                 <li key={i.tipo_id + i.ref_id} className="com-acao">
@@ -263,7 +266,7 @@ export default function Painel() {
           </Bloco>
         )}
         {mostrar('propria') && propria && (
-          <Bloco celular={celular} cor={pior(docsPropria)} Icone={IconBuilding} titulo={propria.nome} extra="sua empresa">
+          <Bloco ordem={pos('propria')} celular={celular} cor={pior(docsPropria)} Icone={IconBuilding} titulo={propria.nome} extra="sua empresa">
             <p className={`resumo-bloco b-txt-${pior(docsPropria)}`}>{RESUMO_COR[pior(docsPropria)]}</p>
             {docsPropria.length === 0 ? <p className="vazio">Nenhum documento exigido.</p> : (
               <ul className="linhas">
@@ -280,7 +283,7 @@ export default function Painel() {
         )}
 
         {mostrar('terceiras') && (
-          <Bloco celular={celular} cor={corGrupo(terceiras)} Icone={IconBuildingCommunity} titulo="Empresas terceiras" extra={`${terceiras.length}`}>
+          <Bloco ordem={pos('terceiras')} celular={celular} cor={corGrupo(terceiras)} Icone={IconBuildingCommunity} titulo="Empresas terceiras" extra={`${terceiras.length}`}>
             {terceiras.length === 0 ? <p className="vazio">Nenhuma empresa terceira ativa.</p> : (
               <ul className="linhas">
                 {terceiras.slice(0, LIM).map((r) => (
@@ -296,7 +299,7 @@ export default function Painel() {
         )}
 
         {mostrar('obras') && (
-          <Bloco celular={celular} cor={corGrupo(listaObras)} Icone={IconBuildingSkyscraper} titulo="Obras" extra={`${listaObras.length} em andamento`}>
+          <Bloco ordem={pos('obras')} celular={celular} cor={corGrupo(listaObras)} Icone={IconBuildingSkyscraper} titulo="Obras" extra={`${listaObras.length} em andamento`}>
             {listaObras.length === 0 ? <p className="vazio">Nenhuma obra em andamento.</p> : (
               <ul className="linhas">
                 {listaObras.slice(0, LIM).map((r) => (
@@ -312,7 +315,7 @@ export default function Painel() {
         )}
 
         {mostrar('vencidos') && (
-          <Bloco celular={celular} cor="r" Icone={IconFileAlert} prio titulo="Documentos vencidos" extra={`${vencidos.length}`}>
+          <Bloco ordem={pos('vencidos')} celular={celular} cor="r" Icone={IconFileAlert} prio titulo="Documentos vencidos" extra={`${vencidos.length}`}>
             {vencidos.length === 0 ? <p className="vazio">Nenhum documento vencido.</p> : (
               <ul className="linhas">
                 {vencidos.slice(0, LIM).map((i) => (
@@ -331,7 +334,7 @@ export default function Painel() {
         )}
 
         {mostrar('proximos') && (
-          <Bloco celular={celular} cor="o" Icone={IconClockExclamation} titulo="Próximos a vencer" extra={`até 30 dias · ${proximos.length}`}>
+          <Bloco ordem={pos('proximos')} celular={celular} cor="o" Icone={IconClockExclamation} titulo="Próximos a vencer" extra={`até 30 dias · ${proximos.length}`}>
             {proximos.length === 0 ? <p className="vazio">Nada vence nos próximos 30 dias.</p> : (
               <ul className="linhas">
                 {proximos.slice(0, LIM).map((i) => (
@@ -350,7 +353,7 @@ export default function Painel() {
         )}
 
         {mostrar('pendentes') && (
-          <Bloco celular={celular} cor="p" Icone={IconFileUnknown} titulo="Sem registro" extra={`${pend.length}`}>
+          <Bloco ordem={pos('pendentes')} celular={celular} cor="p" Icone={IconFileUnknown} titulo="Sem registro" extra={`${pend.length}`}>
             {pend.length === 0 ? <p className="vazio">Tudo registrado.</p> : (
               <ul className="linhas">
                 {pend.slice(0, LIM).map((i) => (
@@ -383,7 +386,7 @@ export default function Painel() {
         </ul>
         <div className="acts"><button type="button" onClick={() => setLista(null)}>Fechar</button></div>
       </Dialogo>
-      <Personalizar contratada={contratada} aberto={personalizando} paineis={disponiveis} ocultos={ocultos}
+      <Personalizar contratada={contratada} aberto={personalizando} paineis={disponiveis} ocultos={ocultos} ordem={ordemSalva}
         onFechar={() => setPersonalizando(false)} onSalvo={() => { setPersonalizando(false); recarregarPerfil() }} />
       <RegistroDialogo item={editando} onFechar={() => setEditando(null)} onSalvo={recarregar} />
     </>
@@ -391,19 +394,32 @@ export default function Painel() {
 }
 
 // Janela para escolher quais painéis aparecem (salva no perfil do usuário)
-function Personalizar({ aberto, paineis, ocultos, onFechar, onSalvo, contratada }) {
+function Personalizar({ aberto, paineis, ocultos, ordem, onFechar, onSalvo, contratada }) {
+  const ordenar = (lista) => {
+    if (!ordem?.length) return lista
+    const p = (x) => (ordem.includes(x.id) ? ordem.indexOf(x.id) : 100 + PAINEIS.findIndex((y) => y.id === x.id))
+    return [...lista].sort((a, b) => p(a) - p(b))
+  }
   const [esconder, setEsconder] = useState(ocultos)
+  const [itens, setItens] = useState(() => ordenar(paineis))
+  const [mudouOrdem, setMudouOrdem] = useState(false)
   const [erro, setErro] = useState('')
   const [salvando, setSalvando] = useState(false)
-  useEffect(() => { if (aberto) { setEsconder(ocultos); setErro('') } }, [aberto]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (aberto) { setEsconder(ocultos); setItens(ordenar(paineis)); setMudouOrdem(false); setErro('') } }, [aberto]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const alternar = (id) => setEsconder((x) => (x.includes(id) ? x.filter((y) => y !== id) : [...x, id]))
+  const mover = (k, d) => setItens((l) => {
+    const n = [...l]; [n[k], n[k + d]] = [n[k + d], n[k]]; return n
+  })
+  function subirDescer(k, d) { mover(k, d); setMudouOrdem(true) }
+  function restaurar() { setItens([...paineis]); setMudouOrdem('padrao') }
 
   async function salvar(e) {
     e.preventDefault()
     setSalvando(true)
     const lista = contratada ? [...esconder, ...GRAFICOS.filter((g) => !esconder.includes(g)).map((g) => `mostrar:${g}`)] : esconder
-    const { error } = await supabase.rpc('salvar_painel', { p_ocultos: lista })
+    const novaOrdem = mudouOrdem === 'padrao' ? [] : mudouOrdem ? itens.map((x) => x.id) : (ordem ?? [])
+    const { error } = await supabase.rpc('salvar_painel', { p_ocultos: lista, p_ordem: novaOrdem })
     setSalvando(false)
     if (error) return setErro(traduzErro(error))
     onSalvo()
@@ -412,12 +428,21 @@ function Personalizar({ aberto, paineis, ocultos, onFechar, onSalvo, contratada 
   return (
     <Dialogo aberto={aberto} onFechar={onFechar} titulo="Personalizar painel">
       <form className="form" onSubmit={salvar}>
-        <p className="mut peq">Marque os painéis que você quer ver. Os 4 quadros do topo aparecem sempre. A escolha vale para o seu usuário em qualquer aparelho.</p>
-        {paineis.map((p) => (
-          <label key={p.id} className="check linha-painel"><input type="checkbox" checked={!esconder.includes(p.id)} onChange={() => alternar(p.id)} /> {p.nome}</label>
-        ))}
+        <p className="mut peq">Marque os painéis que você quer ver e use as setas para mudar a ordem. Os 4 quadros do topo aparecem sempre. A escolha vale para o seu usuário em qualquer aparelho.</p>
+        <ul className="lista-painel">
+          {itens.map((p, k) => (
+            <li key={p.id} className="linha-painel">
+              <label className="check"><input type="checkbox" checked={!esconder.includes(p.id)} onChange={() => alternar(p.id)} /> {p.nome}</label>
+              <span className="setas">
+                <button type="button" className="sm" disabled={k === 0} onClick={() => subirDescer(k, -1)} aria-label={`Subir ${p.nome}`} title="Subir"><IconArrowUp size={16} aria-hidden="true" /></button>
+                <button type="button" className="sm" disabled={k === itens.length - 1} onClick={() => subirDescer(k, 1)} aria-label={`Descer ${p.nome}`} title="Descer"><IconArrowDown size={16} aria-hidden="true" /></button>
+              </span>
+            </li>
+          ))}
+        </ul>
         {erro && <p className="erro" role="alert">{erro}</p>}
         <div className="acts">
+          <button type="button" className="link" onClick={restaurar} style={{ marginRight: 'auto' }}>Restaurar ordem padrão</button>
           <button type="button" onClick={onFechar}>Cancelar</button>
           <button className="pri" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar'}</button>
         </div>
