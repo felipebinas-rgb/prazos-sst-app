@@ -5,6 +5,7 @@ import { useAuth } from '../auth'
 import { useDados } from '../dados'
 import { dataBR, traduzErro } from '../lib'
 import ExcluirComVinculos from '../ExcluirComVinculos'
+import FormEmpresa, { cadastroIncompleto } from '../FormEmpresa'
 import { BarraStatus, Dialogo, DocumentosDoItem, Pill } from '../componentes'
 
 // secao: 'obras' | 'empresas' | 'equipamentos' (cada uma é uma aba do submenu Cadastros)
@@ -25,6 +26,7 @@ export default function Cadastros({ secao }) {
   const [docsObra, setDocsObra] = useState(null)
   const [docsEquip, setDocsEquip] = useState(null)
   const [docsItem, setDocsItem] = useState(null) // { alvo: 'obra' | 'empresa', item }
+  const [editandoEmpresa, setEditandoEmpresa] = useState(null) // { nova: true } ou a empresa
 
   const carregar = useCallback(async () => {
     const r = await Promise.all([
@@ -146,7 +148,7 @@ export default function Cadastros({ secao }) {
             <tbody>
               {[...empresas].sort((a, b) => Number(b.propria) - Number(a.propria)).map((e) => (
                 <tr key={e.id} className={e.propria ? 'linha-propria' : e.ativa ? '' : 'desligado'}>
-                  <td data-l="Empresa"><button type="button" className="link-nome" title="Ver os documentos" onClick={() => setDocsItem({ alvo: 'empresa', item: e })}>{e.nome}</button>{e.propria && <span className="mut peq"> · própria</span>}</td>
+                  <td data-l="Empresa"><button type="button" className="link-nome" title="Ver os documentos" onClick={() => setDocsItem({ alvo: 'empresa', item: e })}>{e.nome}</button>{e.propria && <span className="mut peq"> · própria</span>}{cadastroIncompleto(e) && <> <span className="pill crit peq">Cadastro incompleto</span></>}</td>
                   <td data-l="CNPJ">{e.cnpj || '—'}</td>
                   <td data-l="Situação">{e.propria || e.ativa ? 'Ativa' : 'Inativa'}</td>
                   <td data-l=""><button className="sm" onClick={() => setDocsItem({ alvo: 'empresa', item: e })}>Documentos</button></td>
@@ -161,7 +163,7 @@ export default function Cadastros({ secao }) {
       {admin && secao === 'empresas' && (
         <section className="secao">
           <p className="card mut">A sua empresa ({empresas.find((e) => e.propria)?.nome ?? 'própria'}) já vem dos dados de <Link to="/conta">Minha conta</Link>: clique nela para cuidar dos documentos dela, que são os mesmos da Matriz obra × documentos (PGR, PCMSO, extintores etc.). Cadastre aqui só as empresas terceirizadas, se tiver.</p>
-          <Adicionar rotulo="Nome da contratada" extra="CNPJ (opcional)" onAdicionar={(nome, cnpj) => executar(supabase.from('empresas').insert({ nome, cnpj: cnpj || null }))} />
+          <div className="tools"><button className="pri" onClick={() => setEditandoEmpresa({ nova: true })}>Nova contratada</button></div>
           <p className="mut peq">Marque as obras em que cada contratada atua: os usuários dela só enxergam essas obras.</p>
           <div className="scroll">
             <table>
@@ -169,7 +171,7 @@ export default function Cadastros({ secao }) {
               <tbody>
                 {[...empresas].sort((a, b) => Number(b.propria) - Number(a.propria)).map((e) => (
                   <tr key={e.id} className={e.propria ? 'linha-propria' : e.ativa ? '' : 'desligado'}>
-                    <td><button type="button" className="link-nome" title="Ver os documentos" onClick={() => setDocsItem({ alvo: 'empresa', item: e })}>{e.nome}</button>{e.propria && <span className="mut peq"> · própria (<Link to="/conta">Minha conta</Link>)</span>}{e.cnpj && <><br /><span className="mut peq">{e.cnpj}</span></>}</td>
+                    <td><button type="button" className="link-nome" title="Ver os documentos" onClick={() => setDocsItem({ alvo: 'empresa', item: e })}>{e.nome}</button>{e.propria && <span className="mut peq"> · própria (<Link to="/conta">Minha conta</Link>)</span>}{e.cnpj && <><br /><span className="mut peq">{e.cnpj}</span></>}{cadastroIncompleto(e) && <><br /><span className="pill crit peq">Cadastro incompleto</span></>}</td>
                     {obras.filter((o) => o.ativa).map((o) => (
                       <td key={o.id} className="c">
                         <input type="checkbox" aria-label={`${e.nome} atua em ${o.nome}`} checked={e.propria || temVinculo(e.id, o.id)} disabled={e.propria} onChange={() => alternarVinculo(e.id, o.id)} />
@@ -180,6 +182,7 @@ export default function Cadastros({ secao }) {
                       {!e.propria && (
                         <div className="acoes">
                           <button className="sm" onClick={() => setDocsItem({ alvo: 'empresa', item: e })}>Documentos</button>
+                          <button className="sm" onClick={() => setEditandoEmpresa(e)}>Editar</button>
                           <button className="sm" onClick={() => executar(supabase.from('empresas').update({ ativa: !e.ativa }).eq('id', e.id))}>{e.ativa ? 'Inativar' : 'Reativar'}</button>
                           <button className="sm perigo" onClick={() => { setErro(''); setAviso(''); setExcluindo({ tipo: 'empresa', item: e }) }}>Excluir</button>
                         </div>
@@ -229,6 +232,8 @@ export default function Cadastros({ secao }) {
           if (ok) { setAviso(`Equipamento "${dados.nome}" atualizado.`); setEditandoEquip(null) }
           return ok
         }} />
+      <FormEmpresa aberto={Boolean(editandoEmpresa)} empresa={editandoEmpresa?.nova ? null : editandoEmpresa}
+        onFechar={() => setEditandoEmpresa(null)} onSalvo={() => executar(Promise.resolve({ error: null }))} />
       <ExcluirComVinculos alvo={excluindo} obras={obras} empresas={empresas}
         onFechar={() => setExcluindo(null)}
         onExcluido={async (msg) => { setAviso(msg); await carregar(); recarregarDados() }} />

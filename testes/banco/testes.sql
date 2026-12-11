@@ -336,6 +336,21 @@ select testes.ok((select count(*) from public.convites_pendentes() where id = '0
 reset role;
 
 -- =====================================================================
+-- 15. Dados da contratada
+-- =====================================================================
+set role authenticated;
+select testes.como('00000000-0000-0000-0000-0000000000a4');
+select testes.ok(testes.linhas($$update public.empresas set telefone = '(41) 99999-0000', responsavel = 'Fulano', nome = 'Outro nome', cnpj = '00.000.000/0001-00' where id = public.minha_empresa()$$) = 1, 'Contratada atualiza os dados da própria empresa');
+select testes.ok((select telefone = '(41) 99999-0000' and nome <> 'Outro nome' and cnpj is distinct from '00.000.000/0001-00' from public.empresas where id = public.minha_empresa()), 'Contratada não muda nome nem CNPJ');
+select testes.ok(testes.linhas($$update public.empresas set telefone = 'x' where id <> public.minha_empresa()$$) = 0, 'Contratada não altera outra empresa');
+reset role;
+update public.empresas set cnpj = '11.222.333/0001-81' where id = 'e0000000-0000-0000-0000-0000000000a9';
+set role authenticated;
+select testes.como('00000000-0000-0000-0000-0000000000a1');
+select testes.erro($$insert into public.empresas (nome, cnpj) select 'Cópia', cnpj from public.empresas where id = 'e0000000-0000-0000-0000-0000000000a9'$$, 'CNPJ de contratada não repete na conta');
+reset role;
+
+-- =====================================================================
 -- Resultado
 -- =====================================================================
 \echo

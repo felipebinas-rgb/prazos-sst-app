@@ -534,3 +534,11 @@ label.arquivo input { position: absolute; width: 1px; height: 1px; opacity: 0 }
 .corrigir-linha select { min-width: 240px; flex: 0 1 320px }
 .exig-nova { list-style: none; padding: 0; margin: 8px 0; max-height: 45vh; overflow: auto; border: 1px solid var(--line); border-radius: 8px }
 .exig-nova li { padding: 6px 10px; border-top: 1px solid var(--line) } .exig-nova li:first-child { border-top: 0 }
+
+/* Cadastro da contratada (11/12) */
+.form-empresa fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px 10px; margin: 0 0 10px; display: grid; gap: 8px }
+.form-empresa legend { font-weight: 600; padding: 0 4px }
+.form-empresa .duas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
+.form-empresa .linha-cep { display: flex; gap: 8px } .form-empresa .linha-cep input { flex: 1 }
+.form-empresa input[readonly] { background: var(--bg); color: var(--mut) }
+@media (max-width: 600px) { .form-empresa .duas { grid-template-columns: 1fr } }

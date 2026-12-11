@@ -382,6 +382,34 @@ for (const modo of ['cartoes', 'tabela']) {
   await t.ctx.close(); await a.ctx.close()
 }
 
+// Cadastro completo de contratada
+{
+  const t = await abrir('admin', '/cadastros/empresas')
+  const incompleto = await t.pg.locator('main .pill', { hasText: 'Cadastro incompleto' }).count()
+  await t.pg.getByRole('button', { name: 'Nova contratada' }).click()
+  const dlg = t.pg.locator('dialog[open]')
+  await dlg.locator('label:has-text("Nome da empresa") input').fill('Gama Pinturas Ltda')
+  await dlg.getByRole('button', { name: 'Salvar' }).click()
+  const erroFalta = (await t.pg.locator('dialog[open]').isVisible()) ? 'Preencha (bloqueado)' : ''
+  await dlg.locator('label:has-text("CNPJ") input').fill('11222333000181')
+  await dlg.locator('label:has-text("Telefone") input').fill('41999990000')
+  await dlg.locator('label:has-text("E-mail") input').fill('contato@gama.com.br')
+  await dlg.locator('label:has-text("Responsável") input').fill('Rita Gama')
+  await dlg.locator('label:has-text("CEP") input').fill('80000000')
+  await dlg.locator('label:has-text("Rua") input').fill('Rua XV')
+  await dlg.locator('label:has-text("Número") input').fill('100')
+  await dlg.locator('label:has-text("Bairro") input').fill('Centro')
+  await dlg.locator('label:has-text("Cidade") input').fill('Curitiba')
+  await dlg.locator('label:has-text("UF") select').selectOption('PR')
+  await dlg.getByRole('button', { name: 'Salvar' }).click()
+  await t.pg.waitForTimeout(600)
+  const fechou = !(await t.pg.locator('dialog[open]').isVisible().catch(() => false))
+  const editar = await t.pg.locator('main').getByRole('button', { name: 'Editar' }).count()
+  registrar(incompleto > 0 && erroFalta.includes('Preencha') && fechou && editar > 0 && t.erros.length === 0, 'admin',
+    'Empresas: Nova contratada exige os dados; antigas aparecem como incompletas; botão Editar', `incompleto=${incompleto} erro="${erroFalta}" fechou=${fechou} editar=${editar}`)
+  await t.ctx.close()
+}
+
 await navegador.close()
 servidor.close()
 for (const r of resultados) console.log(`${r.ok ? 'OK    ' : 'FALHOU'}  ${r.perfil.padEnd(12)} ${r.teste}${r.detalhe ? '  (' + r.detalhe + ')' : ''}`)
