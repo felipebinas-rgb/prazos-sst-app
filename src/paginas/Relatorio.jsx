@@ -97,6 +97,10 @@ export default function Relatorio() {
   if (carregando || !extra) return <p className="mut">Carregando…</p>
 
   const conta = extra.conta
+  // Emitido pela contratada: o cabeçalho é dela (nome e CNPJ); a construtora aparece como contratante
+  const contratada = perfil.papel === 'terceirizada'
+  const minhaEmpresa = contratada ? extra.empresas.find((e) => e.id === perfil.empresa_id) : null
+  const emissor = contratada ? { nome: minhaEmpresa?.nome ?? '', cnpj: minhaEmpresa?.cnpj } : { nome: conta.razao_social || conta.nome_fantasia, cnpj: conta.cnpj }
   const nomeObra = (id) => obras.find((o) => o.id === id)?.nome
   const detalhe = (i) => {
     if (i.alvo === 'colaborador') {
@@ -117,7 +121,8 @@ export default function Relatorio() {
 
   function gerarPDF() {
     const titulo = document.title
-    document.title = `Relatorio-SST-${hojeISO()}` // vira o nome sugerido do PDF
+    const quem = (emissor.nome || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').slice(0, 40)
+    document.title = `Relatorio-SST-${quem ? quem + '-' : ''}${hojeISO()}` // vira o nome sugerido do PDF
     window.addEventListener('afterprint', () => { document.title = titulo }, { once: true })
     window.print()
   }
@@ -173,13 +178,14 @@ export default function Relatorio() {
       <article className="relatorio">
         <div className="rel-cab">
           <div>
-            {perfil.contas?.logo_path
+            {perfil.contas?.logo_path && !contratada
               ? <img src={urlLogo(perfil.contas.logo_path)} alt="" className="rel-logo" />
               : <p className="marca rel-marca">Doc<span>Update</span></p>}
           </div>
           <div className="rel-ident">
             <h1>Relatório de documentos de SST</h1>
-            <p><b>{conta.razao_social || conta.nome_fantasia}</b>{conta.cnpj && <> · CNPJ {conta.cnpj}</>}</p>
+            <p><b>{emissor.nome}</b>{emissor.cnpj && <> · CNPJ {emissor.cnpj}</>}</p>
+            {contratada && <p className="mut peq">Contratante: {conta.razao_social || conta.nome_fantasia}{conta.cnpj && ` · CNPJ ${conta.cnpj}`}</p>}
             <p className="mut peq">Emitido em {emitidoEm} por {perfil.nome || perfil.email}</p>
             <p className="mut peq">{filtros}</p>
           </div>

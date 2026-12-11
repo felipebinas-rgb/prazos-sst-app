@@ -370,6 +370,18 @@ for (const modo of ['cartoes', 'tabela']) {
   await t.ctx.close()
 }
 
+// Relatório: cabeçalho da contratada com os dados dela e a construtora como contratante
+{
+  const t = await abrir('terceirizada', '/relatorios')
+  const cab = await t.pg.locator('.rel-ident').innerText().catch(() => '')
+  const logo = await t.pg.locator('.rel-cab img.rel-logo').count()
+  const a = await abrir('admin', '/relatorios')
+  const cabA = await a.pg.locator('.rel-ident').innerText().catch(() => '')
+  registrar(cab.includes('Alfa Elétrica') && cab.includes('Contratante: Construtora Exemplo') && logo === 0 && !cabA.includes('Contratante'), 'terceirizada',
+    'Relatório da contratada: cabeçalho com os dados dela e "Contratante"', cab.split('\n').slice(1, 3).join(' | '))
+  await t.ctx.close(); await a.ctx.close()
+}
+
 await navegador.close()
 servidor.close()
 for (const r of resultados) console.log(`${r.ok ? 'OK    ' : 'FALHOU'}  ${r.perfil.padEnd(12)} ${r.teste}${r.detalhe ? '  (' + r.detalhe + ')' : ''}`)
