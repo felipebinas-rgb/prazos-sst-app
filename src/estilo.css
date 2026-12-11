@@ -546,3 +546,27 @@ label.arquivo input { position: absolute; width: 1px; height: 1px; opacity: 0 }
 .cab-secao h3 { margin: 0 }
 .dados-empresa { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 0 }
 .dados-empresa dt { font-size: 13px; color: var(--mut) } .dados-empresa dd { margin: 0; font-weight: 600 }
+
+/* Gráficos do Painel (11/12) — paleta validada (claro/escuro, daltonismo) */
+:root { --g-venc: light-dark(#c42619, #e5534b); --g-pend: light-dark(#6266c9, #7d80e0); --g-crit: light-dark(#ee9a1a, #cc8a26); --g-ok: light-dark(#2e8a5c, #3fae6e) }
+.g-rosca { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; justify-content: center }
+.g-rosca svg { flex: none }
+.g-centro-n { font-size: 30px; font-weight: 700; fill: var(--ink) } .g-centro-t { font-size: 12px; fill: var(--mut) }
+.g-legenda { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px }
+.g-legenda li { display: flex; align-items: center; gap: 8px } .g-legenda b { margin-left: auto; padding-left: 10px } .g-legenda span.mut { width: 38px; text-align: right; font-size: 13px }
+.g-chip { width: 12px; height: 12px; border-radius: 3px; flex: none }
+.g-legenda-linha { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 13px } .g-legenda-linha li b { margin: 0 }
+.g-meses { width: 100%; height: auto; max-height: 220px; display: block }
+.g-valor { font-size: 12px; font-weight: 600; fill: var(--ink) } .g-eixo { font-size: 12px; fill: var(--mut) }
+.g-tipos { display: grid; gap: 6px }
+.g-tipo { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: minmax(90px, 34%) 1fr 44px; align-items: center; gap: 8px; padding: 2px 4px; border-radius: 6px; font-size: 13px }
+.g-tipo:hover { background: color-mix(in srgb, var(--ink) 6%, transparent) } .g-tipo:focus-visible { outline: 3px solid var(--yel) }
+.g-tipo-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; color: var(--mut) }
+.g-tipo-barra { display: flex; gap: 2px; height: 14px; min-width: 8px }
+.g-tipo-barra span { min-width: 3px } .g-tipo-barra span:first-child { border-radius: 4px 0 0 4px } .g-tipo-barra span:last-child { border-radius: 0 4px 4px 0 } .g-tipo-barra span:only-child { border-radius: 4px }
+.g-tipo-n { font-size: 12px; color: var(--mut); text-align: right } .g-mais { justify-self: start; font-size: 13px }
+.g-lista { list-style: none; padding: 0; margin: 8px 0; max-height: 55vh; overflow: auto }
+.g-lista li { border-top: 1px solid var(--line) } .g-lista button { all: unset; box-sizing: border-box; cursor: pointer; display: flex; justify-content: space-between; gap: 10px; width: 100%; padding: 8px 4px }
+.g-lista .pill { align-self: center; white-space: nowrap; flex: none }
+.g-lista:focus { outline: none }
+.g-lista button:hover { background: color-mix(in srgb, var(--ink) 6%, transparent) }

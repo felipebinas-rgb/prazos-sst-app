@@ -3,23 +3,29 @@ import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../supabase'
 import { useDados } from '../dados'
 import { useAuth } from '../auth'
-import { Dialogo, RegistroDialogo } from '../componentes'
+import { Dialogo, Pill, RegistroDialogo } from '../componentes'
+import { GraficoMeses, GraficoSituacao, GraficoTipos } from '../Graficos'
 import Evolucao from '../Evolucao'
 import { dataBR, hojeISO, quando, traduzErro } from '../lib'
 import {
   IconUsers, IconAlertOctagon, IconAlertTriangle, IconCalendarTime, IconBuilding, IconBuildingCommunity,
   IconBuildingSkyscraper, IconFileAlert, IconClockExclamation, IconFileUnknown, IconAdjustmentsHorizontal,
-  IconUserX, IconUserCheck, IconChecklist, IconFileX, IconChevronDown,
+  IconUserX, IconUserCheck, IconChecklist, IconFileX, IconChevronDown, IconChartDonut, IconChartBar, IconChartBarPopular,
 } from '@tabler/icons-react'
 
 const ALVO_TXT = { colaborador: 'Colaborador', obra: 'Obra', equipamento: 'Equipamento', empresa: 'Empresa' }
 const LIMITE = 8
 
 // Os painéis que cada usuário pode mostrar ou esconder (a escolha fica no perfil)
+// Gráficos começam desligados para a contratada (ela liga em Personalizar painel; fica salvo como "mostrar:<id>")
+const GRAFICOS = ['g_situacao', 'g_meses', 'g_tipos']
 const PAINEIS = [
   { id: 'impedidos', nome: 'Impedidos de trabalhar (o que falta para liberar)' },
   { id: 'aprovacoes', nome: 'Aguardando aprovação', gestao: true },
   { id: 'reprovados', nome: 'Envios reprovados', soContratada: true },
+  { id: 'g_situacao', nome: 'Gráfico: situação dos documentos' },
+  { id: 'g_meses', nome: 'Gráfico: vencimentos nos próximos 6 meses' },
+  { id: 'g_tipos', nome: 'Gráfico: regularidade por tipo de documento' },
   { id: 'propria', nome: 'Empresa própria', interna: true },
   { id: 'terceiras', nome: 'Empresas terceiras', interna: true },
   { id: 'obras', nome: 'Obras', interna: true },
@@ -81,6 +87,7 @@ export default function Painel() {
   const { perfil, recarregarPerfil } = useAuth()
   const navegar = useNavigate()
   const [editando, setEditando] = useState(null)
+  const [lista, setLista] = useState(null) // { titulo, itens } aberta a partir de um gráfico
   const [colabs, setColabs] = useState([])
   const [empresas, setEmpresas] = useState([])
   const [naoImpede, setNaoImpede] = useState(new Set()) // exigências marcadas como "não impede o trabalho"
@@ -108,7 +115,10 @@ export default function Painel() {
     q.then(({ data, error }) => setSerie(error ? [] : (data ?? []).map((r) => ({ dia: r.dia, pct: r.total ? Math.round((r.em_dia / r.total) * 100) : 100 }))))
   }, [obraSel, contratada, perfil])
   const verLista = !['tecnico', 'operador'].includes(perfil?.papel) // técnico e operador não têm a tela Documentos
-  const ocultos = perfil?.painel?.ocultos ?? []
+  const salvos = perfil?.painel?.ocultos ?? []
+  const ocultos = contratada
+    ? [...salvos.filter((x) => !x.startsWith('mostrar:')), ...GRAFICOS.filter((g) => !salvos.includes(`mostrar:${g}`))]
+    : salvos
   const gestao = ['admin', 'tecnico'].includes(perfil?.papel) // quem aprova documentos de contratadas
   const disponiveis = PAINEIS.filter((p) => !(p.interna && contratada) && !(p.gestao && !gestao) && !(p.soContratada && !contratada))
   const mostrar = (id) => disponiveis.some((p) => p.id === id) && !ocultos.includes(id)
@@ -219,6 +229,22 @@ export default function Painel() {
               ))}
             </ul>
             {aprovar.length > LIM && <p className="ver-todos"><Link to="/cadastros/aprovacoes">Ver todos ({aprovar.length})</Link></p>}
+          </Bloco>
+        )}
+
+        {mostrar('g_situacao') && itens.length > 0 && (
+          <Bloco celular={celular} cor="azul" Icone={IconChartDonut} titulo="Situação dos documentos">
+            <GraficoSituacao itens={itens} onAbrir={(titulo, l) => setLista({ titulo, itens: l })} />
+          </Bloco>
+        )}
+        {mostrar('g_meses') && itens.length > 0 && (
+          <Bloco celular={celular} cor="azul" Icone={IconChartBar} titulo="Vencimentos nos próximos 6 meses">
+            <GraficoMeses itens={itens} onAbrir={(titulo, l) => setLista({ titulo, itens: l })} />
+          </Bloco>
+        )}
+        {mostrar('g_tipos') && itens.length > 0 && (
+          <Bloco celular={celular} cor="azul" Icone={IconChartBarPopular} titulo="Regularidade por tipo de documento">
+            <GraficoTipos itens={itens} onAbrir={(titulo, l) => setLista({ titulo, itens: l })} />
           </Bloco>
         )}
 
@@ -346,7 +372,18 @@ export default function Painel() {
         <p className="vazio card">Todos os painéis estão escondidos. Use <b>Personalizar painel</b> para escolher o que aparece.</p>
       )}
 
-      <Personalizar aberto={personalizando} paineis={disponiveis} ocultos={ocultos}
+      <Dialogo aberto={Boolean(lista)} onFechar={() => setLista(null)} titulo={lista ? `${lista.titulo} · ${lista.itens.length}` : ''}>
+        <ul className="g-lista">
+          {(lista?.itens ?? []).slice().sort((a, b) => (a.dias ?? 9e9) - (b.dias ?? 9e9)).map((i) => (
+            <li key={i.tipo_id + i.ref_id}><button type="button" onClick={() => { setLista(null); abrir(i.alvo, i.ref_id) }}>
+              <span><b>{i.ref_nome}</b><br /><span className="mut peq">{ALVO_TXT[i.alvo]} · {i.tipo_nome}{i.vencimento ? ` · vence ${dataBR(i.vencimento)}` : ''}</span></span>
+              <Pill s={i.situacao} />
+            </button></li>
+          ))}
+        </ul>
+        <div className="acts"><button type="button" onClick={() => setLista(null)}>Fechar</button></div>
+      </Dialogo>
+      <Personalizar contratada={contratada} aberto={personalizando} paineis={disponiveis} ocultos={ocultos}
         onFechar={() => setPersonalizando(false)} onSalvo={() => { setPersonalizando(false); recarregarPerfil() }} />
       <RegistroDialogo item={editando} onFechar={() => setEditando(null)} onSalvo={recarregar} />
     </>
@@ -354,7 +391,7 @@ export default function Painel() {
 }
 
 // Janela para escolher quais painéis aparecem (salva no perfil do usuário)
-function Personalizar({ aberto, paineis, ocultos, onFechar, onSalvo }) {
+function Personalizar({ aberto, paineis, ocultos, onFechar, onSalvo, contratada }) {
   const [esconder, setEsconder] = useState(ocultos)
   const [erro, setErro] = useState('')
   const [salvando, setSalvando] = useState(false)
@@ -365,7 +402,8 @@ function Personalizar({ aberto, paineis, ocultos, onFechar, onSalvo }) {
   async function salvar(e) {
     e.preventDefault()
     setSalvando(true)
-    const { error } = await supabase.rpc('salvar_painel', { p_ocultos: esconder })
+    const lista = contratada ? [...esconder, ...GRAFICOS.filter((g) => !esconder.includes(g)).map((g) => `mostrar:${g}`)] : esconder
+    const { error } = await supabase.rpc('salvar_painel', { p_ocultos: lista })
     setSalvando(false)
     if (error) return setErro(traduzErro(error))
     onSalvo()
