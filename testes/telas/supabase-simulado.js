@@ -149,13 +149,19 @@ function linhas(nome) {
 }
 function consulta(nome) {
   const filtros = []
-  let unico = false, contar = false
+  let unico = false, contar = false, inserido = null
   const q = {
     select(_c, opt) { if (opt?.head) contar = true; return q }, order() { return q }, range() { return q }, limit() { return q }, in() { return q },
     gte() { return q }, lt() { return q }, lte() { return q }, neq() { return q }, not() { return q }, is(c, v) { filtros.push([c, v]); return q }, or() { return q },
     eq(c, v) { filtros.push([c, v]); return q }, single() { unico = true; return q }, maybeSingle() { unico = true; return q },
-    insert() { return q }, update() { return q }, delete() { return q }, upsert() { return q },
+    insert(o) { inserido = o; return q }, update() { return q }, delete() { return q }, upsert() { return q },
     then(ok, erro) {
+      // Inclusão: grava na tabela simulada (para a tela ver o item novo) e devolve o que foi incluído
+      if (inserido) {
+        const novos = (Array.isArray(inserido) ? inserido : [inserido]).map((o) => ({ id: `novo-${Math.random().toString(36).slice(2, 8)}`, conta_id: CONTA, ...o }))
+        if (TAB[nome]) TAB[nome].push(...novos)
+        return Promise.resolve({ data: unico ? novos[0] : novos, error: null }).then(ok, erro)
+      }
       let r = linhas(nome).filter((l) => filtros.every(([c, v]) => !(c in l) || l[c] === v))
       if (nome === 'profiles' && unico && filtros.some(([c]) => c === 'id')) r = [eu]
       const res = contar ? { data: null, count: r.length, error: null } : { data: unico ? (r[0] ?? null) : r, error: null }

@@ -525,3 +525,12 @@ label.arquivo input { position: absolute; width: 1px; height: 1px; opacity: 0 }
 .cracha-foto { width: 140px; height: 140px; object-fit: cover; border-radius: 10px; justify-self: center; border: 1px solid var(--line) }
 .cracha-confira { font-size: 14px !important; opacity: .9; margin-top: 6px !important }
 @media print { .cc-foto { width: 22mm; height: 22mm; object-fit: cover; border-radius: 1.5mm; flex: none } }
+
+/* Importação: corrigir função e empresa na prévia (11/12) */
+.corrigir { border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; margin: 0 0 12px }
+.corrigir legend { font-weight: 600; padding: 0 4px }
+.corrigir p { margin: 0 0 8px }
+.corrigir-linha { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 6px 0; border-top: 1px solid var(--line) }
+.corrigir-linha select { min-width: 240px; flex: 0 1 320px }
+.exig-nova { list-style: none; padding: 0; margin: 8px 0; max-height: 45vh; overflow: auto; border: 1px solid var(--line); border-radius: 8px }
+.exig-nova li { padding: 6px 10px; border-top: 1px solid var(--line) } .exig-nova li:first-child { border-top: 0 }

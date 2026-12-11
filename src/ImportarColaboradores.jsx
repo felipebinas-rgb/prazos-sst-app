@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { supabase } from './supabase'
 import { Dialogo } from './componentes'
 import { baixarCSV, cpfValido, digitos, mascara, traduzErro } from './lib'
@@ -70,20 +70,26 @@ export async function exportarColaboradores(lista, { funcoes, empresas, obras, o
       sheet: 'Colaboradores', stickyRowsCount: 1 }).toFile(`${arquivo}.xlsx`)
 }
 
-export default function ImportarColaboradores({ aberto, onFechar, onImportado, contratada, empresaDaContratada, colabs, funcoes, empresas, obras }) {
-  const [linhas, setLinhas] = useState(null)
+export default function ImportarColaboradores({ aberto, onFechar, onImportado, contratada, empresaDaContratada, colabs, funcoes: funcoesBase, empresas, obras, podeCriarFuncao }) {
+  const [planilha, setPlanilha] = useState(null) // { dados, pos, inicio } lidos do arquivo
+  const [criadas, setCriadas] = useState([]) // funções criadas durante esta importação
+  const [mapaF, setMapaF] = useState({}) // nome da planilha (normalizado) -> id da função escolhida
+  const [mapaE, setMapaE] = useState({}) // nome da planilha (normalizado) -> id da empresa escolhida
+  const [novaFuncao, setNovaFuncao] = useState(null) // função recém-criada: abre a janela das exigências
+  const funcoes = useMemo(() => [...funcoesBase, ...criadas.filter((c) => !funcoesBase.some((f) => f.id === c.id))], [funcoesBase, criadas])
   const [erro, setErro] = useState('')
   const [lendo, setLendo] = useState(false)
   const [gravando, setGravando] = useState(false)
   const [resultado, setResultado] = useState(null)
 
-  function fechar() { setLinhas(null); setErro(''); setResultado(null); onFechar() }
+  function recomecar() { setPlanilha(null); setMapaF({}); setMapaE({}) }
+  function fechar() { recomecar(); setCriadas([]); setErro(''); setResultado(null); onFechar() }
 
   async function escolher(e) {
     const arquivo = e.target.files?.[0]
     e.target.value = ''
     if (!arquivo) return
-    setErro(''); setLinhas(null); setResultado(null); setLendo(true)
+    setErro(''); recomecar(); setResultado(null); setLendo(true)
     try {
       const bruto = (await lerArquivo(arquivo)).filter((l) => l.some((c) => String(c ?? '').trim()))
       if (!bruto.length) throw new Error('A planilha está vazia.')
@@ -98,7 +104,7 @@ export default function ImportarColaboradores({ aberto, onFechar, onImportado, c
       if (pos.funcao === undefined) throw new Error('Não encontrei a coluna "Função". Use o modelo.')
       if (dados.every((l) => ehExemplo(l[pos.nome]))) throw new Error('A planilha só tem as linhas de exemplo. Preencha os seus colaboradores e tente de novo.')
       if (dados.length > LIMITE) throw new Error(`A planilha tem ${dados.length} linhas; o limite é ${LIMITE} por importação. Divida em partes.`)
-      setLinhas(validar(dados, pos, dados === bruto ? 1 : 2))
+      setPlanilha({ dados, pos, inicio: dados === bruto ? 1 : 2 })
     } catch (x) {
       setErro(x?.message || 'Não foi possível ler o arquivo.')
     }
@@ -118,9 +124,10 @@ export default function ImportarColaboradores({ aberto, onFechar, onImportado, c
       const r = { linha: n + inicio, nome: v('nome'), cpf: v('cpf'), funcao: v('funcao'), empresa: v('empresa'), obra: v('obra'), erros: [], avisos: [] }
       const d = digitos(r.cpf)
       if (!r.nome) r.erros.push('sem nome')
-      const f = mf.get(norm(r.funcao))
+      const f = mf.get(norm(r.funcao)) ?? funcoes.find((x) => x.id === mapaF[norm(r.funcao)])
       if (!r.funcao) r.erros.push('sem função')
       else if (!f) r.erros.push(`função "${r.funcao}" não existe`)
+      else if (norm(f.nome) !== norm(r.funcao)) r.avisos.push(`função "${r.funcao}" → ${f.nome}`)
       if (d) {
         if (!cpfValido(d)) r.erros.push('CPF inválido')
         else if (cpfsExistentes.has(d)) r.erros.push('CPF já cadastrado')
@@ -132,8 +139,9 @@ export default function ImportarColaboradores({ aberto, onFechar, onImportado, c
         empresa = empresaDaContratada
         if (r.empresa) r.avisos.push('empresa ignorada (vai para a sua empresa)')
       } else if (r.empresa) {
-        empresa = me.get(norm(r.empresa))?.id ?? null
+        empresa = me.get(norm(r.empresa))?.id ?? mapaE[norm(r.empresa)] ?? null
         if (!empresa) { r.avisos.push(`empresa "${r.empresa}" não encontrada: fica na empresa própria`); empresa = propria?.id ?? null }
+        else if (!me.has(norm(r.empresa))) r.avisos.push(`empresa "${r.empresa}" → ${empresas.find((x) => x.id === empresa)?.nome}`)
       } else empresa = propria?.id ?? null
       let obra = null
       if (r.obra) {
@@ -143,6 +151,41 @@ export default function ImportarColaboradores({ aberto, onFechar, onImportado, c
       r.dados = { nome: r.nome, cpf: d && cpfValido(d) ? mascara.cpf(d) : null, funcao_id: f?.id, empresa_id: empresa, obra_id: obra }
       return r
     }).filter(Boolean)
+  }
+
+  const linhas = useMemo(() => (planilha ? validar(planilha.dados, planilha.pos, planilha.inicio) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [planilha, mapaF, mapaE, funcoes, empresas, colabs])
+
+  // Nomes da planilha que não existem no sistema (com quantas linhas usam cada um)
+  const desconhecidos = (campo, lista) => {
+    if (!planilha || planilha.pos[campo] === undefined) return []
+    const existe = new Set(lista.map((x) => norm(x.nome)))
+    const cont = new Map()
+    for (const l of planilha.dados) {
+      if (ehExemplo(l[planilha.pos.nome])) continue
+      const v = String(l[planilha.pos[campo]] ?? '').trim()
+      if (!v || existe.has(norm(v))) continue
+      const k = norm(v)
+      cont.set(k, { nome: cont.get(k)?.nome ?? v, n: (cont.get(k)?.n ?? 0) + 1 })
+    }
+    return [...cont.entries()].map(([k, x]) => ({ chave: k, ...x }))
+  }
+  const funcoesFaltando = useMemo(() => desconhecidos('funcao', funcoesBase),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [planilha, funcoesBase])
+  const empresasFaltando = useMemo(() => (contratada ? [] : desconhecidos('empresa', empresas)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [planilha, empresas, contratada])
+
+  async function criarFuncao(item) {
+    setErro('')
+    const { data, error } = await supabase.from('funcoes').insert({ nome: item.nome }).select('id, nome').single()
+    if (error) return setErro(traduzErro(error))
+    setCriadas((c) => [...c, data])
+    setMapaF((m) => ({ ...m, [item.chave]: data.id }))
+    setNovaFuncao(data)
+    onImportado?.()
   }
 
   const validas = (linhas ?? []).filter((r) => !r.erros.length)
@@ -164,6 +207,7 @@ export default function ImportarColaboradores({ aberto, onFechar, onImportado, c
   }
 
   return (
+    <>
     <Dialogo aberto={aberto} onFechar={fechar} titulo="Importar colaboradores">
       {resultado !== null ? (
         <>
@@ -185,6 +229,41 @@ export default function ImportarColaboradores({ aberto, onFechar, onImportado, c
         </>
       ) : (
         <>
+          {funcoesFaltando.length > 0 && (
+            <fieldset className="corrigir">
+              <legend>Funções da planilha que não existem no sistema</legend>
+              <p className="mut peq">Escolha a função certa para cada nome (vale para todas as linhas com esse nome). O arquivo não precisa ser alterado.</p>
+              {funcoesFaltando.map((x) => (
+                <label key={x.chave} className="corrigir-linha">
+                  <span><b>"{x.nome}"</b> <span className="mut">({x.n} {x.n === 1 ? 'linha' : 'linhas'})</span></span>
+                  <select value={mapaF[x.chave] ?? ''} onChange={(e) => {
+                    const v = e.target.value
+                    if (v === '__criar__') return criarFuncao(x)
+                    setMapaF((m) => ({ ...m, [x.chave]: v || undefined }))
+                  }}>
+                    <option value="">Escolha a função…</option>
+                    {funcoes.map((f) => <option key={f.id} value={f.id}>{f.nome}</option>)}
+                    {podeCriarFuncao && !funcoes.some((f) => norm(f.nome) === x.chave) && <option value="__criar__">+ Criar a função "{x.nome}"</option>}
+                  </select>
+                </label>
+              ))}
+            </fieldset>
+          )}
+          {empresasFaltando.length > 0 && (
+            <fieldset className="corrigir">
+              <legend>Empresas da planilha que não existem no sistema</legend>
+              <p className="mut peq">Escolha a empresa certa. Sem escolha, os colaboradores entram na sua empresa.</p>
+              {empresasFaltando.map((x) => (
+                <label key={x.chave} className="corrigir-linha">
+                  <span><b>"{x.nome}"</b> <span className="mut">({x.n} {x.n === 1 ? 'linha' : 'linhas'})</span></span>
+                  <select value={mapaE[x.chave] ?? ''} onChange={(e) => setMapaE((m) => ({ ...m, [x.chave]: e.target.value || undefined }))}>
+                    <option value="">A minha empresa</option>
+                    {empresas.filter((e) => !e.propria && e.ativa !== false).map((e) => <option key={e.id} value={e.id}>{e.nome}</option>)}
+                  </select>
+                </label>
+              ))}
+            </fieldset>
+          )}
           <p><b>{validas.length}</b> {validas.length === 1 ? 'linha pronta' : 'linhas prontas'} para importar{comErro > 0 && <>; <b className="venc">{comErro}</b> com erro (não serão importadas)</>}. Confira antes de confirmar.</p>
           <div className="previa">
             <table>
@@ -205,13 +284,60 @@ export default function ImportarColaboradores({ aberto, onFechar, onImportado, c
           </div>
           {erro && <p className="erro" role="alert">{erro}</p>}
           <div className="acts">
-            <button type="button" onClick={() => setLinhas(null)}>Escolher outra</button>
+            <button type="button" onClick={recomecar}>Escolher outra</button>
             <button className="pri" onClick={importar} disabled={gravando || !validas.length}>
               {gravando ? 'Importando…' : `Importar ${validas.length}`}
             </button>
           </div>
         </>
       )}
+    </Dialogo>
+    <ExigenciasDaFuncao funcao={novaFuncao} onFechar={() => setNovaFuncao(null)} onSalvo={onImportado} />
+    </>
+  )
+}
+
+// Logo depois de criar uma função na importação: marcar as exigências (documentos) dela
+function ExigenciasDaFuncao({ funcao, onFechar, onSalvo }) {
+  const [tipos, setTipos] = useState(null)
+  const [marcados, setMarcados] = useState(new Set())
+  const [salvando, setSalvando] = useState(false)
+  const [erro, setErro] = useState('')
+  useEffect(() => {
+    if (!funcao) return
+    setMarcados(new Set()); setErro(''); setTipos(null)
+    supabase.from('tipos_documento').select('id, nome, base_legal, meses').eq('alvo', 'colaborador').eq('ativo', true)
+      .order('ordem').order('nome').then(({ data, error }) => { if (error) setErro(traduzErro(error)); setTipos(data ?? []) })
+  }, [funcao])
+
+  async function salvar() {
+    setSalvando(true); setErro('')
+    const { error } = marcados.size
+      ? await supabase.from('matriz').insert([...marcados].map((tipo_id) => ({ funcao_id: funcao.id, tipo_id })))
+      : { error: null }
+    setSalvando(false)
+    if (error) return setErro(traduzErro(error))
+    onSalvo?.(); onFechar()
+  }
+
+  return (
+    <Dialogo aberto={Boolean(funcao)} onFechar={onFechar} titulo={`Exigências da função "${funcao?.nome ?? ''}"`}>
+      <p className="mut">Marque os documentos que essa função precisa ter. Os colaboradores importados nela já recebem estas exigências. Dá para mudar depois em Matrizes e prazos › Função.</p>
+      {tipos === null ? <p className="mut">Carregando…</p> : (
+        <ul className="exig-nova">
+          {tipos.map((t) => (
+            <li key={t.id}><label className="check"><input type="checkbox" checked={marcados.has(t.id)}
+              onChange={(e) => { const n = new Set(marcados); e.target.checked ? n.add(t.id) : n.delete(t.id); setMarcados(n) }} />
+              {' '}{t.nome}<span className="mut peq"> · {t.base_legal || '—'} · {t.meses} {t.meses === 1 ? 'mês' : 'meses'}</span></label></li>
+          ))}
+        </ul>
+      )}
+      {!marcados.size && tipos?.length > 0 && <p className="crit peq">Sem nenhuma exigência marcada, os colaboradores desta função não terão documentos exigidos.</p>}
+      {erro && <p className="erro" role="alert">{erro}</p>}
+      <div className="acts">
+        <button type="button" onClick={onFechar}>Depois</button>
+        <button className="pri" onClick={salvar} disabled={salvando || !marcados.size}>{salvando ? 'Salvando…' : `Salvar ${marcados.size || ''} ${marcados.size === 1 ? 'exigência' : 'exigências'}`}</button>
+      </div>
     </Dialogo>
   )
 }

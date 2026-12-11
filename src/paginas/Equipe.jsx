@@ -116,6 +116,7 @@ export default function Equipe() {
       )}
 
       <ImportarColaboradores
+        podeCriarFuncao={['admin', 'tecnico'].includes(perfil.papel)}
         aberto={importando}
         onFechar={() => setImportando(false)}
         onImportado={async () => { await carregar(); recarregar() }}

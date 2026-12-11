@@ -295,12 +295,50 @@ for (const modo of ['cartoes', 'tabela']) {
   const t = await abrir('admin', '/matriz/funcao', 1366, { 'matriz-modo': modo })
   const botoes = await t.pg.getByRole('button', { name: /^Editar a função/ }).count()
   await t.pg.getByRole('button', { name: /^Editar a função/ }).first().click()
-  const campo = t.pg.locator('dialog input[type=text]')
+  await t.pg.waitForTimeout(300)
+  const campo = t.pg.locator('dialog[open] input[type=text]')
   const atual = await campo.inputValue().catch(() => '')
   const outra = await t.pg.locator(modo === 'cartoes' ? '.cartao-funcao-topo b' : '.nome-acao b').nth(1).innerText()
   await campo.fill(outra)
   const avisa = await t.pg.locator('dialog .erro').innerText().catch(() => '')
   registrar(botoes > 0 && atual.length > 0 && avisa.includes('Já existe'), 'admin', `Matriz (${modo}): Editar função abre com o nome e avisa nome repetido`, `botoes=${botoes} atual=${atual} aviso=${avisa}`)
+  await t.ctx.close()
+}
+
+// Importação: corrigir função e empresa na prévia e criar função com as exigências
+{
+  const t = await abrir('admin', '/cadastros/equipe')
+  await t.pg.getByRole('button', { name: 'Importar planilha' }).click()
+  await t.pg.locator('dialog input[type=file]').setInputFiles(new URL('./planilha-funcoes-novas.xlsx', import.meta.url).pathname)
+  await t.pg.waitForTimeout(800)
+  const dlg = t.pg.locator('dialog[open]').first()
+  const faltaF = await dlg.locator('fieldset.corrigir', { hasText: 'Funções' }).locator('.corrigir-linha').count()
+  const faltaE = await dlg.locator('fieldset.corrigir', { hasText: 'Empresas' }).locator('.corrigir-linha').count()
+  const antes = await dlg.locator('tbody tr.linha-erro').count()
+  await dlg.locator('.corrigir-linha', { hasText: 'Pedreiro Oficial' }).locator('select').selectOption({ label: 'Pedreiro' })
+  await dlg.locator('.corrigir-linha', { hasText: 'Alfa Eletrica' }).locator('select').selectOption({ label: 'Alfa Elétrica Ltda' })
+  await dlg.locator('.corrigir-linha', { hasText: 'Soldador' }).locator('select').selectOption({ label: '+ Criar a função "Soldador"' })
+  await t.pg.waitForTimeout(600)
+  const janela = t.pg.locator('dialog[open]', { hasText: 'Exigências da função "Soldador"' })
+  const abriu = await janela.isVisible().catch(() => false)
+  await janela.locator('input[type=checkbox]').first().check().catch(() => {})
+  await janela.getByRole('button', { name: /Salvar/ }).click().catch(() => {})
+  await t.pg.waitForTimeout(500)
+  const depois = await t.pg.locator('dialog[open] tbody tr.linha-erro').count()
+  const errosTxt = await t.pg.locator('dialog[open] tbody tr.linha-erro').allInnerTexts()
+  const botao = await t.pg.locator('dialog[open]').getByRole('button', { name: /^Importar \d/ }).innerText().catch(() => '')
+  registrar(faltaF === 2 && faltaE === 1 && antes === 3 && abriu && depois === 0 && botao === 'Importar 3', 'admin',
+    'Importar: corrige função/empresa na prévia e cria função com janela de exigências', `faltaF=${faltaF} faltaE=${faltaE} erros ${antes}→${depois} janela=${abriu} botão="${botao}" ${errosTxt.join(' | ')}`)
+  await t.ctx.close()
+}
+{
+  const t = await abrir('terceirizada', '/cadastros/equipe')
+  await t.pg.getByRole('button', { name: 'Importar planilha' }).click()
+  await t.pg.locator('dialog input[type=file]').setInputFiles(new URL('./planilha-funcoes-novas.xlsx', import.meta.url).pathname)
+  await t.pg.waitForTimeout(800)
+  const opcoes = await t.pg.locator('dialog[open] .corrigir-linha select').first().locator('option').allInnerTexts()
+  const empresas = await t.pg.locator('dialog[open] fieldset.corrigir', { hasText: 'Empresas' }).count()
+  registrar(!opcoes.some((o) => o.includes('Criar')) && empresas === 0, 'terceirizada', 'Importar: contratada só escolhe função existente (não cria) e não escolhe empresa', opcoes.join(' | '))
   await t.ctx.close()
 }
 
