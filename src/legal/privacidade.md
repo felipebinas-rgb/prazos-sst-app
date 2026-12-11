@@ -48,7 +48,7 @@ Usamos fornecedores que tratam dados em nosso nome, apenas no necessário para o
 - **GitHub (GitHub Pages)** — hospedagem dos arquivos do aplicativo (telas), sem acesso aos dados cadastrados;
 - **Homehost** — domínio, envio de e-mails e hospedagem do site;
 - **ViaCEP** — consulta de endereço pelo CEP (só o CEP é enviado);
-- **Cloudflare (Turnstile)** — verificação anti-robô nas telas de entrar, criar conta e recuperar senha;
+- **Cloudflare (Turnstile)** — verificação anti-robô nas telas de entrar, criar conta e recuperar senha, quando estiver ativada;
 - **Intermediador de pagamento** — quando a cobrança por cartão estiver ativa;
 - **Meta e Google** — somente no site e somente se você aceitar os cookies de medição.
 
@@ -60,7 +60,7 @@ Alguns fornecedores são empresas estrangeiras e podem tratar dados fora do Bras
 
 ## 7. Segurança
 
-Adotamos medidas técnicas e administrativas para proteger os dados, entre elas: conexão criptografada (HTTPS); senhas guardadas de forma cifrada pelo provedor de login; separação dos dados de cada empresa cliente no banco, de modo que uma conta não acessa a outra; perfis de acesso (cada usuário vê só o que o perfil permite e a contratada vê só a própria empresa); arquivos anexados em armazenamento privado, abertos por links que expiram em poucos minutos; histórico de alterações e registro de acessos que os usuários não conseguem alterar nem apagar; e verificação anti-robô nas telas de acesso.
+Adotamos medidas técnicas e administrativas para proteger os dados, entre elas: conexão criptografada (HTTPS); senhas guardadas de forma cifrada pelo provedor de login; separação dos dados de cada empresa cliente no banco, de modo que uma conta não acessa a outra; perfis de acesso (cada usuário vê só o que o perfil permite e a contratada vê só a própria empresa); arquivos anexados em armazenamento privado, abertos por links que expiram em poucos minutos; histórico de alterações e registro de acessos que os usuários não conseguem alterar nem apagar; e verificação anti-robô nas telas de acesso (em ativação).
 
 Nenhum sistema é totalmente imune a falhas. Se houver incidente de segurança que possa causar risco ou dano relevante, avisaremos as empresas clientes afetadas e, quando a lei exigir, a ANPD e os titulares.
 
