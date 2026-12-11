@@ -22,7 +22,7 @@ function Obrigatoria({ aberto, titulo, children }) {
   )
 }
 
-export default function FormEmpresa({ aberto, empresa, modo = 'admin', onFechar, onSalvo, obrigatorio = false, onSair }) {
+export default function FormEmpresa({ aberto, empresa, modo = 'admin', onFechar, onSalvo, obrigatorio = false, onSair, onAdiar, aviso }) {
   const [f, setF] = useState(vazio)
   const [erro, setErro] = useState('')
   const [salvando, setSalvando] = useState(false)
@@ -79,6 +79,7 @@ export default function FormEmpresa({ aberto, empresa, modo = 'admin', onFechar,
   return (
     <Moldura aberto={aberto} onFechar={onFechar} titulo={obrigatorio ? 'Complete os dados da sua empresa para continuar' : travado ? 'Dados da minha empresa' : empresa ? 'Editar contratada' : 'Nova contratada'}>
       {obrigatorio && <p className="mut">A construtora precisa destes dados para o cadastro da sua empresa. Leva uns 2 minutos e só é pedido uma vez.</p>}
+      {obrigatorio && aviso && <p className={onAdiar ? 'crit peq' : 'erro'}>{aviso}</p>}
       <form className="form form-empresa" onSubmit={salvar}>
         <fieldset><legend>Empresa</legend>
           <label>Nome da empresa<input type="text" required readOnly={travado} {...campo('nome')} /></label>
@@ -110,7 +111,8 @@ export default function FormEmpresa({ aberto, empresa, modo = 'admin', onFechar,
         </fieldset>
         {erro && <p className="erro" role="alert">{erro}</p>}
         <div className="acts">
-          {obrigatorio ? <button type="button" onClick={onSair}>Sair (completo depois)</button> : <button type="button" onClick={onFechar}>Cancelar</button>}
+          {obrigatorio ? (onAdiar ? <button type="button" onClick={onAdiar}>Completar depois</button> : <button type="button" onClick={onSair}>Sair</button>)
+            : <button type="button" onClick={onFechar}>Cancelar</button>}
           <button className="pri" disabled={salvando}>{salvando ? 'Salvando…' : obrigatorio ? 'Salvar e continuar' : 'Salvar'}</button>
         </div>
       </form>
