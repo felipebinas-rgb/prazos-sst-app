@@ -192,6 +192,14 @@ export const supabase = {
         obra: obras.find((o) => o.id === c.obra_id)?.nome, conta: contas[0].nome_fantasia, logo_path: null, consultado_em: new Date().toISOString(),
         detalhe: sessao ? docs.map((o) => ({ documento: o.tipo_nome, impede: imp(o.tipo_id), vencimento: o.vencimento, situacao: o.situacao === 'aten' ? 'ok' : o.situacao, em_analise: o.analise === 'pendente' })) : null }, error: null }
     }
+    if (n === 'excluir_colaborador') {
+      const i = colaboradores.findIndex((x) => x.id === a?.p_id)
+      if (i < 0 || colaboradores[i].ativo) return { data: null, error: { message: 'Desligue o colaborador antes de excluir.' } }
+      const docs = registros.filter((r) => r.ref_id === a.p_id)
+      for (const r of docs) registros.splice(registros.indexOf(r), 1)
+      const [c] = colaboradores.splice(i, 1)
+      return { data: { documentos: docs.length, anexos: docs.map((r) => r.anexo_path).filter(Boolean), foto: c.foto_path ?? null }, error: null }
+    }
     if (n === 'convites_pendentes') return { data: [{ id: profiles[profiles.length - 1].id, convidado_em: new Date(hoje.getTime() - 2 * 864e5).toISOString() }], error: null }
     return { data: n === 'eh_dono_plataforma' ? false : null, error: null }
   },

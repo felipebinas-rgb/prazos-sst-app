@@ -26,6 +26,7 @@ export default function Equipe() {
   const [importando, setImportando] = useState(false)
   const [editando, setEditando] = useState(null)
   const [vendoDocs, setVendoDocs] = useState(null)
+  const [excluindo, setExcluindo] = useState(null)
   const [erro, setErro] = useState('')
 
   const carregar = useCallback(async () => {
@@ -106,6 +107,7 @@ export default function Equipe() {
                       <button className="sm" onClick={() => setVendoDocs(c)}>Documentos</button>
                       <button className="sm" onClick={() => setEditando(c)}>Editar</button>
                       <button className="sm" onClick={() => alternarAtivo(c)}>{c.ativo ? 'Desligar' : 'Reativar'}</button>
+                      {!c.ativo && perfil.papel === 'admin' && <button className="sm perigo" onClick={() => setExcluindo(c)}>Excluir</button>}
                     </div>
                   </td>
                 </tr>
@@ -125,6 +127,7 @@ export default function Equipe() {
         colabs={colabs} funcoes={funcoes} empresas={empresas} obras={obras}
       />
       <DocumentosDoItem alvo="colaborador" item={vendoDocs} onFechar={() => setVendoDocs(null)} />
+      <ExcluirColaborador colaborador={excluindo} onFechar={() => setExcluindo(null)} onExcluido={async () => { await carregar(); recarregar() }} />
       <Crachas aberto={imprimindo} onFechar={() => setImprimindo(false)} colaboradores={visiveis.filter((c) => c.ativo)}
         nomeDe={{ funcao: (id) => nome(funcoes, id), empresa: (id) => nome(empresas, id) }} conta={perfil.contas} />
       <FormColaborador cracha={cracha} contaId={perfil.conta_id}
@@ -282,5 +285,56 @@ function FotoColaborador({ colaborador, contaId, onMudou }) {
         {erro && <p className="erro" role="alert">{erro}</p>}
       </div>
     </div>
+  )
+}
+
+// Exclusão definitiva (só admin, só desligado): 1) digita o nome; 2) "Tem certeza?"
+function ExcluirColaborador({ colaborador, onFechar, onExcluido }) {
+  const { obrigacoesTodas } = useDados()
+  const [etapa, setEtapa] = useState(1)
+  const [nomeDigitado, setNomeDigitado] = useState('')
+  const [erro, setErro] = useState('')
+  const [excluindo, setExcluindo] = useState(false)
+  useEffect(() => { setEtapa(1); setNomeDigitado(''); setErro('') }, [colaborador])
+  if (!colaborador) return null
+  const docs = obrigacoesTodas.filter((i) => i.alvo === 'colaborador' && i.ref_id === colaborador.id && i.registro_id)
+  const confere = nomeDigitado.trim().toLocaleLowerCase('pt-BR') === colaborador.nome.trim().toLocaleLowerCase('pt-BR')
+  async function excluir() {
+    setErro(''); setExcluindo(true)
+    const { data, error } = await supabase.rpc('excluir_colaborador', { p_id: colaborador.id })
+    if (error) { setExcluindo(false); return setErro(traduzErro(error)) }
+    // Arquivos: o banco já não aponta para eles; se algum não sair agora, não aparece em lugar nenhum
+    if (data?.anexos?.length) await supabase.storage.from('anexos').remove(data.anexos)
+    if (data?.foto) await supabase.storage.from('fotos').remove([data.foto])
+    setExcluindo(false)
+    await onExcluido()
+    onFechar()
+  }
+  return (
+    <Dialogo aberto onFechar={onFechar} titulo={etapa === 1 ? `Excluir ${colaborador.nome}` : 'Tem certeza da exclusão?'}>
+      {etapa === 1 ? (
+        <form className="form" onSubmit={(e) => { e.preventDefault(); if (confere) setEtapa(2) }}>
+          <p>Isto apaga <b>definitivamente</b> o colaborador e tudo o que é dele: {docs.length ? <b>{docs.length} {docs.length === 1 ? 'documento registrado' : 'documentos registrados'}</b> : 'documentos registrados'} com os anexos, a foto do crachá e o histórico.</p>
+          <p className="aviso">Os documentos servem de prova em fiscalização ou acidente. Se ele só saiu da empresa, deixe <b>desligado</b>.</p>
+          <label>Para confirmar, digite o nome do colaborador
+            <input value={nomeDigitado} onChange={(e) => setNomeDigitado(e.target.value)} placeholder={colaborador.nome} autoComplete="off" autoFocus />
+          </label>
+          <div className="acts">
+            <button type="button" onClick={onFechar}>Cancelar</button>
+            <button type="submit" className="perigo" disabled={!confere}>Continuar</button>
+          </div>
+        </form>
+      ) : (
+        <div className="form">
+          <p><b>{colaborador.nome}</b> e {docs.length ? `${docs.length} ${docs.length === 1 ? 'documento' : 'documentos'}` : 'os documentos dele'} serão apagados. <b>Esta ação não pode ser desfeita.</b></p>
+          <p className="mut peq">A exclusão fica registrada no histórico de alterações (quem excluiu e quando).</p>
+          {erro && <p className="erro" role="alert">{erro}</p>}
+          <div className="acts">
+            <button type="button" onClick={onFechar} disabled={excluindo}>Não, cancelar</button>
+            <button type="button" className="perigo-pri" onClick={excluir} disabled={excluindo}>{excluindo ? 'Excluindo…' : 'Sim, excluir definitivamente'}</button>
+          </div>
+        </div>
+      )}
+    </Dialogo>
   )
 }

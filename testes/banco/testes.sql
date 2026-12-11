@@ -366,6 +366,31 @@ select testes.ok((select cnpj from public.empresas where id = public.minha_empre
 reset role;
 
 -- =====================================================================
+-- 17. Exclusão definitiva de colaborador
+-- =====================================================================
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+insert into public.colaboradores (id, conta_id, nome, funcao_id, empresa_id, obra_id)
+ select '00c00000-0000-0000-0000-0000000000e1', :A, 'Erro Cadastro', f.id, (select id from public.empresas where conta_id = :A and propria), '0b000000-0000-0000-0000-0000000000a1'
+   from public.funcoes f where f.conta_id = :A and f.nome = 'Pedreiro';
+set role authenticated;
+select testes.como('00000000-0000-0000-0000-0000000000a1');
+insert into public.registros (tipo_id, alvo, ref_id, emissao, vencimento, anexo_path)
+  values ('aso', 'colaborador', '00c00000-0000-0000-0000-0000000000e1', current_date, current_date + 300, 'x/y/z.pdf');
+select testes.erro($$select public.excluir_colaborador('00c00000-0000-0000-0000-0000000000e1')$$, 'Não exclui colaborador ativo');
+update public.colaboradores set ativo = false where id = '00c00000-0000-0000-0000-0000000000e1';
+select testes.como('00000000-0000-0000-0000-0000000000a2');
+select testes.erro($$select public.excluir_colaborador('00c00000-0000-0000-0000-0000000000e1')$$, 'Técnico não exclui colaborador');
+select testes.como('00000000-0000-0000-0000-0000000000b1');
+select testes.erro($$select public.excluir_colaborador('00c00000-0000-0000-0000-0000000000e1')$$, 'Admin de outra conta não exclui');
+select testes.como('00000000-0000-0000-0000-0000000000a1');
+select testes.ok((select public.excluir_colaborador('00c00000-0000-0000-0000-0000000000e1') -> 'anexos' ? 'x/y/z.pdf'), 'Admin exclui o desligado e recebe os anexos para apagar');
+reset role;
+select testes.ok(not exists (select 1 from public.colaboradores where id = '00c00000-0000-0000-0000-0000000000e1')
+             and not exists (select 1 from public.registros where ref_id = '00c00000-0000-0000-0000-0000000000e1'), 'Colaborador e documentos apagados');
+select testes.ok(exists (select 1 from public.auditoria where tabela = 'colaboradores' and acao = 'excluiu' and chave = '00c00000-0000-0000-0000-0000000000e1'), 'Exclusão fica na trilha de auditoria');
+
+-- =====================================================================
 -- Resultado
 -- =====================================================================
 \echo
