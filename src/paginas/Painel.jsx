@@ -4,11 +4,12 @@ import { supabase } from '../supabase'
 import { useDados } from '../dados'
 import { useAuth } from '../auth'
 import { Dialogo, RegistroDialogo } from '../componentes'
+import Evolucao from '../Evolucao'
 import { dataBR, hojeISO, quando, traduzErro } from '../lib'
 import {
   IconUsers, IconAlertOctagon, IconAlertTriangle, IconCalendarTime, IconBuilding, IconBuildingCommunity,
   IconBuildingSkyscraper, IconFileAlert, IconClockExclamation, IconFileUnknown, IconAdjustmentsHorizontal,
-  IconUserX, IconUserCheck, IconChecklist, IconFileX,
+  IconUserX, IconUserCheck, IconChecklist, IconFileX, IconChevronDown,
 } from '@tabler/icons-react'
 
 const ALVO_TXT = { colaborador: 'Colaborador', obra: 'Obra', equipamento: 'Equipamento', empresa: 'Empresa' }
@@ -47,12 +48,30 @@ function Kpi({ cor, Icone, num, rotulo, para }) {
     : <div className={`kpi kb ${cor}`}>{corpo}</div>
 }
 
-// Moldura de um painel: faixa e ícone na cor da situação
-function Bloco({ cor, Icone, titulo, extra, children }) {
+// Celular (até 600 px): os painéis principais aparecem primeiro e os demais ficam recolhidos
+function useCelular() {
+  const q = '(max-width: 600px)'
+  const [sim, setSim] = useState(() => typeof window !== 'undefined' && window.matchMedia(q).matches)
+  useEffect(() => {
+    const m = window.matchMedia(q)
+    const f = () => setSim(m.matches)
+    m.addEventListener('change', f)
+    return () => m.removeEventListener('change', f)
+  }, [])
+  return sim
+}
+
+// Moldura de um painel: faixa e ícone na cor da situação. No celular, painel não prioritário começa recolhido.
+function Bloco({ cor, Icone, titulo, extra, children, prio = false, celular = false }) {
+  const [aberto, setAberto] = useState(false)
+  const recolhivel = celular && !prio
+  const cab = <><Icone size={20} stroke={1.75} aria-hidden="true" /> {titulo}{extra && <span className="mut peq normal"> · {extra}</span>}</>
   return (
-    <section className={`card bloco b-${cor}`}>
-      <h3><Icone size={20} stroke={1.75} aria-hidden="true" /> {titulo}{extra && <span className="mut peq normal"> · {extra}</span>}</h3>
-      {children}
+    <section className={`card bloco b-${cor}${prio ? ' prio' : ''}${recolhivel && !aberto ? ' recolhido' : ''}`}>
+      {recolhivel
+        ? <h3><button type="button" className="bloco-abrir" aria-expanded={aberto} onClick={() => setAberto(!aberto)}>{cab}<IconChevronDown className="seta" size={18} aria-hidden="true" /></button></h3>
+        : <h3>{cab}</h3>}
+      {(!recolhivel || aberto) && children}
     </section>
   )
 }
@@ -65,6 +84,9 @@ export default function Painel() {
   const [colabs, setColabs] = useState([])
   const [empresas, setEmpresas] = useState([])
   const [personalizando, setPersonalizando] = useState(false)
+  const [serie, setSerie] = useState([])
+  const celular = useCelular()
+  const LIM = celular ? 5 : LIMITE
 
   useEffect(() => {
     Promise.all([
@@ -74,6 +96,15 @@ export default function Painel() {
   }, [obrigacoes])
 
   const contratada = perfil?.papel === 'terceirizada'
+
+  // Evolução do % em dia (foto diária no banco): conta inteira, ou a empresa da contratada
+  useEffect(() => {
+    if (obraSel !== 'todas' || !perfil) { setSerie([]); return }
+    const desde = new Date(); desde.setDate(desde.getDate() - 90)
+    let q = supabase.from('situacao_diaria').select('dia, total, em_dia').gte('dia', desde.toISOString().slice(0, 10)).order('dia')
+    q = contratada ? q.eq('empresa_id', perfil.empresa_id) : q.is('empresa_id', null)
+    q.then(({ data, error }) => setSerie(error ? [] : (data ?? []).map((r) => ({ dia: r.dia, pct: r.total ? Math.round((r.em_dia / r.total) * 100) : 100 }))))
+  }, [obraSel, contratada, perfil])
   const verLista = !['tecnico', 'operador'].includes(perfil?.papel) // técnico e operador não têm a tela Documentos
   const ocultos = perfil?.painel?.ocultos ?? []
   const gestao = ['admin', 'tecnico'].includes(perfil?.papel) // quem aprova documentos de contratadas
@@ -124,9 +155,9 @@ export default function Painel() {
 
   if (carregando) return <p className="mut">Carregando…</p>
 
-  const verTodos = (situacao, n) => n > LIMITE && (verLista
+  const verTodos = (situacao, n) => n > LIM && (verLista
     ? <p className="ver-todos"><Link to={`/documentos?situacao=${situacao}`}>Ver todos ({n})</Link></p>
-    : <p className="mut peq">E mais {n - LIMITE}. Veja em Gestão de documentos.</p>)
+    : <p className="mut peq">E mais {n - LIM}. Veja em Gestão de documentos.</p>)
 
   const Contagem = ({ r }) => (
     <span className="contagem">
@@ -144,6 +175,7 @@ export default function Painel() {
           <h2>{emDia(itens)}% dos documentos em dia</h2>
           <p className="sub">{itens.length} obrigações monitoradas · situação em {dataBR(hojeISO())}</p>
         </div>
+        <Evolucao serie={serie} />
         <button className="sm" onClick={() => setPersonalizando(true)}><IconAdjustmentsHorizontal size={18} stroke={1.75} aria-hidden="true" /> Personalizar painel</button>
       </div>
 
@@ -156,11 +188,11 @@ export default function Painel() {
 
       <div className="blocos">
         {mostrar('impedidos') && (
-          <Bloco cor={impedidos.length ? 'r' : 'g'} Icone={impedidos.length ? IconUserX : IconUserCheck}
-            titulo={contratada ? 'O que falta para liberar sua equipe' : 'Impedidos de trabalhar'} extra={`${impedidos.length}`}>
+          <Bloco celular={celular} cor={impedidos.length ? 'r' : 'g'} Icone={impedidos.length ? IconUserX : IconUserCheck}
+            prio titulo={contratada ? 'O que falta para liberar sua equipe' : 'Impedidos de trabalhar'} extra={`${impedidos.length}`}>
             {impedidos.length === 0 ? <p className="vazio">Todos os funcionários estão liberados.</p> : (
               <ul className="linhas">
-                {impedidos.slice(0, LIMITE).map((c) => (
+                {impedidos.slice(0, LIM).map((c) => (
                   <li key={c.id} className="l-r"><button type="button" onClick={() => abrir('colaborador', c.id)}>
                     <span><b>{c.nome}</b><br /><span className="motivos">{c.docs.map(motivo).join(' · ')}</span></span>
                     <span className="dir-txt mut">{c.docs.length} {c.docs.length === 1 ? 'pendência' : 'pendências'}</span>
@@ -168,14 +200,14 @@ export default function Painel() {
                 ))}
               </ul>
             )}
-            {impedidos.length > LIMITE && <p className="ver-todos"><Link to="/cadastros/equipe">Ver todos ({impedidos.length})</Link></p>}
+            {impedidos.length > LIM && <p className="ver-todos"><Link to="/cadastros/equipe">Ver todos ({impedidos.length})</Link></p>}
           </Bloco>
         )}
 
         {mostrar('aprovacoes') && aprovar.length > 0 && (
-          <Bloco cor="azul" Icone={IconChecklist} titulo="Aguardando sua aprovação" extra={`${aprovar.length}`}>
+          <Bloco celular={celular} cor="azul" Icone={IconChecklist} prio titulo="Aguardando sua aprovação" extra={`${aprovar.length}`}>
             <ul className="linhas">
-              {aprovar.slice(0, LIMITE).map((i) => (
+              {aprovar.slice(0, LIM).map((i) => (
                 <li key={i.tipo_id + i.ref_id} className="com-acao">
                   <button type="button" onClick={() => abrir(i.alvo, i.ref_id)}>
                     <span><b>{i.ref_nome}</b><br /><span className="mut">{ALVO_TXT[i.alvo]} · {i.tipo_nome}</span></span>
@@ -184,14 +216,14 @@ export default function Painel() {
                 </li>
               ))}
             </ul>
-            {aprovar.length > LIMITE && <p className="ver-todos"><Link to="/cadastros/aprovacoes">Ver todos ({aprovar.length})</Link></p>}
+            {aprovar.length > LIM && <p className="ver-todos"><Link to="/cadastros/aprovacoes">Ver todos ({aprovar.length})</Link></p>}
           </Bloco>
         )}
 
         {mostrar('reprovados') && reprovados.length > 0 && (
-          <Bloco cor="r" Icone={IconFileX} titulo="Envios reprovados" extra={`${reprovados.length}`}>
+          <Bloco celular={celular} cor="r" Icone={IconFileX} prio titulo="Envios reprovados" extra={`${reprovados.length}`}>
             <ul className="linhas">
-              {reprovados.slice(0, LIMITE).map((i) => (
+              {reprovados.slice(0, LIM).map((i) => (
                 <li key={i.tipo_id + i.ref_id} className="com-acao">
                   <button type="button" onClick={() => abrir(i.alvo, i.ref_id)}>
                     <span><b>{i.ref_nome}</b> · {i.tipo_nome}<br /><span className="motivos">Motivo: {i.analise_motivo || 'não informado'}</span></span>
@@ -203,11 +235,11 @@ export default function Painel() {
           </Bloco>
         )}
         {mostrar('propria') && propria && (
-          <Bloco cor={pior(docsPropria)} Icone={IconBuilding} titulo={propria.nome} extra="sua empresa">
+          <Bloco celular={celular} cor={pior(docsPropria)} Icone={IconBuilding} titulo={propria.nome} extra="sua empresa">
             <p className={`resumo-bloco b-txt-${pior(docsPropria)}`}>{RESUMO_COR[pior(docsPropria)]}</p>
             {docsPropria.length === 0 ? <p className="vazio">Nenhum documento exigido.</p> : (
               <ul className="linhas">
-                {docsPropria.slice(0, LIMITE).map((i) => (
+                {docsPropria.slice(0, LIM).map((i) => (
                   <li key={i.tipo_id}><button type="button" onClick={() => abrir('empresa', propria.id)}>
                     <span><b>{i.tipo_nome}</b></span>
                     <span className={`dir-txt ${i.situacao}`}>{i.situacao === 'pend' ? 'sem registro' : i.situacao === 'venc' ? `venceu ${quando(i.dias)}` : `vence ${quando(i.dias)}`}{i.vencimento && <><br /><span className="mut">{dataBR(i.vencimento)}</span></>}</span>
@@ -215,15 +247,15 @@ export default function Painel() {
                 ))}
               </ul>
             )}
-            {docsPropria.length > LIMITE && <p className="ver-todos"><button type="button" className="link" onClick={() => abrir('empresa', propria.id)}>Ver todos ({docsPropria.length})</button></p>}
+            {docsPropria.length > LIM && <p className="ver-todos"><button type="button" className="link" onClick={() => abrir('empresa', propria.id)}>Ver todos ({docsPropria.length})</button></p>}
           </Bloco>
         )}
 
         {mostrar('terceiras') && (
-          <Bloco cor={corGrupo(terceiras)} Icone={IconBuildingCommunity} titulo="Empresas terceiras" extra={`${terceiras.length}`}>
+          <Bloco celular={celular} cor={corGrupo(terceiras)} Icone={IconBuildingCommunity} titulo="Empresas terceiras" extra={`${terceiras.length}`}>
             {terceiras.length === 0 ? <p className="vazio">Nenhuma empresa terceira ativa.</p> : (
               <ul className="linhas">
-                {terceiras.slice(0, LIMITE).map((r) => (
+                {terceiras.slice(0, LIM).map((r) => (
                   <li key={r.e.id} className={`l-${r.cor}`}><button type="button" onClick={() => abrir('empresa', r.e.id)}>
                     <span><b>{r.e.nome}</b><br /><Contagem r={r} /></span>
                     <span className="dir-txt"><b>{r.emDia}%</b><br /><span className="mut">em dia</span></span>
@@ -231,15 +263,15 @@ export default function Painel() {
                 ))}
               </ul>
             )}
-            {terceiras.length > LIMITE && <p className="ver-todos"><Link to="/cadastros/empresas">Ver todas ({terceiras.length})</Link></p>}
+            {terceiras.length > LIM && <p className="ver-todos"><Link to="/cadastros/empresas">Ver todas ({terceiras.length})</Link></p>}
           </Bloco>
         )}
 
         {mostrar('obras') && (
-          <Bloco cor={corGrupo(listaObras)} Icone={IconBuildingSkyscraper} titulo="Obras" extra={`${listaObras.length} em andamento`}>
+          <Bloco celular={celular} cor={corGrupo(listaObras)} Icone={IconBuildingSkyscraper} titulo="Obras" extra={`${listaObras.length} em andamento`}>
             {listaObras.length === 0 ? <p className="vazio">Nenhuma obra em andamento.</p> : (
               <ul className="linhas">
-                {listaObras.slice(0, LIMITE).map((r) => (
+                {listaObras.slice(0, LIM).map((r) => (
                   <li key={r.o.id} className={`l-${r.cor}`}><button type="button" onClick={() => abrir('obra', r.o.id)}>
                     <span><b>{r.o.nome}</b><br /><Contagem r={r} /></span>
                     <span className="dir-txt"><b>{r.emDia}%</b><br /><span className="mut">em dia</span></span>
@@ -247,15 +279,15 @@ export default function Painel() {
                 ))}
               </ul>
             )}
-            {listaObras.length > LIMITE && <p className="ver-todos"><Link to="/cadastros/obras">Ver todas ({listaObras.length})</Link></p>}
+            {listaObras.length > LIM && <p className="ver-todos"><Link to="/cadastros/obras">Ver todas ({listaObras.length})</Link></p>}
           </Bloco>
         )}
 
         {mostrar('vencidos') && (
-          <Bloco cor="r" Icone={IconFileAlert} titulo="Documentos vencidos" extra={`${vencidos.length}`}>
+          <Bloco celular={celular} cor="r" Icone={IconFileAlert} prio titulo="Documentos vencidos" extra={`${vencidos.length}`}>
             {vencidos.length === 0 ? <p className="vazio">Nenhum documento vencido.</p> : (
               <ul className="linhas">
-                {vencidos.slice(0, LIMITE).map((i) => (
+                {vencidos.slice(0, LIM).map((i) => (
                   <li key={i.tipo_id + i.ref_id} className="com-acao">
                     <button type="button" onClick={() => abrir(i.alvo, i.ref_id)}>
                       <span><b>{i.ref_nome}</b><br /><span className="mut">{ALVO_TXT[i.alvo]} · {i.tipo_nome}</span></span>
@@ -271,10 +303,10 @@ export default function Painel() {
         )}
 
         {mostrar('proximos') && (
-          <Bloco cor="o" Icone={IconClockExclamation} titulo="Próximos a vencer" extra={`até 30 dias · ${proximos.length}`}>
+          <Bloco celular={celular} cor="o" Icone={IconClockExclamation} titulo="Próximos a vencer" extra={`até 30 dias · ${proximos.length}`}>
             {proximos.length === 0 ? <p className="vazio">Nada vence nos próximos 30 dias.</p> : (
               <ul className="linhas">
-                {proximos.slice(0, LIMITE).map((i) => (
+                {proximos.slice(0, LIM).map((i) => (
                   <li key={i.tipo_id + i.ref_id} className="com-acao">
                     <button type="button" onClick={() => abrir(i.alvo, i.ref_id)}>
                       <span><b>{i.ref_nome}</b><br /><span className="mut">{ALVO_TXT[i.alvo]} · {i.tipo_nome}</span></span>
@@ -290,10 +322,10 @@ export default function Painel() {
         )}
 
         {mostrar('pendentes') && (
-          <Bloco cor="p" Icone={IconFileUnknown} titulo="Sem registro" extra={`${pend.length}`}>
+          <Bloco celular={celular} cor="p" Icone={IconFileUnknown} titulo="Sem registro" extra={`${pend.length}`}>
             {pend.length === 0 ? <p className="vazio">Tudo registrado.</p> : (
               <ul className="linhas">
-                {pend.slice(0, LIMITE).map((i) => (
+                {pend.slice(0, LIM).map((i) => (
                   <li key={i.tipo_id + i.ref_id} className="com-acao">
                     <button type="button" onClick={() => abrir(i.alvo, i.ref_id)}>
                       <span><b>{i.ref_nome}</b><br /><span className="mut">{ALVO_TXT[i.alvo]} · {i.tipo_nome}</span></span>

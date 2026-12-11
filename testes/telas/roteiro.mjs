@@ -200,6 +200,26 @@ for (const [papel, esperado, ausente] of [
   await t.ctx.close()
 }
 
+// Painel: evolução do % em dia e celular
+{
+  const t = await abrir('admin', '/')
+  const graf = await t.pg.locator('.evolucao-graf svg').isVisible().catch(() => false)
+  const txt = await t.pg.locator('.evolucao-txt').innerText().catch(() => '')
+  registrar(graf && /pontos|estável/.test(txt), 'admin', 'painel: gráfico de evolução com a variação', txt)
+  await t.ctx.close()
+}
+{
+  const t = await abrir('admin', '/', 390)
+  const ordem = await t.pg.locator('.blocos > section h3').allInnerTexts()
+  const primeiros = ordem.slice(0, 3).join(' | ')
+  const recolhidos = await t.pg.locator('.bloco.recolhido').count()
+  await t.pg.locator('.bloco.recolhido .bloco-abrir').first().click()
+  const abriu = (await t.pg.locator('.bloco.recolhido').count()) === recolhidos - 1
+  const largura = await t.pg.evaluate(() => document.documentElement.scrollWidth)
+  registrar(recolhidos >= 4 && abriu && largura <= 391, 'admin', 'celular: principais primeiro, demais recolhidos e abrem ao tocar', `primeiros: ${primeiros}; recolhidos=${recolhidos} abriu=${abriu} largura=${largura}`)
+  await t.ctx.close()
+}
+
 await navegador.close()
 servidor.close()
 for (const r of resultados) console.log(`${r.ok ? 'OK    ' : 'FALHOU'}  ${r.perfil.padEnd(12)} ${r.teste}${r.detalhe ? '  (' + r.detalhe + ')' : ''}`)

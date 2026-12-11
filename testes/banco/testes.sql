@@ -203,6 +203,27 @@ select set_config('request.headers', '', false);
 reset role;
 
 -- =====================================================================
+-- 10. Evolução diária do percentual em dia
+-- =====================================================================
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+select public.fotografar_situacao();
+select public.fotografar_situacao(); -- repetir no mesmo dia não duplica
+set role authenticated;
+select testes.como('00000000-0000-0000-0000-0000000000a1');
+select testes.ok((select count(*) from public.situacao_diaria where empresa_id is null) = 1, 'Uma foto por dia da conta (repetir não duplica)');
+select testes.ok((select total from public.situacao_diaria where empresa_id is null) = (select count(*) from public.obrigacoes where situacao <> 'na'), 'Foto da conta bate com o painel do admin');
+select testes.ok((select em_dia + vencidos + sem_registro <= total from public.situacao_diaria where empresa_id is null), 'Contagens da foto coerentes');
+select testes.como('00000000-0000-0000-0000-0000000000a4');
+select testes.ok((select count(*) from public.situacao_diaria where empresa_id is null) = 0
+  and (select count(*) from public.situacao_diaria) = (select count(*) from public.situacao_diaria where empresa_id = public.minha_empresa()), 'Contratada vê só a foto da própria empresa');
+select testes.ok(coalesce((select total from public.situacao_diaria), 0) = (select count(*) from public.obrigacoes where situacao <> 'na'), 'Foto da contratada bate com o painel dela');
+select testes.erro($$select public.fotografar_situacao()$$, 'Usuário não dispara a foto');
+select testes.como('00000000-0000-0000-0000-0000000000b1');
+select testes.ok((select count(*) from public.situacao_diaria where conta_id = testes.conta_a()) = 0, 'Outra conta não vê a evolução da A');
+reset role;
+
+-- =====================================================================
 -- Resultado
 -- =====================================================================
 \echo

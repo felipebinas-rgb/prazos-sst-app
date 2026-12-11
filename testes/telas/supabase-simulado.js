@@ -119,7 +119,16 @@ const UA = ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML
 const acessos = [[2, 0, '189.40.12.7', 0], [5, 1, '177.92.3.141', 1], [26, 0, '189.40.12.7', 0], [29, 2, '201.17.88.20', 0], [50, 3, '177.92.3.141', 1]]
   .map(([h, u, ip, n], i) => ({ id: i + 1, quando: new Date(hoje.getTime() - h * 3600e3).toISOString(), email: profiles[u].email, ip, navegador: UA[n], conta_id: CONTA }))
 
-const TAB = { contas, aceites, acessos, empresas, obras, empresa_obras, tipos_documento, funcoes, matriz, colaboradores, equipamentos, equipamento_tipos, obra_tipos, nao_aplica, registros, profiles, auditoria,
+// Evolução diária do % em dia (dados de exemplo): 60 dias subindo de ~70% para ~81%
+const situacao_diaria = []
+for (let d = 59; d >= 0; d--) {
+  const dt = new Date(hoje.getTime() - d * 864e5).toISOString().slice(0, 10)
+  const pct = (base, ruido) => Math.round(base + ((59 - d) / 59) * 11 + Math.sin(d * 1.7) * ruido)
+  situacao_diaria.push({ id: situacao_diaria.length + 1, dia: dt, empresa_id: null, total: 58, em_dia: Math.round((58 * pct(70, 1.5)) / 100), conta_id: CONTA })
+  situacao_diaria.push({ id: situacao_diaria.length + 1, dia: dt, empresa_id: 'emp-a', total: 10, em_dia: Math.round((10 * pct(69, 2)) / 100), conta_id: CONTA })
+}
+
+const TAB = { contas, aceites, acessos, situacao_diaria, empresas, obras, empresa_obras, tipos_documento, funcoes, matriz, colaboradores, equipamentos, equipamento_tipos, obra_tipos, nao_aplica, registros, profiles, auditoria,
   planos: [], plataforma_config: [{ dias_teste: 7, conta_modelo: null }] }
 function linhas(nome) {
   if (nome === 'obrigacoes') return obrigacoes()
@@ -136,7 +145,7 @@ function consulta(nome) {
   let unico = false, contar = false
   const q = {
     select(_c, opt) { if (opt?.head) contar = true; return q }, order() { return q }, range() { return q }, limit() { return q }, in() { return q },
-    gte() { return q }, lt() { return q }, lte() { return q }, neq() { return q }, not() { return q }, is() { return q }, or() { return q },
+    gte() { return q }, lt() { return q }, lte() { return q }, neq() { return q }, not() { return q }, is(c, v) { filtros.push([c, v]); return q }, or() { return q },
     eq(c, v) { filtros.push([c, v]); return q }, single() { unico = true; return q }, maybeSingle() { unico = true; return q },
     insert() { return q }, update() { return q }, delete() { return q }, upsert() { return q },
     then(ok, erro) {

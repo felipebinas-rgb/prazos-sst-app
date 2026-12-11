@@ -446,3 +446,31 @@ label.arquivo input { position: absolute; width: 1px; height: 1px; opacity: 0 }
 .kpi .num .num-de { font-size: .42em; color: var(--mut); font-weight: 600 }
 .linhas .motivos { color: var(--red); font-size: 13px }
 .linhas li.com-acao > button.sm { flex: none; margin-right: 2px }
+
+/* Painel: evolução e celular (11/12) */
+.painel-topo { align-items: center }
+.evolucao { display: flex; align-items: center; gap: 10px; margin-left: auto; margin-right: 8px }
+.evolucao-graf { position: relative; line-height: 0 }
+.evolucao-graf svg { display: block; cursor: crosshair; max-width: 100% }
+.evolucao-dica { position: absolute; bottom: calc(100% + 4px); transform: translateX(-50%); background: var(--ink); color: var(--panel); font-size: 12px; line-height: 1.3; padding: 3px 7px; border-radius: 6px; white-space: nowrap; pointer-events: none }
+.evolucao-txt { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--ink); white-space: nowrap }
+.evolucao-vazia { margin: 0 8px 0 auto }
+.bloco-abrir { all: unset; cursor: pointer; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; width: 100%; box-sizing: border-box }
+.bloco-abrir:focus-visible { outline: 3px solid var(--yel) }
+.bloco-abrir .seta { margin-left: auto; color: var(--mut); transition: transform .15s }
+.bloco-abrir[aria-expanded="true"] .seta { transform: rotate(180deg) }
+.bloco.recolhido h3 { margin-bottom: 0 }
+@media (max-width: 600px) {
+  .blocos .prio { order: -1 }
+  .evolucao { margin: 0; width: 100%; justify-content: space-between }
+  .evolucao-vazia { margin: 0 }
+  .ver-todos a, .ver-todos button.link { display: block; text-align: center; padding: 10px; border: 1px solid var(--line); border-radius: 8px; text-decoration: none; font-weight: 600 }
+}
+@media (max-width: 600px) {
+  .linhas li.com-acao > button:not(.sm) { flex-direction: column; gap: 2px }
+  .linhas li.com-acao .dir-txt { text-align: left; white-space: normal }
+  .linhas li.com-acao .dir-txt br { display: none }
+  .linhas li.com-acao .dir-txt b { margin-right: 6px }
+  .bloco-abrir { flex-wrap: nowrap }
+  .bloco-abrir .normal { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0 }
+}
