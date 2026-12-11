@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../supabase'
 import { Dialogo } from '../componentes'
-import { traduzErro, diasRestantes } from '../lib'
+import { traduzErro, diasRestantes, MODULOS } from '../lib'
 
 const SITUACOES = { teste: 'Teste', ativa: 'Ativa', inadimplente: 'Pagamento pendente', cancelada: 'Cancelada' }
 const reais = (centavos) => (centavos / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -63,7 +63,7 @@ export default function Plataforma() {
   return (
     <>
       <h2>Plataforma</h2>
-      <p className="sub">Área da DocUpdate: clientes, planos e período de teste. Os dados internos de cada cliente (obras, colaboradores, documentos) não aparecem aqui.</p>
+      <p className="sub">Área da DocUpdate: clientes, planos, adicionais (R$ 50/mês cada) e período de teste. Os dados internos de cada cliente (obras, colaboradores, documentos) não aparecem aqui.</p>
       {erro && <p className="erro" role="alert">{erro}</p>}
       {aviso && <p className="ok-msg" role="status">{aviso}</p>}
 
@@ -77,7 +77,7 @@ export default function Plataforma() {
         <div className="tools"><input type="search" placeholder="Buscar por nome, CNPJ ou e-mail" aria-label="Buscar cliente" value={filtro} onChange={(e) => setFiltro(e.target.value)} /></div>
         {visiveis.length === 0 ? <p className="vazio card">Nenhum cliente{filtro ? ' com essa busca' : ''}.</p> : (
           <table className="stack">
-            <thead><tr><th>Cliente</th><th>Responsável</th><th>Uso</th><th>Situação</th><th>Plano</th><th>Teste até</th><th>Desde</th></tr></thead>
+            <thead><tr><th>Cliente</th><th>Responsável</th><th>Uso</th><th>Situação</th><th>Plano</th><th>Adicionais</th><th>Teste até</th><th>Desde</th></tr></thead>
             <tbody>
               {visiveis.map((c) => {
                 const dias = c.situacao === 'teste' ? diasRestantes(c.teste_ate) : null
@@ -96,6 +96,14 @@ export default function Plataforma() {
                         <option value="">Sem plano</option>
                         {planos.map((p) => <option key={p.id} value={p.id}>{p.nome}{p.ativo ? '' : ' (inativo)'}</option>)}
                       </select>
+                    </td>
+                    <td data-l="Adicionais">
+                      {Object.entries(MODULOS).map(([k, v]) => (
+                        <label key={k} className="check peq"><input type="checkbox" checked={(c.modulos ?? []).includes(k)}
+                          onChange={(e) => alterarConta(c.id, { modulos: e.target.checked ? [...(c.modulos ?? []), k] : (c.modulos ?? []).filter((x) => x !== k) },
+                            `${v} ${e.target.checked ? 'ligado' : 'desligado'} para ${c.razao_social}.`)} /> {v}</label>
+                      ))}
+                      {c.situacao === 'teste' && <span className="mut peq">No teste, todos ficam ligados.</span>}
                     </td>
                     <td data-l="Teste até">
                       <input type="date" aria-label={`Fim do teste de ${c.razao_social}`} defaultValue={c.teste_ate ?? ''} key={c.teste_ate ?? ''}

@@ -237,6 +237,52 @@ update public.tipos_documento set impede = true where id = 'aso';
 reset role;
 
 -- =====================================================================
+-- 12. Módulos e crachá com QR code
+-- =====================================================================
+reset role;
+create function testes.codigo_de(p_nome text) returns text language sql security definer as
+  $$ select cracha_codigo from public.colaboradores where nome = p_nome and conta_id = testes.conta_a() limit 1 $$;
+create function testes.algum_codigo() returns text language sql security definer as
+  $$ select cracha_codigo from public.colaboradores where ativo and conta_id = testes.conta_a() order by nome limit 1 $$;
+grant execute on function testes.codigo_de(text), testes.algum_codigo() to anon, authenticated;
+select set_config('request.jwt.claim.sub', '', false); -- visitante sem login
+update public.contas set situacao = 'ativa', modulos = '{}' where id = testes.conta_a();
+grant usage on schema testes to anon;
+grant execute on function testes.ok(boolean, text), testes.erro(text, text) to anon;
+grant insert on testes.resultado to anon;
+grant usage on sequence testes.resultado_n_seq to anon;
+
+set role anon;
+select testes.ok((public.consulta_cracha(testes.algum_codigo()))->>'situacao' = 'indisponivel', 'Crachá: módulo desligado não mostra nada');
+reset role;
+update public.contas set modulos = '{cracha}' where id = testes.conta_a();
+set role anon;
+select testes.ok((public.consulta_cracha(testes.algum_codigo()))->>'situacao' in ('liberado', 'impedido'), 'Crachá: com o módulo, a consulta pública responde a situação');
+select testes.ok((public.consulta_cracha(testes.algum_codigo()))->'detalhe' = 'null'::jsonb, 'Crachá: consulta pública não mostra o detalhe dos documentos');
+select testes.ok((public.consulta_cracha('codigo-que-nao-existe-123'))->>'situacao' = 'invalido', 'Crachá: código inexistente é inválido');
+select testes.ok((public.consulta_cracha('abc'))->>'situacao' = 'invalido', 'Crachá: código curto é inválido');
+reset role;
+set role authenticated;
+select testes.como('00000000-0000-0000-0000-0000000000a1');
+select testes.ok(jsonb_typeof((public.consulta_cracha(testes.algum_codigo()))->'detalhe') = 'array', 'Crachá: admin da conta vê o detalhe');
+select testes.ok(testes.linhas($$update public.contas set modulos = '{cracha,leitura}'$$) >= 0
+  and (select modulos from public.contas) = '{cracha}', 'Admin do cliente não liga módulos sozinho');
+select testes.como('00000000-0000-0000-0000-0000000000b1');
+select testes.ok((public.consulta_cracha(testes.algum_codigo()))->'detalhe' = 'null'::jsonb, 'Crachá: usuário de outra conta não vê o detalhe');
+reset role;
+-- Teste grátis válido liga todos os módulos
+update public.contas set situacao = 'teste', teste_ate = current_date + 3, modulos = '{}' where id = testes.conta_a();
+select testes.ok(public.tem_modulo(testes.conta_a(), 'cracha') and public.tem_modulo(testes.conta_a(), 'leitura'), 'Teste grátis: todos os módulos ligados');
+update public.contas set teste_ate = current_date - 1 where id = testes.conta_a();
+select testes.ok(not public.tem_modulo(testes.conta_a(), 'cracha'), 'Teste vencido: módulos desligados');
+-- Exigência que não impede não deixa impedido
+update public.contas set situacao = 'ativa', modulos = '{cracha}' where id = testes.conta_a();
+update public.tipos_documento set impede = false where conta_id = testes.conta_a();
+select testes.ok((public.consulta_cracha(testes.algum_codigo()))->>'situacao' = 'liberado', 'Crachá: sem exigência impeditiva, colaborador liberado');
+update public.tipos_documento set impede = true where conta_id = testes.conta_a();
+select testes.ok(length(testes.algum_codigo()) = 32, 'Todo colaborador tem código de crachá de 32 caracteres');
+
+-- =====================================================================
 -- Resultado
 -- =====================================================================
 \echo

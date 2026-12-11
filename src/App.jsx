@@ -19,6 +19,7 @@ import Acessos from './paginas/Acessos'
 import Avisos from './Avisos'
 import AceiteLegal from './AceiteLegal'
 import Legal, { LinksLegais } from './paginas/Legal'
+import Cracha from './paginas/Cracha'
 import { useTema } from './tema'
 import { IconLayoutDashboard, IconFiles, IconFolders, IconTable, IconUsers, IconBuilding, IconIdBadge2, IconBuildingSkyscraper, IconCrane, IconWorld, IconBriefcase, IconCalendarTime, IconReportAnalytics, IconHistory, IconClipboardList, IconChecklist, IconLogin } from '@tabler/icons-react'
 
@@ -222,6 +223,7 @@ export default function App() {
           <Route path="/esqueci-senha" element={<EsqueciSenha />} />
           <Route path="/definir-senha" element={<DefinirSenha />} />
           <Route path="/criar-conta" element={<CriarConta />} />
+          <Route path="/cracha/:codigo" element={<Cracha />} />
           <Route path="/termos" element={<Legal doc="termos" />} />
           <Route path="/privacidade" element={<Legal doc="privacidade" />} />
           <Route path="/lgpd" element={<Legal doc="lgpd" />} />

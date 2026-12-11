@@ -36,6 +36,10 @@ Não vendemos dados pessoais e não usamos os dados cadastrados pelos clientes p
 
 Documentos como o ASO (atestado de saúde ocupacional) indicam se o colaborador está apto ao trabalho e são **dados pessoais sensíveis**. Eles são tratados apenas como operador, por conta da empresa cliente, que normalmente os trata para cumprir obrigação legal (LGPD, art. 11, II, "a", e Normas Regulamentadoras). No DocUpdate, esses arquivos ficam em armazenamento privado, só são abertos por usuários autorizados da própria conta e por links temporários.
 
+### Crachá com QR code
+
+Se a empresa cliente contratar o adicional de crachá, cada colaborador recebe um crachá com QR code. Quem ler o código com o celular vê o nome, a função, a empresa, a obra e se a pessoa está **liberada** ou **impedida**, sem o detalhe dos documentos e sem dados de saúde. O detalhe aparece só para usuários logados da própria empresa. O código é aleatório, não usa o CPF e deixa de funcionar quando o colaborador é desligado ou quando a empresa gera um código novo.
+
 ## 5. Com quem compartilhamos
 
 Usamos fornecedores que tratam dados em nosso nome, apenas no necessário para o serviço:

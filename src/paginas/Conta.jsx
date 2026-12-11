@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../supabase'
 import { useAuth } from '../auth'
-import { traduzErro, digitos, mascara, cnpjValido, cpfValido, UFS, urlLogo } from '../lib'
+import { traduzErro, digitos, mascara, cnpjValido, cpfValido, UFS, urlLogo, MODULOS, temModulo } from '../lib'
 
 const CAMPOS = ['razao_social', 'nome_fantasia', 'cnpj', 'inscricao_estadual', 'inscricao_municipal',
   'cep', 'logradouro', 'numero', 'complemento', 'bairro', 'cidade', 'uf', 'telefone', 'email_financeiro',
@@ -92,6 +92,7 @@ export default function Conta() {
           <b>{SITUACAO_CONTA[conta.situacao] ?? conta.situacao}</b>
           {conta.plano && <span className="mut peq">Plano {conta.plano}</span>}
           {conta.situacao === 'teste' && conta.teste_ate && <span className="mut peq">Teste até {conta.teste_ate.split('-').reverse().join('/')}</span>}
+          <span className="mut peq">Adicionais (R$ 50/mês cada): {Object.entries(MODULOS).map(([k, v]) => `${v} ${temModulo(conta, k) ? '✓' : '(não contratado)'}`).join(' · ')}{conta.situacao === 'teste' ? '. No teste grátis, todos estão liberados.' : ''}</span>
         </div>
         <span className="mut peq">O pagamento por cartão será liberado em breve nesta página.</span>
       </section>

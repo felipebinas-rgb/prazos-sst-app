@@ -4,14 +4,17 @@ import { supabase } from '../supabase'
 import { useAuth } from '../auth'
 import { useDados } from '../dados'
 import { BarraStatus, Dialogo, DocumentosDoItem, Pill } from '../componentes'
-import { traduzErro } from '../lib'
+import { temModulo, traduzErro } from '../lib'
+import Crachas from '../Crachas'
 import ImportarColaboradores, { exportarColaboradores } from '../ImportarColaboradores'
-import { IconFileImport, IconFileExport } from '@tabler/icons-react'
+import { IconFileImport, IconFileExport, IconId } from '@tabler/icons-react'
 
 export default function Equipe() {
   const { perfil } = useAuth()
   const { obrigacoes, obras, obraSel, recarregar, naObra } = useDados()
   const contratada = perfil.papel === 'terceirizada'
+  const cracha = temModulo(perfil.contas, 'cracha')
+  const [imprimindo, setImprimindo] = useState(false)
   const [colabs, setColabs] = useState([])
   const [funcoes, setFuncoes] = useState([])
   const [empresas, setEmpresas] = useState([])
@@ -26,7 +29,7 @@ export default function Equipe() {
 
   const carregar = useCallback(async () => {
     const [c, f, e, m, t] = await Promise.all([
-      supabase.from('colaboradores').select('id, nome, cpf, ativo, funcao_id, empresa_id, obra_id').order('nome'),
+      supabase.from('colaboradores').select('id, nome, cpf, ativo, funcao_id, empresa_id, obra_id, cracha_codigo').order('nome'),
       supabase.from('funcoes').select('id, nome').order('nome'),
       supabase.from('empresas').select('id, nome, propria').eq('ativa', true).order('nome'),
       supabase.from('matriz').select('funcao_id, tipo_id'),
@@ -70,6 +73,8 @@ export default function Equipe() {
         <button onClick={() => setImportando(true)}><IconFileImport size={18} stroke={1.75} aria-hidden="true" /> Importar planilha</button>
         <button onClick={() => exportarColaboradores(visiveis, { funcoes, empresas, obras, obrigacoes }).catch((x) => setErro(x.message))} disabled={!visiveis.length}
           title="Baixa em Excel a lista que está na tela (obra escolhida e, se marcado, os desligados)"><IconFileExport size={18} stroke={1.75} aria-hidden="true" /> Exportar lista</button>
+        {cracha && <button onClick={() => setImprimindo(true)} disabled={!visiveis.some((c) => c.ativo)}
+          title="Gera um PDF com os crachás (QR code) dos colaboradores ativos que estão na tela"><IconId size={18} stroke={1.75} aria-hidden="true" /> Imprimir crachás</button>}
         <label className="check"><input type="checkbox" checked={mostrarDesligados} onChange={(e) => setMostrarDesligados(e.target.checked)} /> Mostrar desligados</label>
       </div>
       {erro && <p className="erro" role="alert">{erro}</p>}
@@ -117,7 +122,9 @@ export default function Equipe() {
         colabs={colabs} funcoes={funcoes} empresas={empresas} obras={obras}
       />
       <DocumentosDoItem alvo="colaborador" item={vendoDocs} onFechar={() => setVendoDocs(null)} />
-      <FormColaborador
+      <Crachas aberto={imprimindo} onFechar={() => setImprimindo(false)} colaboradores={visiveis.filter((c) => c.ativo)}
+        nomeDe={{ funcao: (id) => nome(funcoes, id), empresa: (id) => nome(empresas, id) }} conta={perfil.contas} />
+      <FormColaborador cracha={cracha}
         aberto={novo || Boolean(editando)}
         colaborador={editando}
         onFechar={() => { setNovo(false); setEditando(null) }}
@@ -134,7 +141,7 @@ export default function Equipe() {
 }
 
 // Cadastro (colaborador = null) ou edição de um colaborador existente.
-function FormColaborador({ aberto, colaborador, onFechar, onSalvo, funcoes, empresas, obras, obraSel, matriz, tipos }) {
+function FormColaborador({ aberto, colaborador, onFechar, onSalvo, funcoes, empresas, obras, obraSel, matriz, tipos, cracha }) {
   const editar = Boolean(colaborador)
   const [form, setForm] = useState({ nome: '', cpf: '', funcao_id: '', empresa_id: '', obra_id: '' })
   const [erro, setErro] = useState('')
@@ -207,6 +214,14 @@ function FormColaborador({ aberto, colaborador, onFechar, onSalvo, funcoes, empr
           {opcoesObra.map((o) => <option key={o.id} value={o.id}>{o.nome}</option>)}
         </select></label>
         {resumo && <p className="mut">{resumo}</p>}
+        {editar && cracha && (
+          <p className="cracha-novo mut peq">Crachá perdido? <button type="button" className="sm" onClick={async () => {
+            if (!window.confirm(`Gerar um novo código para o crachá de ${colaborador.nome}? O crachá impresso atual deixa de funcionar e é preciso imprimir outro.`)) return
+            const { error } = await supabase.from('colaboradores').update({ cracha_codigo: crypto.randomUUID().replaceAll('-', '') }).eq('id', colaborador.id)
+            if (error) return setErro(traduzErro(error))
+            onSalvo(); onFechar()
+          }}>Gerar novo código do crachá</button></p>
+        )}
         {erro && <p className="erro" role="alert">{erro}</p>}
         <div className="acts">
           <button type="button" onClick={onFechar}>Cancelar</button>

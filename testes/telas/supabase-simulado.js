@@ -9,7 +9,7 @@ const CONTA = 'conta-1'
 const papel = (() => { try { return localStorage.getItem('tut-papel') || 'admin' } catch { return 'admin' } })()
 
 const contas = [{ id: CONTA, razao_social: 'Construtora Exemplo Ltda', nome_fantasia: 'Construtora Exemplo', cnpj: '12.345.678/0001-95',
-  situacao: 'ativa', teste_ate: null, plano: null, logo_path: null, cidade: 'Curitiba', uf: 'PR', telefone: '(41) 3333-0000',
+  situacao: 'ativa', teste_ate: null, plano: null, logo_path: null, modulos: ['cracha'], cidade: 'Curitiba', uf: 'PR', telefone: '(41) 3333-0000',
   cep: '80000-000', logradouro: 'Rua das Obras', numero: '100', bairro: 'Centro', email_financeiro: 'financeiro@exemplo.com.br',
   responsavel_nome: 'Ana Gestora', responsavel_email: 'ana@exemplo.com.br', inscricao_estadual: '', inscricao_municipal: '' }]
 const empresas = [
@@ -43,7 +43,7 @@ const C = [
   ['Roberto Dias', 'Pedreiro', 'emp-p', 'obra-2', ''], ['Sérgio Costa', 'Servente', 'emp-b', 'obra-2', ''],
   ['Thiago Nunes', 'Carpinteiro', 'emp-p', 'obra-2', ''], ['Vinícius Moraes', 'Pedreiro', 'emp-p', 'obra-1', ''],
 ]
-const colaboradores = C.map(([nome, f, e, o, cpf], i) => ({ id: 'col-' + i, nome, cpf, funcao_id: fid(f), funcoes: { nome: f }, empresa_id: e, obra_id: o, ativo: true, conta_id: CONTA }))
+const colaboradores = C.map(([nome, f, e, o, cpf], i) => ({ id: 'col-' + i, nome, cpf, funcao_id: fid(f), funcoes: { nome: f }, empresa_id: e, obra_id: o, ativo: true, cracha_codigo: 'cracha' + String(i).padStart(27, '0'), conta_id: CONTA }))
 colaboradores.push({ id: 'col-x', nome: 'João Antigo', cpf: '', funcao_id: fid('Servente'), funcoes: { nome: 'Servente' }, empresa_id: 'emp-p', obra_id: 'obra-1', ativo: false, conta_id: CONTA })
 const equipamentos = [
   { id: 'eq-1', nome: 'Grua torre', obra_id: 'obra-1', ativo: true, conta_id: CONTA },
@@ -78,7 +78,7 @@ const profiles = [
   ['u-op', 'Carla Operadora', 'carla@exemplo.com.br', 'operador', null], ['u-terc', 'Diego Alfa', 'diego@alfaeletrica.com.br', 'terceirizada', 'emp-a'],
 ].map(([id, nome, email, p, empresa_id]) => ({ id, nome, email, papel: p, empresa_id, ativo: true, conta_id: CONTA, criado_em: '2026-11-02T10:00:00Z',
   painel: { ocultos: [] }, empresas: empresa_id ? { nome: empresas.find((e) => e.id === empresa_id).nome } : null,
-  contas: { razao_social: contas[0].razao_social, nome_fantasia: contas[0].nome_fantasia, situacao: 'ativa', teste_ate: null, plano: null, logo_path: null } }))
+  contas: { razao_social: contas[0].razao_social, nome_fantasia: contas[0].nome_fantasia, situacao: 'ativa', teste_ate: null, plano: null, logo_path: null, modulos: ['cracha'] } }))
 const eu = profiles.find((p) => p.papel === papel)
 const minhaEmpresa = eu.empresa_id
 
@@ -163,7 +163,19 @@ export const urlInicial = { caminho: window.location.pathname, hash: '', busca: 
 export const configurado = true
 export const supabase = {
   from: consulta,
-  rpc: async (n) => ({ data: n === 'eh_dono_plataforma' ? false : null, error: null }),
+  rpc: async (n, a) => {
+    if (n === 'consulta_cracha') {
+      const c = colaboradores.find((x) => x.cracha_codigo === a?.p_codigo && x.ativo)
+      if (!c) return { data: { situacao: 'invalido' }, error: null }
+      const docs = obrigacoes().filter((o) => o.alvo === 'colaborador' && o.ref_id === c.id && o.situacao !== 'na')
+      const imp = (id) => tipos_documento.find((t) => t.id === id)?.impede !== false
+      const impedido = docs.some((o) => imp(o.tipo_id) && ['venc', 'pend'].includes(o.situacao))
+      return { data: { situacao: impedido ? 'impedido' : 'liberado', nome: c.nome, funcao: c.funcoes.nome, empresa: empresas.find((e) => e.id === c.empresa_id)?.nome,
+        obra: obras.find((o) => o.id === c.obra_id)?.nome, conta: contas[0].nome_fantasia, logo_path: null, consultado_em: new Date().toISOString(),
+        detalhe: sessao ? docs.map((o) => ({ documento: o.tipo_nome, impede: imp(o.tipo_id), vencimento: o.vencimento, situacao: o.situacao === 'aten' ? 'ok' : o.situacao, em_analise: o.analise === 'pendente' })) : null }, error: null }
+    }
+    return { data: n === 'eh_dono_plataforma' ? false : null, error: null }
+  },
   auth: {
     getSession: async () => ({ data: { session: sessao } }),
     onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),

@@ -233,6 +233,36 @@ for (const [papel, esperado, ausente] of [
   await m.ctx.close()
 }
 
+// Crachá com QR code
+{
+  const cod = 'cracha' + '0'.repeat(27) // Carlos Mendes no simulado
+  const t = await abrir('admin', `/cracha/${cod}`, 390)
+  const res = await t.pg.locator('.cracha-res').innerText().catch(() => '')
+  const det = await t.pg.locator('.cracha-detalhe li').count()
+  const larg = await t.pg.evaluate(() => document.documentElement.scrollWidth)
+  registrar(/LIBERADO|IMPEDIDO/.test(res) && det > 0 && larg <= 391 && t.erros.length === 0, 'público', 'crachá: logado vê situação e detalhe (390px)', `${res.split('\n')[0]} det=${det} larg=${larg} ${t.erros.join(' | ')}`)
+  await t.ctx.close()
+  const p = await abrir('admin', `/cracha/${cod}`, 390, { 'tut-sessao': 'nao' })
+  const res2 = await p.pg.locator('.cracha-res').innerText().catch(() => '')
+  const det2 = await p.pg.locator('.cracha-detalhe').count()
+  registrar(/LIBERADO|IMPEDIDO/.test(res2) && det2 === 0, 'público', 'crachá: sem login mostra só a situação', `${res2.split('\n')[0]} detalhe=${det2}`)
+  await p.ctx.close()
+  const q = await abrir('admin', '/cracha/codigo-inexistente-0000000000', 390, { 'tut-sessao': 'nao' })
+  const res3 = await q.pg.locator('.cracha-res').innerText().catch(() => '')
+  registrar(res3.includes('inválido'), 'público', 'crachá: código inexistente avisa que é inválido', res3.split('\n')[0])
+  await q.ctx.close()
+}
+{
+  const t = await abrir('admin', '/cadastros/equipe')
+  await t.pg.getByRole('button', { name: 'Imprimir crachás' }).click()
+  await t.pg.getByRole('button', { name: /Gerar PDF/ }).click()
+  await t.pg.waitForTimeout(800)
+  const cartoes = await t.pg.locator('.crachas-impressao .cracha-cartao').count()
+  const qr = await t.pg.locator('.crachas-impressao .cc-qr svg').count()
+  registrar(cartoes > 0 && qr === cartoes && t.erros.length === 0, 'admin', 'Equipe: imprimir crachás gera um cartão com QR por colaborador', `cartoes=${cartoes} qr=${qr} ${t.erros.join(' | ')}`)
+  await t.ctx.close()
+}
+
 await navegador.close()
 servidor.close()
 for (const r of resultados) console.log(`${r.ok ? 'OK    ' : 'FALHOU'}  ${r.perfil.padEnd(12)} ${r.teste}${r.detalhe ? '  (' + r.detalhe + ')' : ''}`)

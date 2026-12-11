@@ -12,7 +12,9 @@ Este Acordo faz parte dos [Termos de Uso](/termos) e regula o tratamento de dado
 
 1.3. **Dados tratados:** nome, CPF, função, empresa, obra, situação (ativo ou inativo), histórico de movimentações, datas de realização e vencimento de documentos e os arquivos anexados, que podem incluir **dados de saúde** (por exemplo, ASO) e outros documentos de SST, como certificados de treinamento e fichas de EPI.
 
-1.4. **Duração:** enquanto durar a assinatura e o prazo de exportação previsto na cláusula 8.
+1.4. **Crachá com QR code (adicional):** quando o Cliente contrata esse adicional e imprime os crachás, ele instrui o DocUpdate a mostrar, a quem ler o QR code do crachá, o nome, a função, a empresa, a obra e se o colaborador está liberado ou impedido. O detalhe de cada documento só aparece para usuários logados do próprio Cliente. Cabe ao Cliente informar os colaboradores e recolher os crachás de quem sair; o DocUpdate desativa o código de colaborador desligado e gera código novo quando o Cliente pedir.
+
+1.5. **Duração:** enquanto durar a assinatura e o prazo de exportação previsto na cláusula 8.
 
 ## 2. Responsabilidades do Cliente (controlador)
 

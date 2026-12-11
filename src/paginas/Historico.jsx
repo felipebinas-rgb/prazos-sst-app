@@ -41,8 +41,8 @@ const valor = (v) => {
 export function descreverMudancas(a) {
   const ocultos = OCULTAR[a.tabela] ?? []
   return Object.entries(a.mudancas ?? {})
-    .filter(([k]) => !ocultos.includes(k))
-    .map(([k, v]) => `${CAMPO[k] ?? k}: ${a.acao === 'alterou' && Array.isArray(v) ? `${valor(v[0])} → ${valor(v[1])}` : valor(v)}`)
+    .filter(([k]) => !ocultos.includes(k) && !(k === 'cracha_codigo' && a.acao !== 'alterou'))
+    .map(([k, v]) => k === 'cracha_codigo' ? 'Crachá: novo código gerado (o anterior deixou de valer)' : `${CAMPO[k] ?? k}: ${a.acao === 'alterou' && Array.isArray(v) ? `${valor(v[0])} → ${valor(v[1])}` : valor(v)}`)
 }
 
 export function diasAtras(n) {

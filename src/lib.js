@@ -98,6 +98,13 @@ export function bloqueioDaConta(conta) {
   if (conta.situacao === 'teste' && conta.teste_ate && conta.teste_ate < hojeISO()) return 'teste_vencido'
   return null
 }
+// Módulos adicionais da assinatura. Em teste grátis válido, todos ficam ligados.
+export const MODULOS = { cracha: 'Crachá com QR code', leitura: 'Leitura automática de documentos' }
+export function temModulo(conta, modulo) {
+  if (!conta) return false
+  if (conta.situacao === 'teste') return Boolean(conta.teste_ate && conta.teste_ate >= hojeISO())
+  return conta.situacao === 'ativa' && (conta.modulos ?? []).includes(modulo)
+}
 export function diasRestantes(dataISO) {
   if (!dataISO) return null
   const [a, m, d] = dataISO.split('-').map(Number)

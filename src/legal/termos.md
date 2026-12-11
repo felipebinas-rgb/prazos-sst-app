@@ -38,13 +38,15 @@ Ao criar uma conta ou usar o sistema, a empresa contratante ("Cliente") e cada p
 
 ## 5. Teste grátis, planos e pagamento
 
-5.1. A nova conta tem um período de teste gratuito, com a duração informada no cadastro, sem necessidade de cartão.
+5.1. A nova conta tem um período de teste gratuito, com a duração informada no cadastro, sem necessidade de cartão. Durante o teste, os adicionais ficam liberados, com os limites de uso informados no site.
 
-5.2. Terminado o teste, o uso continua mediante a contratação de um plano. Os planos, limites e preços são os publicados em {{SITE}} ou na proposta comercial aceita pelo Cliente.
+5.2. Além do plano, o Cliente pode contratar **adicionais** (como o crachá com QR code e a leitura automática de documentos), cobrados à parte pelo valor publicado em {{SITE}}. O adicional pode ser cancelado a qualquer momento e deixa de funcionar ao fim do período pago.
 
-5.3. Os preços podem ser reajustados uma vez a cada 12 meses ou mediante aviso por e-mail com pelo menos 30 dias de antecedência; o Cliente que não concordar pode cancelar antes de o novo preço valer.
+5.3. Terminado o teste, o uso continua mediante a contratação de um plano. Os planos, limites e preços são os publicados em {{SITE}} ou na proposta comercial aceita pelo Cliente.
 
-5.4. Em caso de pagamento em atraso, o DocUpdate pode bloquear o acesso até a regularização. Durante o bloqueio, os dados continuam guardados e o administrador continua acessando a página Minha conta.
+5.4. Os preços podem ser reajustados uma vez a cada 12 meses ou mediante aviso por e-mail com pelo menos 30 dias de antecedência; o Cliente que não concordar pode cancelar antes de o novo preço valer.
+
+5.5. Em caso de pagamento em atraso, o DocUpdate pode bloquear o acesso até a regularização. Durante o bloqueio, os dados continuam guardados e o administrador continua acessando a página Minha conta.
 
 ## 6. Cancelamento e seus dados
 
