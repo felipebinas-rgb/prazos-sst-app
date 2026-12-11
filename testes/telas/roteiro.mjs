@@ -290,6 +290,20 @@ for (const [papel, esperado, ausente] of [
   await t.ctx.close()
 }
 
+// Matriz de função: editar o nome da função (cartões e tabela)
+for (const modo of ['cartoes', 'tabela']) {
+  const t = await abrir('admin', '/matriz/funcao', 1366, { 'matriz-modo': modo })
+  const botoes = await t.pg.getByRole('button', { name: /^Editar a função/ }).count()
+  await t.pg.getByRole('button', { name: /^Editar a função/ }).first().click()
+  const campo = t.pg.locator('dialog input[type=text]')
+  const atual = await campo.inputValue().catch(() => '')
+  const outra = await t.pg.locator(modo === 'cartoes' ? '.cartao-funcao-topo b' : '.nome-acao b').nth(1).innerText()
+  await campo.fill(outra)
+  const avisa = await t.pg.locator('dialog .erro').innerText().catch(() => '')
+  registrar(botoes > 0 && atual.length > 0 && avisa.includes('Já existe'), 'admin', `Matriz (${modo}): Editar função abre com o nome e avisa nome repetido`, `botoes=${botoes} atual=${atual} aviso=${avisa}`)
+  await t.ctx.close()
+}
+
 await navegador.close()
 servidor.close()
 for (const r of resultados) console.log(`${r.ok ? 'OK    ' : 'FALHOU'}  ${r.perfil.padEnd(12)} ${r.teste}${r.detalhe ? '  (' + r.detalhe + ')' : ''}`)

@@ -36,6 +36,7 @@ export default function Matriz({ secao = 'funcao' }) {
   const [novaFuncao, setNovaFuncao] = useState('')
   const [novoTipo, setNovoTipo] = useState({ nome: '', base_legal: '', alvo: 'colaborador', meses: 12 })
   const [editandoDoc, setEditandoDoc] = useState(null)
+  const [editandoFuncao, setEditandoFuncao] = useState(null)
 
   const carregar = useCallback(async () => {
     const [f, t, m, ot] = await Promise.all([
@@ -158,8 +159,11 @@ export default function Matriz({ secao = 'funcao' }) {
                 <section key={f.id} className="card cartao-funcao">
                   <div className="cartao-funcao-topo">
                     <div><b>{f.nome}</b><br /><span className="mut peq">{n} de {tiposColab.length} exigências · {pessoas} {pessoas === 1 ? 'colaborador' : 'colaboradores'}</span></div>
-                    <button className="sm perigo" aria-label={`Excluir a função ${f.nome}`} onClick={() => excluir(`Excluir a função "${f.nome}"?`, () => supabase.from('funcoes').delete().eq('id', f.id),
-                      'ainda há colaboradores cadastrados nesta função, inclusive desligados.')}>Excluir</button>
+                    <div className="acoes">
+                      <button className="sm" aria-label={`Editar a função ${f.nome}`} onClick={() => setEditandoFuncao(f)}>Editar</button>
+                      <button className="sm perigo" aria-label={`Excluir a função ${f.nome}`} onClick={() => excluir(`Excluir a função "${f.nome}"?`, () => supabase.from('funcoes').delete().eq('id', f.id),
+                        'ainda há colaboradores cadastrados nesta função, inclusive desligados.')}>Excluir</button>
+                    </div>
                   </div>
                   <div className="etiquetas">
                     {tiposColab.map((t) => {
@@ -203,6 +207,7 @@ export default function Matriz({ secao = 'funcao' }) {
                 <td>
                   <div className="nome-acao">
                     <b>{f.nome}</b>
+                    <button className="sm" aria-label={`Editar a função ${f.nome}`} onClick={() => setEditandoFuncao(f)}>Editar</button>
                     <button className="sm perigo" aria-label={`Excluir a função ${f.nome}`} onClick={() => excluir(`Excluir a função "${f.nome}"?`, () => supabase.from('funcoes').delete().eq('id', f.id),
                       'ainda há colaboradores cadastrados nesta função, inclusive desligados.')}>Excluir</button>
                   </div>
@@ -312,6 +317,9 @@ export default function Matriz({ secao = 'funcao' }) {
         <button className="pri">Adicionar</button>
       </form>
       </>}
+      <EditarFuncao funcao={editandoFuncao} onFechar={() => setEditandoFuncao(null)}
+        nomes={funcoes.filter((f) => f.id !== editandoFuncao?.id).map((f) => f.nome)}
+        onSalvar={async (nome) => { if (await executar(supabase.from('funcoes').update({ nome }).eq('id', editandoFuncao.id))) setEditandoFuncao(null) }} />
       <EditarDocumento tipo={editandoDoc} onFechar={() => setEditandoDoc(null)}
         onSalvar={async (d) => {
           const ok = await executar(supabase.from('tipos_documento').update({
@@ -340,6 +348,28 @@ function NovoDocumento({ rotulo, exemplo, onAdicionar }) {
 }
 
 // Popup para editar nome, base legal e validade de uma exigência / documento
+// Corrigir o nome de uma função sem perder as exigências marcadas nem os colaboradores dela
+function EditarFuncao({ funcao, nomes, onFechar, onSalvar }) {
+  const [nome, setNome] = useState('')
+  const [salvando, setSalvando] = useState(false)
+  useEffect(() => { if (funcao) setNome(funcao.nome) }, [funcao])
+  const norm = (x) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase()
+  const repetida = nome.trim() && nomes.some((n) => norm(n) === norm(nome))
+  return (
+    <Dialogo aberto={Boolean(funcao)} onFechar={onFechar} titulo="Editar função">
+      <form className="form" onSubmit={async (e) => { e.preventDefault(); if (repetida) return; setSalvando(true); await onSalvar(nome.trim()); setSalvando(false) }}>
+        <label>Nome da função<input type="text" required maxLength={80} value={nome} onChange={(e) => setNome(e.target.value)} /></label>
+        {repetida && <p className="erro" role="alert">Já existe uma função com esse nome.</p>}
+        <p className="mut peq">As exigências marcadas e os colaboradores desta função continuam iguais. Planilhas de importação precisam usar o nome novo.</p>
+        <div className="acts">
+          <button type="button" onClick={onFechar}>Cancelar</button>
+          <button className="pri" disabled={salvando || repetida || !nome.trim() || nome.trim() === funcao?.nome}>{salvando ? 'Salvando…' : 'Salvar'}</button>
+        </div>
+      </form>
+    </Dialogo>
+  )
+}
+
 function EditarDocumento({ tipo, onFechar, onSalvar }) {
   const [d, setD] = useState({ nome: '', base_legal: '', meses: 12, aviso1: '', aviso2: '', aviso3: '', impede: true })
   const [salvando, setSalvando] = useState(false)
