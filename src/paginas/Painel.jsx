@@ -8,13 +8,17 @@ import { dataBR, hojeISO, quando, traduzErro } from '../lib'
 import {
   IconUsers, IconAlertOctagon, IconAlertTriangle, IconCalendarTime, IconBuilding, IconBuildingCommunity,
   IconBuildingSkyscraper, IconFileAlert, IconClockExclamation, IconFileUnknown, IconAdjustmentsHorizontal,
+  IconUserX, IconUserCheck, IconChecklist, IconFileX,
 } from '@tabler/icons-react'
 
 const ALVO_TXT = { colaborador: 'Colaborador', obra: 'Obra', equipamento: 'Equipamento', empresa: 'Empresa' }
 const LIMITE = 8
 
-// Os 6 painéis que cada usuário pode mostrar ou esconder (a escolha fica no perfil)
+// Os painéis que cada usuário pode mostrar ou esconder (a escolha fica no perfil)
 const PAINEIS = [
+  { id: 'impedidos', nome: 'Impedidos de trabalhar (o que falta para liberar)' },
+  { id: 'aprovacoes', nome: 'Aguardando aprovação', gestao: true },
+  { id: 'reprovados', nome: 'Envios reprovados', soContratada: true },
   { id: 'propria', nome: 'Empresa própria', interna: true },
   { id: 'terceiras', nome: 'Empresas terceiras', interna: true },
   { id: 'obras', nome: 'Obras', interna: true },
@@ -54,7 +58,7 @@ function Bloco({ cor, Icone, titulo, extra, children }) {
 }
 
 export default function Painel() {
-  const { obrigacoes, obras, carregando, naObra, recarregar, obraSel } = useDados()
+  const { obrigacoes, obrigacoesTodas, aguardando, obras, carregando, naObra, recarregar, obraSel } = useDados()
   const { perfil, recarregarPerfil } = useAuth()
   const navegar = useNavigate()
   const [editando, setEditando] = useState(null)
@@ -72,7 +76,8 @@ export default function Painel() {
   const contratada = perfil?.papel === 'terceirizada'
   const verLista = !['tecnico', 'operador'].includes(perfil?.papel) // técnico e operador não têm a tela Documentos
   const ocultos = perfil?.painel?.ocultos ?? []
-  const disponiveis = PAINEIS.filter((p) => !(p.interna && contratada))
+  const gestao = ['admin', 'tecnico'].includes(perfil?.papel) // quem aprova documentos de contratadas
+  const disponiveis = PAINEIS.filter((p) => !(p.interna && contratada) && !(p.gestao && !gestao) && !(p.soContratada && !contratada))
   const mostrar = (id) => disponiveis.some((p) => p.id === id) && !ocultos.includes(id)
 
   const itens = useMemo(() => obrigacoes.filter(naObra), [obrigacoes, naObra])
@@ -81,11 +86,25 @@ export default function Painel() {
   const qtdFuncionarios = colabs.filter((c) => c.ativo && (obraSel === 'todas' || c.obra_id === obraSel)).length
   const abrir = (alvo, id) => navegar(`/abrir?alvo=${alvo}&id=${id}`)
 
-  // Painéis por item: tudo menos documentos de empresa (que têm painéis próprios)
-  const naoEmpresa = itens.filter((i) => i.alvo !== 'empresa')
-  const vencidos = naoEmpresa.filter((i) => i.situacao === 'venc').sort((a, b) => a.dias - b.dias)
-  const proximos = naoEmpresa.filter((i) => i.situacao === 'crit').sort((a, b) => a.dias - b.dias)
+  // Listas com tudo (inclusive documentos de empresa), para baterem com os quadros do topo
+  const vencidos = itens.filter((i) => i.situacao === 'venc').sort((a, b) => a.dias - b.dias)
+  const proximos = itens.filter((i) => i.situacao === 'crit').sort((a, b) => a.dias - b.dias)
   const pend = itens.filter((i) => i.situacao === 'pend')
+
+  // Impedidos de trabalhar: colaborador com alguma exigência da função vencida ou sem registro
+  // (documento enviado e ainda não aprovado não conta como válido)
+  const impedidos = Object.values(itens.filter((i) => i.alvo === 'colaborador' && ['venc', 'pend'].includes(i.situacao))
+    .reduce((acc, i) => {
+      (acc[i.ref_id] ??= { id: i.ref_id, nome: i.ref_nome, docs: [] }).docs.push(i)
+      return acc
+    }, {}))
+    .sort((a, b) => b.docs.length - a.docs.length || a.nome.localeCompare(b.nome))
+  const liberados = Math.max(qtdFuncionarios - impedidos.length, 0)
+  const motivo = (i) => `${i.tipo_nome} ${i.analise === 'pendente' ? 'em análise' : i.situacao === 'venc' ? 'vencido' : 'sem registro'}`
+
+  // Aprovações pendentes (admin e técnico) e envios reprovados (contratada)
+  const aprovar = aguardando.filter(naObra)
+  const reprovados = (obrigacoesTodas ?? []).filter((i) => i.analise === 'reprovado').filter(naObra)
 
   const propria = empresas.find((e) => e.propria)
   const docsPropria = propria ? obrigacoes.filter((i) => i.alvo === 'empresa' && i.ref_id === propria.id)
@@ -129,13 +148,60 @@ export default function Painel() {
       </div>
 
       <div className="kpis kpis-b">
-        <Kpi cor="azul" Icone={IconUsers} num={qtdFuncionarios} rotulo={qtdFuncionarios === 1 ? 'Funcionário ativo' : 'Funcionários ativos'} para="/cadastros/equipe" />
+        <Kpi cor="azul" Icone={impedidos.length ? IconUsers : IconUserCheck} num={<>{liberados}<span className="num-de"> de {qtdFuncionarios}</span></>} rotulo="Funcionários liberados hoje" para="/cadastros/equipe" />
         <Kpi cor="r" Icone={IconAlertOctagon} num={conta('venc')} rotulo="Documentos vencidos" para={verLista && '/documentos?situacao=venc'} />
         <Kpi cor="o" Icone={IconAlertTriangle} num={conta('crit')} rotulo="Vencem em até 30 dias" para={verLista && '/documentos?situacao=crit'} />
         <Kpi cor="n" Icone={IconCalendarTime} num={conta('aten')} rotulo="Vencem entre 31 e 90 dias" para={verLista && '/documentos?situacao=aten'} />
       </div>
 
       <div className="blocos">
+        {mostrar('impedidos') && (
+          <Bloco cor={impedidos.length ? 'r' : 'g'} Icone={impedidos.length ? IconUserX : IconUserCheck}
+            titulo={contratada ? 'O que falta para liberar sua equipe' : 'Impedidos de trabalhar'} extra={`${impedidos.length}`}>
+            {impedidos.length === 0 ? <p className="vazio">Todos os funcionários estão liberados.</p> : (
+              <ul className="linhas">
+                {impedidos.slice(0, LIMITE).map((c) => (
+                  <li key={c.id} className="l-r"><button type="button" onClick={() => abrir('colaborador', c.id)}>
+                    <span><b>{c.nome}</b><br /><span className="motivos">{c.docs.map(motivo).join(' · ')}</span></span>
+                    <span className="dir-txt mut">{c.docs.length} {c.docs.length === 1 ? 'pendência' : 'pendências'}</span>
+                  </button></li>
+                ))}
+              </ul>
+            )}
+            {impedidos.length > LIMITE && <p className="ver-todos"><Link to="/cadastros/equipe">Ver todos ({impedidos.length})</Link></p>}
+          </Bloco>
+        )}
+
+        {mostrar('aprovacoes') && aprovar.length > 0 && (
+          <Bloco cor="azul" Icone={IconChecklist} titulo="Aguardando sua aprovação" extra={`${aprovar.length}`}>
+            <ul className="linhas">
+              {aprovar.slice(0, LIMITE).map((i) => (
+                <li key={i.tipo_id + i.ref_id} className="com-acao">
+                  <button type="button" onClick={() => abrir(i.alvo, i.ref_id)}>
+                    <span><b>{i.ref_nome}</b><br /><span className="mut">{ALVO_TXT[i.alvo]} · {i.tipo_nome}</span></span>
+                  </button>
+                  <button className="sm" onClick={() => navegar('/cadastros/aprovacoes')}>Analisar</button>
+                </li>
+              ))}
+            </ul>
+            {aprovar.length > LIMITE && <p className="ver-todos"><Link to="/cadastros/aprovacoes">Ver todos ({aprovar.length})</Link></p>}
+          </Bloco>
+        )}
+
+        {mostrar('reprovados') && reprovados.length > 0 && (
+          <Bloco cor="r" Icone={IconFileX} titulo="Envios reprovados" extra={`${reprovados.length}`}>
+            <ul className="linhas">
+              {reprovados.slice(0, LIMITE).map((i) => (
+                <li key={i.tipo_id + i.ref_id} className="com-acao">
+                  <button type="button" onClick={() => abrir(i.alvo, i.ref_id)}>
+                    <span><b>{i.ref_nome}</b> · {i.tipo_nome}<br /><span className="motivos">Motivo: {i.analise_motivo || 'não informado'}</span></span>
+                  </button>
+                  <button className="sm" onClick={() => setEditando(i)}>Enviar de novo</button>
+                </li>
+              ))}
+            </ul>
+          </Bloco>
+        )}
         {mostrar('propria') && propria && (
           <Bloco cor={pior(docsPropria)} Icone={IconBuilding} titulo={propria.nome} extra="sua empresa">
             <p className={`resumo-bloco b-txt-${pior(docsPropria)}`}>{RESUMO_COR[pior(docsPropria)]}</p>
@@ -190,10 +256,13 @@ export default function Painel() {
             {vencidos.length === 0 ? <p className="vazio">Nenhum documento vencido.</p> : (
               <ul className="linhas">
                 {vencidos.slice(0, LIMITE).map((i) => (
-                  <li key={i.tipo_id + i.ref_id}><button type="button" onClick={() => abrir(i.alvo, i.ref_id)}>
-                    <span><b>{i.ref_nome}</b><br /><span className="mut">{ALVO_TXT[i.alvo]} · {i.tipo_nome}</span></span>
-                    <span className="dir-txt venc"><b>{dataBR(i.vencimento)}</b><br />venceu {quando(i.dias)}</span>
-                  </button></li>
+                  <li key={i.tipo_id + i.ref_id} className="com-acao">
+                    <button type="button" onClick={() => abrir(i.alvo, i.ref_id)}>
+                      <span><b>{i.ref_nome}</b><br /><span className="mut">{ALVO_TXT[i.alvo]} · {i.tipo_nome}</span></span>
+                      <span className="dir-txt venc"><b>{dataBR(i.vencimento)}</b><br />venceu {quando(i.dias)}</span>
+                    </button>
+                    <button className="sm" onClick={() => setEditando(i)}>Renovar</button>
+                  </li>
                 ))}
               </ul>
             )}
@@ -206,10 +275,13 @@ export default function Painel() {
             {proximos.length === 0 ? <p className="vazio">Nada vence nos próximos 30 dias.</p> : (
               <ul className="linhas">
                 {proximos.slice(0, LIMITE).map((i) => (
-                  <li key={i.tipo_id + i.ref_id}><button type="button" onClick={() => abrir(i.alvo, i.ref_id)}>
-                    <span><b>{i.ref_nome}</b><br /><span className="mut">{ALVO_TXT[i.alvo]} · {i.tipo_nome}</span></span>
-                    <span className="dir-txt crit"><b>{dataBR(i.vencimento)}</b><br />vence {quando(i.dias)}</span>
-                  </button></li>
+                  <li key={i.tipo_id + i.ref_id} className="com-acao">
+                    <button type="button" onClick={() => abrir(i.alvo, i.ref_id)}>
+                      <span><b>{i.ref_nome}</b><br /><span className="mut">{ALVO_TXT[i.alvo]} · {i.tipo_nome}</span></span>
+                      <span className="dir-txt crit"><b>{dataBR(i.vencimento)}</b><br />vence {quando(i.dias)}</span>
+                    </button>
+                    <button className="sm" onClick={() => setEditando(i)}>Renovar</button>
+                  </li>
                 ))}
               </ul>
             )}

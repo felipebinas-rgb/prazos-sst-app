@@ -67,6 +67,8 @@ for (const c of colaboradores.filter((x) => x.ativo)) for (const t of M[c.funcoe
 for (const o of obras) for (const t of ['pcmso', 'pgr', 'ltcat']) { const d = OFF[k++ % OFF.length]; if (d !== null && !(o.id === 'obra-2' && t === 'ltcat')) reg(t, 'obra', o.id, dia(d ?? 100), null) }
 for (const e of empresas) for (const t of e.propria ? ['pcmso', 'pgr', 'ltcat'] : ['pgr_emp', 'pcmso_emp']) reg(t, 'empresa', e.id, dia([150, 22, 340, 75, 260][k++ % 5]), e.id)
 for (const q of equipamento_tipos) reg(q.tipo_id, 'equipamento', q.equipamento_id, dia([33, -3, 180, 95, 12][k++ % 5]), null)
+// Envio da contratada reprovado (aparece no painel dela com o motivo)
+reg('pgr_emp', 'empresa', 'emp-a', dia(365), 'emp-a', { status: 'reprovado', motivo_reprovacao: 'Documento sem a assinatura do responsável técnico', responsavel: 'Consultoria Alfa', criado_em: new Date(hoje.getTime() - 3600e3).toISOString() })
 // Envios da contratada aguardando aprovação
 reg('aso', 'colaborador', 'col-1', dia(360), 'emp-a', { status: 'pendente', responsavel: 'Dra. Marta (clínica)', criado_em: new Date(hoje.getTime() - 3600e3 * 5).toISOString() })
 reg('nr35', 'colaborador', 'col-2', dia(720), 'emp-a', { status: 'pendente', responsavel: 'Instituto de Treinamento', criado_em: new Date(hoje.getTime() - 3600e3 * 2).toISOString() })
@@ -98,7 +100,7 @@ function obrigacoes() {
     const situacao = na ? 'na' : !u ? 'pend' : dias < 0 ? 'venc' : dias <= 30 ? 'crit' : dias <= 90 ? 'aten' : 'ok'
     return { ...b, tipo_nome: t.nome, base_legal: t.base_legal, meses: t.meses, registro_id: u?.id ?? null, emissao: u?.emissao ?? null, vencimento: u?.vencimento ?? null,
       responsavel: u?.responsavel ?? null, anexo_path: u?.anexo_path ?? null, dias, situacao, aviso1: t.aviso1, aviso2: t.aviso2, aviso3: t.aviso3,
-      analise: e && e.status !== 'aprovado' ? e.status : null, analise_registro_id: e && e.status !== 'aprovado' ? e.id : null, analise_motivo: null }
+      analise: e && e.status !== 'aprovado' ? e.status : null, analise_registro_id: e && e.status !== 'aprovado' ? e.id : null, analise_motivo: e && e.status === 'reprovado' ? e.motivo_reprovacao : null }
   })
 }
 const auditoria = [

@@ -168,6 +168,38 @@ for (const papel of ['tecnico', 'terceirizada']) {
   await t.ctx.close()
 }
 
+// Painel: números dos quadros batem com as listas
+for (const papel of ['admin', 'tecnico', 'operador', 'terceirizada']) {
+  const t = await abrir(papel, '/')
+  const num = async (rotulo) => Number((await t.pg.locator('.kpis > *', { hasText: rotulo }).first().innerText().catch(() => '')).match(/\d+/)?.[0] ?? -1)
+  const lista = async (titulo) => Number((await t.pg.locator('section.bloco h3', { hasText: titulo }).first().innerText().catch(() => '')).match(/(\d+)\s*$/)?.[1] ?? -2)
+  const [kv, lv, kc, lc] = [await num('Documentos vencidos'), await lista('Documentos vencidos'), await num('Vencem em até 30 dias'), await lista('Próximos a vencer')]
+  registrar(kv === lv && kc === lc, papel, 'painel: quadros e listas com os mesmos números', `vencidos ${kv}/${lv}, até 30 dias ${kc}/${lc}`)
+  await t.ctx.close()
+}
+
+// Painel: blocos novos por perfil
+for (const [papel, esperado, ausente] of [
+  ['admin', ['Impedidos de trabalhar', 'Aguardando sua aprovação'], ['Envios reprovados']],
+  ['tecnico', ['Impedidos de trabalhar', 'Aguardando sua aprovação'], ['Envios reprovados']],
+  ['operador', ['Impedidos de trabalhar'], ['Aguardando sua aprovação', 'Envios reprovados']],
+  ['terceirizada', ['O que falta para liberar sua equipe', 'Envios reprovados', 'sem a assinatura'], ['Aguardando sua aprovação', 'Impedidos de trabalhar']],
+]) {
+  const t = await abrir(papel, '/')
+  const txt = await t.pg.locator('main').innerText()
+  const faltando = esperado.filter((x) => !txt.includes(x)), sobrando = ausente.filter((x) => txt.includes(x))
+  const renovar = await t.pg.getByRole('button', { name: 'Renovar' }).count()
+  registrar(!faltando.length && !sobrando.length && renovar > 0 && t.erros.length === 0, papel, 'painel: blocos do perfil e botões Renovar', `falta: ${faltando.join(', ')} | sobra: ${sobrando.join(', ')} | renovar=${renovar} ${t.erros.join(' | ')}`)
+  await t.ctx.close()
+}
+{
+  const t = await abrir('admin', '/')
+  await t.pg.getByRole('button', { name: 'Renovar' }).first().click()
+  const janela = await t.pg.getByRole('dialog').isVisible().catch(() => false)
+  registrar(janela, 'admin', 'painel: Renovar abre a janela de registro', '')
+  await t.ctx.close()
+}
+
 await navegador.close()
 servidor.close()
 for (const r of resultados) console.log(`${r.ok ? 'OK    ' : 'FALHOU'}  ${r.perfil.padEnd(12)} ${r.teste}${r.detalhe ? '  (' + r.detalhe + ')' : ''}`)
