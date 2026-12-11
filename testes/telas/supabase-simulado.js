@@ -29,7 +29,7 @@ const tipos_documento = [
   ['pcmso', 'PCMSO', 'obra', 12, 'NR-7', 1], ['pgr', 'PGR', 'obra', 24, 'NR-1 / NR-18', 2], ['ltcat', 'LTCAT', 'obra', 12, 'Lei 8.213/91, art. 58', 3],
   ['pgr_emp', 'PGR da empresa', 'empresa', 24, 'NR-1', 1], ['pcmso_emp', 'PCMSO da empresa', 'empresa', 12, 'NR-7', 2],
   ['nr12', 'Inspeção NR-12', 'equipamento', 12, 'NR-12', 1], ['art', 'ART de montagem', 'equipamento', 12, 'NR-18', 2],
-].map(([id, nome, alvo, meses, base_legal, ordem]) => ({ id, nome, alvo, meses, base_legal, ordem, ativo: true, aviso1: 60, aviso2: 30, aviso3: 7, conta_id: CONTA }))
+].map(([id, nome, alvo, meses, base_legal, ordem]) => ({ id, nome, alvo, meses, base_legal, ordem, ativo: true, impede: id !== 'epi', aviso1: 60, aviso2: 30, aviso3: 7, conta_id: CONTA }))
 const funcoes = ['Armador', 'Carpinteiro', 'Eletricista', 'Pedreiro', 'Servente', 'Técnico de segurança'].map((nome, i) => ({ id: 'f' + i, nome, conta_id: CONTA }))
 const fid = (n) => funcoes.find((f) => f.nome === n).id
 const M = { Armador: ['aso', 'nr18', 'nr35', 'epi'], Carpinteiro: ['aso', 'nr18', 'nr35', 'epi'], Eletricista: ['aso', 'nr10', 'nr35', 'epi'],

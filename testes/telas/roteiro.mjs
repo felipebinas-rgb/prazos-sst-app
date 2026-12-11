@@ -220,6 +220,19 @@ for (const [papel, esperado, ausente] of [
   await t.ctx.close()
 }
 
+// "Impede o trabalho": exigência desmarcada não deixa o colaborador impedido
+{
+  const t = await abrir('admin', '/')
+  const motivos = await t.pg.locator('section.bloco', { hasText: 'Impedidos de trabalhar' }).innerText()
+  registrar(!motivos.includes('Ficha de EPI'), 'admin', 'painel: exigência que não impede fica fora dos impedidos', '')
+  await t.ctx.close()
+  const m = await abrir('admin', '/matriz/prazos')
+  const col = await m.pg.getByRole('columnheader', { name: 'Impede o trabalho' }).count()
+  const marcas = await m.pg.locator('label.impede input').count()
+  registrar(col === 1 && marcas > 0, 'admin', 'Prazos e avisos: coluna "Impede o trabalho" nas exigências de colaborador', `colunas=${col} marcas=${marcas}`)
+  await m.ctx.close()
+}
+
 await navegador.close()
 servidor.close()
 for (const r of resultados) console.log(`${r.ok ? 'OK    ' : 'FALHOU'}  ${r.perfil.padEnd(12)} ${r.teste}${r.detalhe ? '  (' + r.detalhe + ')' : ''}`)

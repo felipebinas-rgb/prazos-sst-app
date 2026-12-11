@@ -245,7 +245,7 @@ export default function Matriz({ secao = 'funcao' }) {
 
       {secao === 'prazos' && <>
       <h2>Prazos e avisos de cada documento</h2>
-      <p className="sub">Avisos: quantos dias antes do vencimento todos os usuários recebem e-mail e veem o alerta no sininho (até 3 por documento; deixe vazio para não usar). Padrões editáveis. Onde a NR não fixa prazo (NR-11, NR-12 e outras), vale o que a empresa definir no PGR. Valide com o SESMT e o médico coordenador.</p>
+      <p className="sub"><b>Impede o trabalho</b> (exigências de colaborador): marcado, o documento vencido ou sem registro deixa o colaborador como impedido no painel. Avisos: quantos dias antes do vencimento todos os usuários recebem e-mail e veem o alerta no sininho (até 3 por documento; deixe vazio para não usar). Padrões editáveis. Onde a NR não fixa prazo (NR-11, NR-12 e outras), vale o que a empresa definir no PGR. Valide com o SESMT e o médico coordenador.</p>
       {GRUPOS.map(([alvo, titulo]) => {
         // Mesma ordem das colunas da matriz; os desativados vão para o fim
         const lista = tipos.filter((t) => t.alvo === alvo).sort((x, y) => (y.ativo - x.ativo) || (['colaborador', 'obra'].includes(alvo) ? porOrdem(x, y) : x.nome.localeCompare(y.nome)))
@@ -254,7 +254,7 @@ export default function Matriz({ secao = 'funcao' }) {
           <section key={alvo} className="grupo-periodicidade">
             <h3>{titulo}</h3>
             <table className="stack">
-              <thead><tr><th>Documento</th><th>Base</th><th>Validade (meses)</th><th>Avisos (dias antes)</th><th></th></tr></thead>
+              <thead><tr><th>Documento</th><th>Base</th><th>Validade (meses)</th><th>Avisos (dias antes)</th>{alvo === 'colaborador' && <th title="Vencido ou sem registro, o colaborador aparece como impedido de trabalhar">Impede o trabalho</th>}<th></th></tr></thead>
               <tbody>
                 {lista.map((t) => (
                   <tr key={t.id} className={t.ativo ? '' : 'desligado'}>
@@ -273,6 +273,13 @@ export default function Matriz({ secao = 'funcao' }) {
                         ))}
                       </div>
                     </td>
+                    {alvo === 'colaborador' && (
+                      <td data-l="Impede o trabalho">
+                        <label className="check impede"><input type="checkbox" checked={t.impede !== false}
+                          aria-label={`${t.nome}: vencido ou sem registro impede o trabalho`}
+                          onChange={(e) => executar(supabase.from('tipos_documento').update({ impede: e.target.checked }).eq('id', t.id))} /> {t.impede !== false ? 'Sim' : 'Não'}</label>
+                      </td>
+                    )}
                     <td data-l="">
                       <div className="acoes">
                         <button className="sm" onClick={() => executar(supabase.from('tipos_documento').update({ ativo: !t.ativo }).eq('id', t.id))}>{t.ativo ? 'Desativar' : 'Ativar'}</button>
@@ -310,6 +317,7 @@ export default function Matriz({ secao = 'funcao' }) {
           const ok = await executar(supabase.from('tipos_documento').update({
             nome: d.nome.trim(), base_legal: d.base_legal.trim() || null, meses: Number(d.meses),
             aviso1: d.aviso1 === '' ? null : Number(d.aviso1), aviso2: d.aviso2 === '' ? null : Number(d.aviso2), aviso3: d.aviso3 === '' ? null : Number(d.aviso3),
+            ...(editandoDoc.alvo === 'colaborador' ? { impede: d.impede } : {}),
           }).eq('id', editandoDoc.id))
           if (ok) setEditandoDoc(null)
         }} />
@@ -333,9 +341,9 @@ function NovoDocumento({ rotulo, exemplo, onAdicionar }) {
 
 // Popup para editar nome, base legal e validade de uma exigência / documento
 function EditarDocumento({ tipo, onFechar, onSalvar }) {
-  const [d, setD] = useState({ nome: '', base_legal: '', meses: 12, aviso1: '', aviso2: '', aviso3: '' })
+  const [d, setD] = useState({ nome: '', base_legal: '', meses: 12, aviso1: '', aviso2: '', aviso3: '', impede: true })
   const [salvando, setSalvando] = useState(false)
-  useEffect(() => { if (tipo) setD({ nome: tipo.nome, base_legal: tipo.base_legal ?? '', meses: tipo.meses, aviso1: tipo.aviso1 ?? '', aviso2: tipo.aviso2 ?? '', aviso3: tipo.aviso3 ?? '' }) }, [tipo])
+  useEffect(() => { if (tipo) setD({ nome: tipo.nome, base_legal: tipo.base_legal ?? '', meses: tipo.meses, aviso1: tipo.aviso1 ?? '', aviso2: tipo.aviso2 ?? '', aviso3: tipo.aviso3 ?? '', impede: tipo.impede !== false }) }, [tipo])
   return (
     <Dialogo aberto={Boolean(tipo)} onFechar={onFechar} titulo={tipo?.alvo === 'obra' ? 'Editar documento de obra' : 'Editar exigência'}>
       <form className="form" onSubmit={async (e) => { e.preventDefault(); setSalvando(true); await onSalvar(d); setSalvando(false) }}>
@@ -347,6 +355,9 @@ function EditarDocumento({ tipo, onFechar, onSalvar }) {
             <label key={k}>{n + 1}º aviso<input type="number" min="1" max="365" placeholder="sem aviso" value={d[k]} onChange={(e) => setD({ ...d, [k]: e.target.value })} /></label>
           ))}
         </fieldset>
+        {tipo?.alvo === 'colaborador' && (
+          <label className="check"><input type="checkbox" checked={d.impede} onChange={(e) => setD({ ...d, impede: e.target.checked })} /> Impede o trabalho: vencido ou sem registro, o colaborador fica impedido</label>
+        )}
         <p className="mut peq">Mudar a validade vale para os próximos registros. Os vencimentos já lançados não mudam.</p>
         <div className="acts">
           <button type="button" onClick={onFechar}>Cancelar</button>

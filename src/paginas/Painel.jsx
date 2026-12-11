@@ -83,6 +83,7 @@ export default function Painel() {
   const [editando, setEditando] = useState(null)
   const [colabs, setColabs] = useState([])
   const [empresas, setEmpresas] = useState([])
+  const [naoImpede, setNaoImpede] = useState(new Set()) // exigências marcadas como "não impede o trabalho"
   const [personalizando, setPersonalizando] = useState(false)
   const [serie, setSerie] = useState([])
   const celular = useCelular()
@@ -92,7 +93,8 @@ export default function Painel() {
     Promise.all([
       supabase.from('colaboradores').select('id, obra_id, ativo'),
       supabase.from('empresas').select('id, nome, propria, ativa').order('nome'),
-    ]).then(([c, e]) => { setColabs(c.data ?? []); setEmpresas(e.data ?? []) })
+      supabase.from('tipos_documento').select('id, impede').eq('impede', false),
+    ]).then(([c, e, t]) => { setColabs(c.data ?? []); setEmpresas(e.data ?? []); setNaoImpede(new Set((t.data ?? []).map((x) => x.id))) })
   }, [obrigacoes])
 
   const contratada = perfil?.papel === 'terceirizada'
@@ -122,9 +124,9 @@ export default function Painel() {
   const proximos = itens.filter((i) => i.situacao === 'crit').sort((a, b) => a.dias - b.dias)
   const pend = itens.filter((i) => i.situacao === 'pend')
 
-  // Impedidos de trabalhar: colaborador com alguma exigência da função vencida ou sem registro
+  // Impedidos de trabalhar: colaborador com alguma exigência da função marcada como "impede o trabalho" vencida ou sem registro
   // (documento enviado e ainda não aprovado não conta como válido)
-  const impedidos = Object.values(itens.filter((i) => i.alvo === 'colaborador' && ['venc', 'pend'].includes(i.situacao))
+  const impedidos = Object.values(itens.filter((i) => i.alvo === 'colaborador' && ['venc', 'pend'].includes(i.situacao) && !naoImpede.has(i.tipo_id))
     .reduce((acc, i) => {
       (acc[i.ref_id] ??= { id: i.ref_id, nome: i.ref_nome, docs: [] }).docs.push(i)
       return acc

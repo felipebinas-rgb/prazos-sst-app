@@ -17,7 +17,7 @@ const CAMPO = {
   nome: 'Nome', cpf: 'CPF', cnpj: 'CNPJ', funcao_id: 'Função', empresa_id: 'Empresa', obra_id: 'Obra',
   emissao: 'Emissão', vencimento: 'Vencimento', responsavel: 'Responsável', observacao: 'Observação', anexo: 'Anexo',
   ativo: 'Ativo', ativa: 'Ativa', papel: 'Perfil', email: 'E-mail', meses: 'Periodicidade (meses)', ordem: 'Ordem',
-  aviso1: '1º aviso (dias)', aviso2: '2º aviso (dias)', aviso3: '3º aviso (dias)', base_legal: 'Base legal',
+  impede: 'Impede o trabalho', aviso1: '1º aviso (dias)', aviso2: '2º aviso (dias)', aviso3: '3º aviso (dias)', base_legal: 'Base legal',
   motivo: 'Motivo', propria: 'Empresa própria', alvo: 'Vínculo', endereco: 'Endereço', razao_social: 'Razão social',
   nome_fantasia: 'Nome fantasia', logo_path: 'Logo', telefone: 'Telefone', status: 'Aprovação', motivo_reprovacao: 'Motivo da reprovação',
 }

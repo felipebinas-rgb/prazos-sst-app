@@ -224,6 +224,19 @@ select testes.ok((select count(*) from public.situacao_diaria where conta_id = t
 reset role;
 
 -- =====================================================================
+-- 11. Impede o trabalho
+-- =====================================================================
+set role authenticated;
+select testes.como('00000000-0000-0000-0000-0000000000a1');
+select testes.ok((select bool_and(impede) from public.tipos_documento), 'Exigências começam marcadas como impeditivas');
+select testes.ok(testes.linhas($$update public.tipos_documento set impede = false where id = 'aso'$$) > 0, 'Admin desmarca "impede o trabalho"');
+select testes.como('00000000-0000-0000-0000-0000000000a4');
+select testes.ok(testes.linhas($$update public.tipos_documento set impede = true where id = 'aso'$$) = 0, 'Contratada não altera a marcação');
+select testes.como('00000000-0000-0000-0000-0000000000a1');
+update public.tipos_documento set impede = true where id = 'aso';
+reset role;
+
+-- =====================================================================
 -- Resultado
 -- =====================================================================
 \echo
