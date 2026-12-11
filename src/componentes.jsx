@@ -166,7 +166,7 @@ export function DocumentosDoItem({ alvo, item, onFechar }) {
 
   return (
     <>
-      <Dialogo aberto={Boolean(item) && !editando} onFechar={onFechar} titulo={item ? `Documentos · ${item.nome}` : ''}>
+      <Dialogo aberto={Boolean(item)} onFechar={onFechar} titulo={item ? `Documentos · ${item.nome}` : ''}>
         {item && (
           <div className="form">
             {docs.length === 0 && (
