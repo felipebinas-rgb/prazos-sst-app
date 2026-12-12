@@ -208,6 +208,11 @@ a.botao-link { display: inline-block; background: var(--yel); color: #111; font-
 .faixa-teste a { color: inherit; font-weight: 700 }
 .acts.esq { justify-content: flex-start }
 nav a.nav-plataforma { margin-left: auto; color: var(--yel) }
+/* Crachás: botão amarelo com texto preto no menu principal */
+header > nav:not(.subnav) a.nav-cracha { background: var(--yel); color: #111; border-radius: 8px; margin: 6px 4px; padding: 6px 14px; min-height: 36px; border-bottom: 0; align-self: center }
+header > nav:not(.subnav) a.nav-cracha svg { opacity: 1 }
+header > nav:not(.subnav) a.nav-cracha.active { outline: 2px solid #fff; outline-offset: 2px }
+header > nav:not(.subnav) a.nav-cracha:hover { filter: brightness(1.06) }
 tr.linha-propria td { background: color-mix(in srgb, var(--yel) 12%, transparent) }
 
 /* Barra de status por categoria (Gestão de documentos) */

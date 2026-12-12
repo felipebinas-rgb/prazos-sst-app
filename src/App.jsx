@@ -17,6 +17,7 @@ import Historico from './paginas/Historico'
 import Aprovacoes from './paginas/Aprovacoes'
 import Acessos from './paginas/Acessos'
 import Leituras from './paginas/Leituras'
+import PaginaCrachas from './paginas/PaginaCrachas'
 import Avisos from './Avisos'
 import AceiteLegal from './AceiteLegal'
 import CompletarEmpresa from './CompletarEmpresa'
@@ -45,12 +46,17 @@ const SUBMENU_MATRIZ = [
   { to: '/matriz/prazos', icone: IconCalendarTime, rotulo: 'Prazos e avisos' },
 ]
 
+// Abas da tela Crachás (módulo adicional; admin e técnico)
+const SUBMENU_CRACHAS = [
+  { to: '/crachas', icone: IconId, rotulo: 'Imprimir crachás', end: true },
+  { to: '/crachas/leituras', icone: IconHistory, rotulo: 'Leituras do crachá' },
+]
+
 // Abas do submenu Relatórios (histórico: só administrador e técnico)
 const SUBMENU_RELATORIOS = [
   { to: '/relatorios', icone: IconClipboardList, rotulo: 'Fiscalização e auditoria', end: true },
   { to: '/relatorios/historico', icone: IconHistory, rotulo: 'Histórico de alterações' },
   { to: '/relatorios/acessos', icone: IconLogin, rotulo: 'Registro de acessos', papeis: ['admin'] },
-  { to: '/relatorios/leituras', icone: IconId, rotulo: 'Leituras do crachá', modulo: 'cracha' },
 ]
 
 // Abas do submenu Cadastros
@@ -163,11 +169,19 @@ function Moldura2() {
           {MENU.filter((m) => m.papeis.includes(perfil.papel)).map((m) => (
             <NavLink key={m.to} to={m.to} end={m.end} title={m.rotulo}><m.icone size={20} stroke={1.75} aria-hidden="true" /><span>{m.rotulo}</span></NavLink>
           ))}
+          {['admin', 'tecnico'].includes(perfil.papel) && temModulo(perfil.contas, 'cracha') && (
+            <NavLink to="/crachas" className="nav-cracha" title="Crachás"><IconId size={20} stroke={1.75} aria-hidden="true" /><span>Crachás</span></NavLink>
+          )}
           {perfil.dono && <NavLink to="/plataforma" className="nav-plataforma" title="Plataforma"><IconWorld size={20} stroke={1.75} aria-hidden="true" /><span>Plataforma</span></NavLink>}
         </nav>
         {pathname.startsWith('/matriz') && (
           <nav className="subnav" aria-label="Matrizes e prazos">
             {SUBMENU_MATRIZ.map((m) => <NavLink key={m.to} to={m.to}><m.icone size={17} stroke={1.75} aria-hidden="true" />{m.rotulo}</NavLink>)}
+          </nav>
+        )}
+        {pathname.startsWith('/crachas') && (
+          <nav className="subnav" aria-label="Crachás">
+            {SUBMENU_CRACHAS.map((m) => <NavLink key={m.to} to={m.to} end={m.end}><m.icone size={17} stroke={1.75} aria-hidden="true" />{m.rotulo}</NavLink>)}
           </nav>
         )}
         {pathname.startsWith('/relatorios') && ['admin', 'tecnico'].includes(perfil.papel) && (
@@ -253,7 +267,9 @@ export default function App() {
               </Route>
               <Route element={<Protegida papeis={['admin', 'tecnico']} />}>
                 <Route path="/relatorios/historico" element={<Historico />} />
-                <Route path="/relatorios/leituras" element={<Leituras />} />
+                <Route path="/crachas" element={<PaginaCrachas />} />
+                <Route path="/crachas/leituras" element={<Leituras />} />
+                <Route path="/relatorios/leituras" element={<Navigate to="/crachas/leituras" replace />} />
                 <Route path="/cadastros/aprovacoes" element={<Aprovacoes />} />
                 <Route path="/matriz" element={<Navigate to="/matriz/funcao" replace />} />
                 <Route path="/matriz/funcao" element={<Matriz secao="funcao" />} />

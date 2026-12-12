@@ -32,7 +32,7 @@ const PERFIS = {
     abre: [['/', PAINEL], ['/cadastros/empresas', 'Empresas'], ['/cadastros/equipe', 'Equipe e terceiros'], ['/cadastros/obras', 'Obras'],
       ['/cadastros/equipamentos', 'Equipamentos'], ['/cadastros/aprovacoes', 'Aprovações'], ['/matriz/funcao', 'Matriz função'],
       ['/matriz/obra', 'Documentos de obra'], ['/matriz/prazos', 'Prazos e avisos'], ['/usuarios', 'Usuários'], ['/relatorios', 'Relatório para fiscalização'],
-      ['/relatorios/historico', 'Histórico de alterações'], ['/relatorios/acessos', 'Registro de acessos'], ['/relatorios/leituras', 'Leituras do crachá'], ['/documentos', 'Documentos e certificados'], ['/conta', 'Minha conta']],
+      ['/relatorios/historico', 'Histórico de alterações'], ['/relatorios/acessos', 'Registro de acessos'], ['/crachas', 'Crachás'], ['/crachas/leituras', 'Leituras do crachá'], ['/documentos', 'Documentos e certificados'], ['/conta', 'Minha conta']],
     bloqueia: [],
   },
   tecnico: {
@@ -45,13 +45,13 @@ const PERFIS = {
     menu: ['Painel', 'Gestão de documentos', 'Relatórios'],
     semMenu: ['Matrizes e prazos', 'Usuários', 'Consulta documentos'],
     abre: [['/cadastros/equipe', 'Equipe e terceiros'], ['/cadastros/equipamentos', 'Equipamentos'], ['/relatorios', 'Relatório para fiscalização']],
-    bloqueia: ['/matriz/funcao', '/cadastros/aprovacoes', '/relatorios/historico', '/relatorios/acessos', '/relatorios/leituras', '/usuarios', '/conta'],
+    bloqueia: ['/matriz/funcao', '/cadastros/aprovacoes', '/relatorios/historico', '/relatorios/acessos', '/crachas', '/usuarios', '/conta'],
   },
   terceirizada: {
     menu: ['Painel', 'Gestão de documentos', 'Relatórios', 'Consulta documentos'],
     semMenu: ['Matrizes e prazos', 'Usuários'],
     abre: [['/cadastros/equipe', 'Meus colaboradores'], ['/documentos', 'Documentos e certificados'], ['/relatorios', 'Relatório para fiscalização']],
-    bloqueia: ['/cadastros/empresas', '/cadastros/aprovacoes', '/matriz/funcao', '/relatorios/historico', '/relatorios/acessos', '/relatorios/leituras', '/usuarios', '/conta'],
+    bloqueia: ['/cadastros/empresas', '/cadastros/aprovacoes', '/matriz/funcao', '/relatorios/historico', '/relatorios/acessos', '/crachas', '/usuarios', '/conta'],
   },
 }
 // Janelas e botões (perfil administrador): [rota, cliques..., texto esperado]
@@ -244,13 +244,16 @@ for (const [papel, esperado, ausente] of [
   await q.ctx.close()
 }
 {
-  const t = await abrir('admin', '/cadastros/equipe')
-  await t.pg.getByRole('button', { name: 'Imprimir crachás' }).click()
+  const t = await abrir('admin', '/crachas')
+  const botao = await t.pg.locator('header nav a.nav-cracha').isVisible().catch(() => false)
+  const naEquipe = await (async () => { const e = await abrir('admin', '/cadastros/equipe'); const n = await e.pg.getByRole('button', { name: /Imprimir crachás/ }).count(); await e.ctx.close(); return n })()
+  registrar(botao && naEquipe === 0, 'admin', 'Crachás: botão amarelo no menu e fora da Equipe', `botao=${botao} naEquipe=${naEquipe}`)
+  await t.pg.getByRole('button', { name: /Imprimir crachás/ }).click()
   await t.pg.getByRole('button', { name: /Gerar PDF/ }).click()
   await t.pg.waitForTimeout(800)
   const cartoes = await t.pg.locator('.crachas-impressao .cracha-cartao').count()
   const qr = await t.pg.locator('.crachas-impressao .cc-qr svg').count()
-  registrar(cartoes > 0 && qr === cartoes && t.erros.length === 0, 'admin', 'Equipe: imprimir crachás gera um cartão com QR por colaborador', `cartoes=${cartoes} qr=${qr} ${t.erros.join(' | ')}`)
+  registrar(cartoes > 0 && qr === cartoes && t.erros.length === 0, 'admin', 'Crachás: imprimir gera um cartão com QR por colaborador', `cartoes=${cartoes} qr=${qr} ${t.erros.join(' | ')}`)
   await t.ctx.close()
 }
 

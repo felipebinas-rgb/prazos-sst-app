@@ -6,16 +6,14 @@ import { useDados } from '../dados'
 import { BarraStatus, Dialogo, DocumentosDoItem, Pill } from '../componentes'
 import { temModulo, traduzErro, urlFoto } from '../lib'
 import { prepararFotoRosto } from '../anexo'
-import Crachas from '../Crachas'
 import ImportarColaboradores, { baixarModelo, exportarColaboradores } from '../ImportarColaboradores'
-import { IconFileImport, IconFileExport, IconId, IconTableDown } from '@tabler/icons-react'
+import { IconFileImport, IconFileExport, IconTableDown } from '@tabler/icons-react'
 
 export default function Equipe() {
   const { perfil } = useAuth()
   const { obrigacoes, obras, obraSel, recarregar, naObra } = useDados()
   const contratada = perfil.papel === 'terceirizada'
   const cracha = temModulo(perfil.contas, 'cracha')
-  const [imprimindo, setImprimindo] = useState(false)
   const [colabs, setColabs] = useState([])
   const [funcoes, setFuncoes] = useState([])
   const [empresas, setEmpresas] = useState([])
@@ -76,8 +74,6 @@ export default function Equipe() {
         <button onClick={baixarModelo} title="Planilha Excel com as colunas certas, exemplos e instruções"><IconTableDown size={18} stroke={1.75} aria-hidden="true" /> Modelo de planilha</button>
         <button onClick={() => exportarColaboradores(visiveis, { funcoes, empresas, obras, obrigacoes }).catch((x) => setErro(x.message))} disabled={!visiveis.length}
           title="Baixa em Excel a lista que está na tela (obra escolhida e, se marcado, os desligados)"><IconFileExport size={18} stroke={1.75} aria-hidden="true" /> Exportar lista</button>
-        {cracha && <button onClick={() => setImprimindo(true)} disabled={!visiveis.some((c) => c.ativo)}
-          title="Gera um PDF com os crachás (QR code) dos colaboradores ativos que estão na tela"><IconId size={18} stroke={1.75} aria-hidden="true" /> Imprimir crachás</button>}
         <label className="check"><input type="checkbox" checked={mostrarDesligados} onChange={(e) => setMostrarDesligados(e.target.checked)} /> Mostrar desligados</label>
       </div>
       {erro && <p className="erro" role="alert">{erro}</p>}
@@ -128,8 +124,6 @@ export default function Equipe() {
       />
       <DocumentosDoItem alvo="colaborador" item={vendoDocs} onFechar={() => setVendoDocs(null)} />
       <ExcluirColaborador colaborador={excluindo} onFechar={() => setExcluindo(null)} onExcluido={async () => { await carregar(); recarregar() }} />
-      <Crachas aberto={imprimindo} onFechar={() => setImprimindo(false)} colaboradores={visiveis.filter((c) => c.ativo)}
-        nomeDe={{ funcao: (id) => nome(funcoes, id), empresa: (id) => nome(empresas, id) }} conta={perfil.contas} />
       <FormColaborador cracha={cracha} contaId={perfil.conta_id}
         aberto={novo || Boolean(editando)}
         colaborador={editando}
