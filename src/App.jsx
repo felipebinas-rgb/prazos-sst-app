@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, NavLink, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './auth'
 import { DadosProvider, useDados } from './dados'
@@ -25,7 +26,7 @@ import MinhaEmpresa from './paginas/MinhaEmpresa'
 import Legal, { LinksLegais } from './paginas/Legal'
 import Cracha from './paginas/Cracha'
 import { useTema } from './tema'
-import { IconLayoutDashboard, IconFiles, IconFolders, IconTable, IconUsers, IconBuilding, IconIdBadge2, IconBuildingSkyscraper, IconCrane, IconWorld, IconBriefcase, IconCalendarTime, IconReportAnalytics, IconHistory, IconClipboardList, IconChecklist, IconLogin, IconId } from '@tabler/icons-react'
+import { IconLayoutDashboard, IconFiles, IconFolders, IconTable, IconUsers, IconBuilding, IconIdBadge2, IconBuildingSkyscraper, IconCrane, IconWorld, IconBriefcase, IconCalendarTime, IconReportAnalytics, IconHistory, IconClipboardList, IconChecklist, IconLogin, IconId, IconMenu2, IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand, IconLogout, IconX, IconChevronDown } from '@tabler/icons-react'
 
 const MENU = [
   { to: '/', icone: IconLayoutDashboard, rotulo: 'Painel', papeis: ['admin', 'tecnico', 'operador', 'terceirizada'], end: true },
@@ -121,102 +122,143 @@ function Moldura2() {
   const { tema, setTema, escuro } = useTema()
   const { pathname } = useLocation()
   const abas = SUBMENU_CADASTROS.filter((m) => m.papeis.includes(perfil.papel))
-  const emCadastros = pathname.startsWith('/cadastros')
+  const [recolhido, setRecolhido] = useState(() => { try { return localStorage.getItem('menu-recolhido') === 'sim' } catch { return false } })
+  const [gaveta, setGaveta] = useState(false) // celular: menu aberto por cima
+  useEffect(() => { setGaveta(false) }, [pathname])
+  function alternarRecolhido() {
+    const v = !recolhido
+    setRecolhido(v)
+    try { localStorage.setItem('menu-recolhido', v ? 'sim' : 'nao') } catch { /* sem armazenamento */ }
+  }
+
+  // Submenu de cada seção (aparece embaixo do item quando a seção está aberta)
+  const filhos = (to) => {
+    if (to === '/cadastros') return abas.length > 1 ? abas : []
+    if (to === '/matriz') return SUBMENU_MATRIZ
+    if (to === '/relatorios') return ['admin', 'tecnico'].includes(perfil.papel)
+      ? SUBMENU_RELATORIOS.filter((m) => (!m.papeis || m.papeis.includes(perfil.papel)) && (!m.modulo || temModulo(perfil.contas, m.modulo))) : []
+    if (to === '/crachas') return SUBMENU_CRACHAS
+    return []
+  }
+  const itens = [
+    ...MENU.filter((m) => m.papeis.includes(perfil.papel)),
+    ...(['admin', 'tecnico'].includes(perfil.papel) && temModulo(perfil.contas, 'cracha') ? [{ to: '/crachas', icone: IconId, rotulo: 'Crachás', destaque: true }] : []),
+  ]
+  const secaoAtual = itens.find((m) => m.to !== '/' && pathname.startsWith(m.to))
+  const subAtual = secaoAtual ? filhos(secaoAtual.to) : []
+  const nomeConta = perfil.contas?.nome_fantasia || perfil.contas?.razao_social
+
+  const Item = ({ m }) => {
+    const sub = filhos(m.to)
+    const aberto = secaoAtual?.to === m.to
+    return (
+      <li>
+        <NavLink to={m.to} end={m.end} title={m.rotulo} className={m.destaque ? 'nav-cracha' : undefined}>
+          <m.icone size={20} stroke={1.75} aria-hidden="true" /><span>{m.rotulo}</span>
+        </NavLink>
+        {aberto && sub.length > 0 && (
+          <ul className="lat-sub">
+            {sub.map((f) => (
+              <li key={f.to}><NavLink to={f.to} end={f.end}><f.icone size={17} stroke={1.75} aria-hidden="true" /><span>{f.rotulo}</span>
+                {f.contador && aguardando.length > 0 && <span className="contador">{aguardando.length}</span>}</NavLink></li>
+            ))}
+          </ul>
+        )}
+      </li>
+    )
+  }
+
   return (
-    <>
-      <header>
+    <div className={`casca${recolhido ? ' recolhido' : ''}${gaveta ? ' gaveta-aberta' : ''}`}>
+      <aside className="lateral" aria-label="Menu principal">
         <div className="zebra" />
-        <div className="top">
+        <div className="lat-marca">
           {perfil.contas?.logo_path
-            ? <div className="logo-cliente"><img src={urlLogo(perfil.contas.logo_path)} alt={perfil.contas.nome_fantasia || perfil.contas.razao_social || 'Logo da empresa'} /></div>
-            : <p className="marca grande">Doc<span>Update</span></p>}
-          <div className="top-dir">
-            <label>
-              Obra
+            ? <div className="logo-cliente"><img src={urlLogo(perfil.contas.logo_path)} alt={nomeConta || 'Logo da empresa'} /></div>
+            : <img className="logo-app" src={`${import.meta.env.BASE_URL}logo-docupdate-escuro.png`} alt="DocUpdate" />}
+          <button type="button" className="lat-fechar" onClick={() => setGaveta(false)} aria-label="Fechar menu"><IconX size={22} aria-hidden="true" /></button>
+        </div>
+        <nav className="lat-nav">
+          <ul>{itens.map((m) => <Item key={m.to + m.rotulo} m={m} />)}</ul>
+          {perfil.dono && <ul className="lat-rodape"><li><NavLink to="/plataforma" className="nav-plataforma" title="Plataforma"><IconWorld size={20} stroke={1.75} aria-hidden="true" /><span>Plataforma</span></NavLink></li></ul>}
+        </nav>
+        <button type="button" className="lat-recolher" onClick={alternarRecolhido} aria-label={recolhido ? 'Abrir menu' : 'Recolher menu'} title={recolhido ? 'Abrir menu' : 'Recolher menu'}>
+          {recolhido ? <IconLayoutSidebarLeftExpand size={20} aria-hidden="true" /> : <><IconLayoutSidebarLeftCollapse size={20} aria-hidden="true" /><span>Recolher menu</span></>}
+        </button>
+      </aside>
+      <div className="fundo-gaveta" onClick={() => setGaveta(false)} aria-hidden="true" />
+
+      <div className="conteudo">
+        <header>
+          <div className="zebra" />
+          <div className="top">
+            <button type="button" className="abrir-gaveta" onClick={() => setGaveta(true)} aria-label="Abrir menu"><IconMenu2 size={24} aria-hidden="true" /></button>
+            <label className="sel-obra">
+              <span>Obra</span>
               <select value={obraSel} onChange={(e) => setObraSel(e.target.value)}>
                 <option value="todas">Todas as obras</option>
                 {obras.map((o) => <option key={o.id} value={o.id}>{o.nome}</option>)}
               </select>
             </label>
-            <label>
-              Tema
-              <select value={tema} onChange={(e) => setTema(e.target.value)} aria-label="Tema da tela">
-                <option value="auto">Automático</option>
-                <option value="claro">Claro</option>
-                <option value="escuro">Escuro</option>
-              </select>
-            </label>
-            <Avisos />
-            <details className="ajuda-menu">
-              <summary className="ajuda" title="Ajuda: tutorial do DocUpdate" aria-label="Ajuda">?</summary>
-              <div className="ajuda-painel" onClick={(e) => { if (e.target.closest('a')) e.currentTarget.parentElement.open = false }}>
-                <a href={`${import.meta.env.BASE_URL}tutorial/`} target="_blank" rel="noopener"><b>Tutorial interativo</b><span>As telas do app com a explicação de cada botão</span></a>
-                <a href={`${import.meta.env.BASE_URL}tutorial/Tutorial-DocUpdate.pdf`} download="Tutorial DocUpdate.pdf"><b>Baixar tutorial em PDF</b><span>Todas as funções, menus e processos para imprimir</span></a>
-              </div>
-            </details>
-            <div className="quem">
-              <b>{perfil.nome || perfil.email}</b>
-              <small>{PAPEL[perfil.papel]}{perfil.empresas?.nome ? ` · ${perfil.empresas.nome}` : ''}</small>
-              {(perfil.contas?.nome_fantasia || perfil.contas?.razao_social) && <small>{perfil.contas.nome_fantasia || perfil.contas.razao_social}</small>}
+            <div className="top-dir">
+              <Avisos />
+              <details className="ajuda-menu">
+                <summary className="ajuda" title="Ajuda: tutorial do DocUpdate" aria-label="Ajuda">?</summary>
+                <div className="ajuda-painel" onClick={(e) => { if (e.target.closest('a')) e.currentTarget.parentElement.open = false }}>
+                  <a href={`${import.meta.env.BASE_URL}tutorial/`} target="_blank" rel="noopener"><b>Tutorial interativo</b><span>As telas do app com a explicação de cada botão</span></a>
+                  <a href={`${import.meta.env.BASE_URL}tutorial/Tutorial-DocUpdate.pdf`} download="Tutorial DocUpdate.pdf"><b>Baixar tutorial em PDF</b><span>Todas as funções, menus e processos para imprimir</span></a>
+                </div>
+              </details>
+              <details className="usuario-menu">
+                <summary title="Sua conta">
+                  <span className="avatar" aria-hidden="true">{(perfil.nome || perfil.email || '?').trim()[0].toUpperCase()}</span>
+                  <span className="quem"><b>{perfil.nome || perfil.email}</b><small>{PAPEL[perfil.papel]}{perfil.empresas?.nome ? ` · ${perfil.empresas.nome}` : ''}</small></span>
+                  <IconChevronDown size={16} aria-hidden="true" />
+                </summary>
+                <div className="usuario-painel">
+                  {nomeConta && <p className="mut peq">{nomeConta}</p>}
+                  {perfil.papel === 'admin' && <NavLink to="/conta" className="link-conta" title="Dados cadastrais e assinatura">Minha conta</NavLink>}
+                  <label>Tema
+                    <select value={tema} onChange={(e) => setTema(e.target.value)} aria-label="Tema da tela">
+                      <option value="auto">Automático</option>
+                      <option value="claro">Claro</option>
+                      <option value="escuro">Escuro</option>
+                    </select>
+                  </label>
+                  <button className="sm" onClick={sair}><IconLogout size={16} aria-hidden="true" /> Sair</button>
+                </div>
+              </details>
             </div>
-            {perfil.papel === 'admin' && (
-              <NavLink to="/conta" className="link-conta" title="Dados cadastrais e assinatura">Minha conta</NavLink>
-            )}
-            <button className="sm escuro" onClick={sair}>Sair</button>
           </div>
-        </div>
-        <nav>
-          {MENU.filter((m) => m.papeis.includes(perfil.papel)).map((m) => (
-            <NavLink key={m.to} to={m.to} end={m.end} title={m.rotulo}><m.icone size={20} stroke={1.75} aria-hidden="true" /><span>{m.rotulo}</span></NavLink>
-          ))}
-          {['admin', 'tecnico'].includes(perfil.papel) && temModulo(perfil.contas, 'cracha') && (
-            <NavLink to="/crachas" className="nav-cracha" title="Crachás"><IconId size={20} stroke={1.75} aria-hidden="true" /><span>Crachás</span></NavLink>
+          {recolhido && subAtual.length > 0 && (
+            <nav className="subnav" aria-label={secaoAtual.rotulo}>
+              {subAtual.map((m) => <NavLink key={m.to} to={m.to} end={m.end}><m.icone size={17} stroke={1.75} aria-hidden="true" />{m.rotulo}{m.contador && aguardando.length > 0 && <span className="contador">{aguardando.length}</span>}</NavLink>)}
+            </nav>
           )}
-          {perfil.dono && <NavLink to="/plataforma" className="nav-plataforma" title="Plataforma"><IconWorld size={20} stroke={1.75} aria-hidden="true" /><span>Plataforma</span></NavLink>}
-        </nav>
-        {pathname.startsWith('/matriz') && (
-          <nav className="subnav" aria-label="Matrizes e prazos">
-            {SUBMENU_MATRIZ.map((m) => <NavLink key={m.to} to={m.to}><m.icone size={17} stroke={1.75} aria-hidden="true" />{m.rotulo}</NavLink>)}
-          </nav>
-        )}
-        {pathname.startsWith('/crachas') && (
-          <nav className="subnav" aria-label="Crachás">
-            {SUBMENU_CRACHAS.map((m) => <NavLink key={m.to} to={m.to} end={m.end}><m.icone size={17} stroke={1.75} aria-hidden="true" />{m.rotulo}</NavLink>)}
-          </nav>
-        )}
-        {pathname.startsWith('/relatorios') && ['admin', 'tecnico'].includes(perfil.papel) && (
-          <nav className="subnav" aria-label="Relatórios">
-            {SUBMENU_RELATORIOS.filter((m) => (!m.papeis || m.papeis.includes(perfil.papel)) && (!m.modulo || temModulo(perfil.contas, m.modulo))).map((m) => <NavLink key={m.to} to={m.to} end={m.end}><m.icone size={17} stroke={1.75} aria-hidden="true" />{m.rotulo}</NavLink>)}
-          </nav>
-        )}
-        {emCadastros && abas.length > 1 && (
-          <nav className="subnav" aria-label={perfil.papel === 'admin' ? 'Cadastros' : 'Gestão de documentos'}>
-            {abas.map((m) => <NavLink key={m.to} to={m.to}><m.icone size={17} stroke={1.75} aria-hidden="true" />{m.rotulo}{m.contador && aguardando.length > 0 && <span className="contador">{aguardando.length}</span>}</NavLink>)}
-          </nav>
-        )}
-      </header>
-      {perfil.contas?.situacao === 'teste' && perfil.contas?.teste_ate && (() => {
-        const n = diasRestantes(perfil.contas.teste_ate)
-        if (n == null || n < 0) return null
-        return (
-          <div className="faixa-teste" role="status">
-            Teste grátis: {n === 0 ? 'termina hoje' : n === 1 ? 'falta 1 dia' : `faltam ${n} dias`} (até {perfil.contas.teste_ate.split('-').reverse().join('/')}).
-            {perfil.papel === 'admin' && <> <NavLink to="/conta">Ver assinatura</NavLink></>}
-          </div>
-        )
-      })()}
-      <AceiteLegal />
-      <CompletarEmpresa />
-      <main>
-        {erro && <p className="erro" role="alert">Falha ao carregar dados: {erro}</p>}
-        <Outlet />
-      </main>
-      <footer className="rodape">
-        <span>Desenvolvido por</span>
-        <img src={`${import.meta.env.BASE_URL}${escuro ? 'logo-docupdate-escuro.png' : 'logo-docupdate.png'}`} alt="DocUpdate" height="36" />
-      </footer>
-      <LinksLegais />
-    </>
+        </header>
+        {perfil.contas?.situacao === 'teste' && perfil.contas?.teste_ate && (() => {
+          const n = diasRestantes(perfil.contas.teste_ate)
+          if (n == null || n < 0) return null
+          return (
+            <div className="faixa-teste" role="status">
+              Teste grátis: {n === 0 ? 'termina hoje' : n === 1 ? 'falta 1 dia' : `faltam ${n} dias`} (até {perfil.contas.teste_ate.split('-').reverse().join('/')}).
+              {perfil.papel === 'admin' && <> <NavLink to="/conta">Ver assinatura</NavLink></>}
+            </div>
+          )
+        })()}
+        <AceiteLegal />
+        <CompletarEmpresa />
+        <main>
+          {erro && <p className="erro" role="alert">Falha ao carregar dados: {erro}</p>}
+          <Outlet />
+        </main>
+        <footer className="rodape">
+          <span>Desenvolvido por</span>
+          <img src={`${import.meta.env.BASE_URL}${escuro ? 'logo-docupdate-escuro.png' : 'logo-docupdate.png'}`} alt="DocUpdate" height="36" />
+        </footer>
+        <LinksLegais />
+      </div>
+    </div>
   )
 }
 

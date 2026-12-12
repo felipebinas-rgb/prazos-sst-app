@@ -584,3 +584,77 @@ label.arquivo input { position: absolute; width: 1px; height: 1px; opacity: 0 }
 .lista-painel .setas { display: flex; gap: 4px; flex: none }
 .lista-painel .setas button { padding: 4px 6px; line-height: 0 }
 .lista-painel .setas button:disabled { opacity: .35 }
+
+/* ===== Menu lateral (prévia 11/12) ===== */
+.casca { display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: 100vh; transition: grid-template-columns .15s }
+.casca.recolhido { grid-template-columns: 68px minmax(0, 1fr) }
+.lateral { background: var(--asf); color: #f4f2ec; position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden; border-right: 1px solid #2c2f33; z-index: 40 }
+.lat-marca { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 18px 16px 14px; min-height: 84px }
+.lat-marca .logo-app { height: 56px; width: auto; display: block }
+.lat-marca .logo-cliente { height: 56px; padding: 4px 8px } .lat-marca .logo-cliente img { max-height: 46px; max-width: 190px }
+.casca.recolhido .lat-marca { padding: 16px 10px; justify-content: center }
+.casca.recolhido .lat-marca .logo-app { width: 40px; height: 50px; object-fit: cover; object-position: left center }
+.casca.recolhido .lat-marca .logo-cliente { height: 44px; padding: 3px } .casca.recolhido .lat-marca .logo-cliente img { max-width: 38px; max-height: 38px }
+nav.lat-nav { display: flex; flex-direction: column; justify-content: space-between; flex: 1; gap: 16px; padding: 4px 10px 8px; max-width: none; margin: 0; overflow: visible }
+.lat-nav ul { list-style: none; margin: 0; padding: 0 }
+nav.lat-nav a { display: flex; align-items: center; gap: 12px; padding: 9px 12px; margin: 2px 0; border: 0; border-radius: 8px; color: #d9d6cd; min-height: 44px; font-weight: 600; white-space: nowrap }
+nav.lat-nav a:hover { background: #2b2e31; color: #fff }
+nav.lat-nav a.active { background: #30343a; color: #fff; box-shadow: inset 3px 0 0 var(--yel) }
+nav.lat-nav a.nav-cracha { background: var(--yel); color: #111; margin-top: 10px }
+nav.lat-nav a.nav-cracha svg { opacity: 1 }
+nav.lat-nav a.nav-cracha.active { box-shadow: 0 0 0 2px var(--asf), 0 0 0 4px #fff }
+nav.lat-nav a.nav-plataforma { color: var(--yel); margin-left: 0 }
+.lat-sub { margin: 2px 0 8px 22px !important; padding-left: 10px !important; border-left: 1px solid #3a3d41 }
+nav.lat-nav .lat-sub a { font-size: 14px; font-weight: 500; min-height: 36px; padding: 6px 10px; gap: 9px }
+nav.lat-nav .lat-sub a.active { background: transparent; box-shadow: none; color: var(--yel) }
+.lat-sub .contador { margin-left: auto }
+.casca.recolhido nav.lat-nav a { justify-content: center; padding: 10px 0 }
+.casca.recolhido nav.lat-nav a span, .casca.recolhido .lat-sub { display: none }
+.lat-recolher { display: flex; align-items: center; gap: 10px; margin: 8px 10px 14px; background: transparent; color: #c9c6bd; border: 1px solid #3a3d41; font-size: 14px; font-weight: 500 }
+.lat-recolher:hover { color: #fff; border-color: #55585c }
+.casca.recolhido .lat-recolher { justify-content: center; padding: 8px 0 }
+.lat-fechar, .abrir-gaveta, .fundo-gaveta { display: none }
+.lat-fechar { background: transparent; border: 0; color: #f4f2ec; min-height: 44px; padding: 0 8px }
+
+/* Barra do topo (só obra, avisos, ajuda e usuário) */
+.conteudo { display: flex; flex-direction: column; min-width: 0 }
+.conteudo > header { position: sticky; top: 0; z-index: 30 }
+.conteudo .top { flex-wrap: nowrap; padding: 10px 28px; max-width: none; gap: 16px; min-height: 64px }
+.sel-obra { display: flex; align-items: center; gap: 10px; font-size: 14px; color: #c9c6bd }
+.sel-obra select { width: auto; max-width: 340px; background: #2b2e31; color: #fff; border-color: #45484c }
+.conteudo .top-dir { flex-wrap: nowrap; gap: 12px }
+.conteudo .subnav { max-width: none; padding: 0 28px }
+.conteudo main { width: 100%; padding: 24px 28px 48px }
+.usuario-menu { position: relative }
+.usuario-menu summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 4px 10px 4px 4px; border-radius: 99px; border: 1px solid #3a3d41; min-height: 44px }
+.usuario-menu summary::-webkit-details-marker { display: none }
+.usuario-menu summary:hover { border-color: #55585c }
+.avatar { width: 34px; height: 34px; border-radius: 99px; background: var(--yel); color: #111; display: inline-flex; align-items: center; justify-content: center; font: 700 18px "Barlow Condensed", sans-serif; flex: none }
+.usuario-menu .quem { display: grid; line-height: 1.15; text-align: left } .usuario-menu .quem b { font-size: 14px } .usuario-menu .quem small { font-size: 12px; color: #c9c6bd }
+.usuario-painel { position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; width: 240px; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 10px 30px rgb(0 0 0 / .25); padding: 12px; display: grid; gap: 10px }
+.usuario-painel p { margin: 0 }
+.usuario-painel label { display: grid; gap: 4px; font-size: 13px; color: var(--mut) }
+.usuario-painel .link-conta { color: var(--ink); font-weight: 600 }
+.usuario-painel button { display: inline-flex; gap: 6px; align-items: center; justify-content: center }
+
+/* Celular e tablet: o menu vira gaveta (☰) */
+@media (max-width: 900px) {
+  .casca, .casca.recolhido { grid-template-columns: minmax(0, 1fr) }
+  .lateral { position: fixed; left: 0; top: 0; bottom: 0; width: 280px; height: auto; transform: translateX(-100%); transition: transform .2s; visibility: hidden }
+  .casca.gaveta-aberta .lateral { transform: none; visibility: visible; box-shadow: 8px 0 30px rgb(0 0 0 / .35) }
+  .casca.gaveta-aberta .fundo-gaveta { display: block; position: fixed; inset: 0; background: rgb(0 0 0 / .45); z-index: 35 }
+  .lat-fechar { display: inline-flex; align-items: center }
+  .lat-recolher { display: none }
+  .casca.recolhido nav.lat-nav a span, .casca.recolhido .lat-sub { display: revert }
+  .casca.recolhido nav.lat-nav a { justify-content: flex-start; padding: 9px 12px }
+  .casca.recolhido .lat-marca .logo-app { width: auto }
+  .abrir-gaveta { display: inline-flex; align-items: center; justify-content: center; background: transparent; color: #f4f2ec; border: 1px solid #3a3d41; min-height: 44px; min-width: 44px; padding: 0; flex: none }
+  .conteudo .top { padding: 8px 12px; gap: 8px }
+  .sel-obra span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0) }
+  .sel-obra { flex: 1; min-width: 0 } .sel-obra select { width: 100%; max-width: none }
+  .usuario-menu .quem, .usuario-menu summary > svg { display: none }
+  .usuario-menu summary { padding: 4px; border: 0 }
+  .conteudo .top-dir { gap: 8px }
+  .conteudo main { padding: 16px 12px 40px }
+  .conteudo .subnav { padding: 0 12px }
+}
