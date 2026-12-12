@@ -141,7 +141,7 @@ for (let d = 0; d < 3; d++) colaboradores.filter((c) => c.ativo).slice(0, 8).for
   empresas: { nome: empresas.find((e) => e.id === c.empresa_id)?.nome }, conta_id: CONTA }))
 
 const TAB = { contas, aceites, acessos, situacao_diaria, leituras_cracha, empresas, obras, empresa_obras, tipos_documento, funcoes, matriz, colaboradores, equipamentos, equipamento_tipos, obra_tipos, nao_aplica, registros, profiles, auditoria,
-  planos: [], plataforma_config: [{ dias_teste: 7, conta_modelo: null }] }
+  planos: [], plataforma_config: [{ dias_teste: 7, conta_modelo: CONTA, modelo_salvo: null }], modelos_salvos: [{ id: 'piloto', nome: 'Piloto', criado_em: '2026-12-11T23:45:00Z' }] }
 function linhas(nome) {
   if (nome === 'obrigacoes') return obrigacoes()
   let r = TAB[nome] ?? []

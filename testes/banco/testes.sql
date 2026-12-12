@@ -401,6 +401,26 @@ select testes.ok((select painel->'ordem' = '["g_meses","impedidos"]'::jsonb and 
 reset role;
 
 -- =====================================================================
+-- 19. Modelo salvo (Piloto)
+-- =====================================================================
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+insert into public.modelos_salvos (id, nome, tipos, funcoes, matriz) values ('teste', 'Teste',
+  '[{"id":"aso","nome":"ASO","base_legal":"NR-7","alvo":"colaborador","meses":12,"ativo":true,"ordem":1,"impede":false}]',
+  '["Soldador"]', '[{"funcao":"Soldador","tipo":"aso"}]');
+update public.plataforma_config set modelo_salvo = 'teste';
+insert into public.contas (id, razao_social, cnpj, situacao) values ('c0000000-0000-0000-0000-0000000000c0', 'Construtora C', '33.444.555/0001-66', 'teste');
+select public.semear_conta('c0000000-0000-0000-0000-0000000000c0', 'Construtora C');
+select testes.ok((select count(*) from public.tipos_documento where conta_id = 'c0000000-0000-0000-0000-0000000000c0') = 1
+             and (select impede = false from public.tipos_documento where conta_id = 'c0000000-0000-0000-0000-0000000000c0')
+             and (select count(*) from public.matriz where conta_id = 'c0000000-0000-0000-0000-0000000000c0') = 1, 'Conta nova recebe o modelo salvo');
+update public.plataforma_config set modelo_salvo = null;
+set role authenticated;
+select testes.como('00000000-0000-0000-0000-0000000000a1');
+select testes.ok((select count(*) from public.modelos_salvos) = 0, 'Admin de cliente não vê os modelos salvos');
+reset role;
+
+-- =====================================================================
 -- Resultado
 -- =====================================================================
 \echo

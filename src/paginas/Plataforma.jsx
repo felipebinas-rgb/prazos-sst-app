@@ -18,16 +18,20 @@ export default function Plataforma() {
   const [aviso, setAviso] = useState('')
   const [editandoPlano, setEditandoPlano] = useState(null) // null | {} (novo) | plano
   const [filtro, setFiltro] = useState('')
+  const [contaModelo, setContaModelo] = useState('')
+  const [salvos, setSalvos] = useState([])
 
   const carregar = useCallback(async () => {
-    const [c, p, cfg] = await Promise.all([
+    const [c, p, cfg, ms] = await Promise.all([
       supabase.rpc('plataforma_contas'),
       supabase.from('planos').select('*').order('ordem').order('preco_centavos'),
-      supabase.from('plataforma_config').select('dias_teste, conta_modelo').maybeSingle(),
+      supabase.from('plataforma_config').select('dias_teste, conta_modelo, modelo_salvo').maybeSingle(),
+      supabase.from('modelos_salvos').select('id, nome, criado_em').order('criado_em'),
     ])
-    const falha = c.error || p.error || cfg.error
+    const falha = c.error || p.error || cfg.error || ms.error
     if (falha) setErro(traduzErro(falha))
-    setContas(c.data ?? []); setPlanos(p.data ?? []); setDiasTeste(cfg.data?.dias_teste ?? 7); setModelo(cfg.data?.conta_modelo ?? '')
+    setContas(c.data ?? []); setPlanos(p.data ?? []); setDiasTeste(cfg.data?.dias_teste ?? 7); setContaModelo(cfg.data?.conta_modelo ?? ''); setSalvos(ms.data ?? [])
+    setModelo(cfg.data?.modelo_salvo ? `salvo:${cfg.data.modelo_salvo}` : cfg.data?.conta_modelo ? 'conta' : '')
   }, [])
   useEffect(() => { carregar() }, [carregar])
 
@@ -39,12 +43,14 @@ export default function Plataforma() {
     carregar()
   }
 
-  async function salvarModelo(id) {
+  async function salvarModelo(valor) {
     setErro(''); setAviso('')
-    const { error } = await supabase.from('plataforma_config').update({ conta_modelo: id || null }).eq('id', true)
+    const salvo = valor.startsWith('salvo:') ? valor.slice(6) : null
+    const { error } = await supabase.from('plataforma_config').update({ modelo_salvo: salvo }).eq('id', true)
     if (error) return setErro(traduzErro(error))
-    const c = contas.find((x) => x.id === id)
-    setAviso(id ? `Clientes novos vão começar com as matrizes de ${c?.nome_fantasia || c?.razao_social}.` : 'Clientes novos vão começar com a lista padrão do app.')
+    const c = contas.find((x) => x.id === contaModelo)
+    setAviso(salvo ? `Clientes novos vão começar com o modelo "${salvos.find((m) => m.id === salvo)?.nome}".`
+      : `Clientes novos vão começar com as matrizes atuais de ${c?.nome_fantasia || c?.razao_social}.`)
     carregar()
   }
 
@@ -152,13 +158,13 @@ export default function Plataforma() {
 
       <section className="secao">
         <h3>Modelo de matrizes para clientes novos</h3>
-        <label className="check">Cliente novo começa com as matrizes da conta
-          <select value={modelo} onChange={(e) => salvarModelo(e.target.value)} aria-label="Conta modelo">
-            <option value="">Nenhuma (lista padrão do app)</option>
-            {contas.map((c) => <option key={c.id} value={c.id}>{c.nome_fantasia || c.razao_social}</option>)}
+        <label className="check">Cliente novo começa com
+          <select value={modelo} onChange={(e) => salvarModelo(e.target.value)} aria-label="Modelo de matrizes">
+            {contaModelo && <option value="conta">{(() => { const c = contas.find((x) => x.id === contaModelo); return `${c?.nome_fantasia || c?.razao_social || 'Conta modelo'} (atual)` })()}</option>}
+            {salvos.map((m) => <option key={m.id} value={`salvo:${m.id}`}>{m.nome} (salvo em {dataBR(m.criado_em.slice(0, 10))})</option>)}
           </select>
         </label>
-        <p className="mut peq">Copia, no momento do cadastro, os tipos de documento (validade, avisos e ordem), as funções e a matriz função × exigências dessa conta. Não copia colaboradores, obras, empresas nem documentos. Quem já é cliente não muda.</p>
+        <p className="mut peq">Copia os tipos de documento (validade, avisos, ordem e "impede o trabalho"), as funções e a matriz função × exigências. <b>(atual)</b> = como a conta está no momento do cadastro; <b>salvo</b> = a cópia fixa daquela data, mesmo que a conta mude depois. Não copia colaboradores, obras, empresas nem documentos. Quem já é cliente não muda.</p>
       </section>
 
       <FormPlano plano={editandoPlano} existentes={planos} onFechar={() => setEditandoPlano(null)}
