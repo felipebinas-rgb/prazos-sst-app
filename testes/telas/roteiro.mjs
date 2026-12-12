@@ -88,7 +88,7 @@ const temTexto = (pg, t) => pg.locator('main, dialog[open], .sino-painel, .ajuda
 for (const [papel, cfg] of Object.entries(PERFIS)) {
   // Menu
   const { pg, ctx, erros } = await abrir(papel, '/')
-  const itens = await pg.locator('header nav').first().locator('a').allInnerTexts()
+  const itens = [...await pg.locator('nav.lat-nav > ul > li > a').allInnerTexts(), ...await pg.locator('.usuario-painel a').allTextContents()]
   for (const m of cfg.menu) registrar(itens.some((i) => i.trim() === m), papel, `menu tem "${m}"`)
   for (const m of cfg.semMenu) registrar(!itens.some((i) => i.trim() === m), papel, `menu não tem "${m}"`)
   registrar(erros.length === 0, papel, 'Painel abre sem erro', erros.join(' | '))
@@ -191,6 +191,27 @@ for (const [papel, esperado, ausente] of [
   await t.ctx.close()
 }
 
+// Menu lateral: recolher (computador) e gaveta (celular)
+{
+  const t = await abrir('admin', '/cadastros/equipe')
+  const subLado = await t.pg.locator('nav.lat-nav .lat-sub a', { hasText: 'Empresas' }).isVisible()
+  await t.pg.getByRole('button', { name: 'Recolher menu' }).click(); await t.pg.waitForTimeout(500)
+  const larg = await t.pg.locator('aside.lateral').evaluate((e) => e.getBoundingClientRect().width)
+  const subTopo = await t.pg.locator('header nav.subnav a', { hasText: 'Empresas' }).isVisible()
+  await t.pg.reload(); await t.pg.waitForTimeout(800)
+  const lembrou = await t.pg.locator('.casca.recolhido').count()
+  registrar(subLado && larg < 80 && subTopo && lembrou === 1, 'admin', 'menu lateral: submenu embaixo do item, recolhe para ícones e lembra a escolha', `subLado=${subLado} larg=${larg} subTopo=${subTopo} lembrou=${lembrou}`)
+  await t.ctx.close()
+  const c = await abrir('admin', '/', 390)
+  const escondido = !(await c.pg.locator('aside.lateral').isVisible())
+  await c.pg.getByRole('button', { name: 'Abrir menu' }).click(); await c.pg.waitForTimeout(400)
+  const aberto = await c.pg.locator('nav.lat-nav a', { hasText: 'Cadastros' }).isVisible()
+  await c.pg.locator('nav.lat-nav a', { hasText: 'Cadastros' }).click(); await c.pg.waitForTimeout(500)
+  const fechou = !(await c.pg.locator('aside.lateral').isVisible())
+  registrar(escondido && aberto && fechou, 'celular', 'menu ☰ abre a gaveta e fecha ao escolher', `escondido=${escondido} aberto=${aberto} fechou=${fechou}`)
+  await c.ctx.close()
+}
+
 // Painel: evolução do % em dia e celular
 {
   const t = await abrir('admin', '/')
@@ -245,7 +266,7 @@ for (const [papel, esperado, ausente] of [
 }
 {
   const t = await abrir('admin', '/crachas')
-  const botao = await t.pg.locator('header nav a.nav-cracha').isVisible().catch(() => false)
+  const botao = await t.pg.locator('nav.lat-nav a.nav-cracha').isVisible().catch(() => false)
   const naEquipe = await (async () => { const e = await abrir('admin', '/cadastros/equipe'); const n = await e.pg.getByRole('button', { name: /Imprimir crachás/ }).count(); await e.ctx.close(); return n })()
   registrar(botao && naEquipe === 0, 'admin', 'Crachás: botão amarelo no menu e fora da Equipe', `botao=${botao} naEquipe=${naEquipe}`)
   await t.pg.getByRole('button', { name: /Imprimir crachás/ }).click()
